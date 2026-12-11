@@ -9,7 +9,7 @@ import "numinance/kinds/v1/meta.proto";
 import "numinance/types/v1/types.proto";
 
 // Lockfile is the document .numinance.lock.yaml at the repository root: it pins every installed extension, every stack
-// pack a resolved profile extends and every
+// pack a resolved profile extends, every provider executable the host may launch and every
 // approved knowledge tool inventory (design section 8 row Lockfile, section 17 "Governed install"). The install flow
 // writes it; a person reviews it in a pull request and never types a hash. It holds no credential and no extension
 // content. Install and load fail closed on any mismatch between a pin and what is installed.
@@ -42,6 +42,21 @@ message LockfileSpec {
   // packs are the stack packs a resolved profile extends (design section 8, ADR 0095), unique by name and written sorted
   // by it by numi pack lock. Absent or empty means no pack is pinned.
   repeated LockedPack packs = 4 [(numinance.annotations.v1.field).since = "1.4.0"];
+  // providers are the provider executables the plugin host may launch (design section 17 "Resolution order": a provider is
+  // pinned in the lockfile, never trusted on first use), unique by plugin and written sorted by it by numi pack lock. The
+  // host refuses a provider whose measured digest differs from its entry, or that has no entry, wherever a lockfile is in
+  // force. Absent or empty means no provider is pinned.
+  repeated LockedProvider providers = 5 [(numinance.annotations.v1.field).since = "1.4.0"];
+}
+
+// LockedProvider pins one provider by the digest the host measures of what it starts: the sha256 of the executable file
+// of a process provider, or the image digest of a container provider.
+message LockedProvider {
+  // plugin is the plugin_id the provider declares at handshake: a reverse-DNS identifier of at least two labels, as
+  // LockedExtension.id.
+  string plugin = 1 [(numinance.annotations.v1.field).since = "1.4.0"];
+  // digest is the approved digest of the provider executable or image.
+  numinance.types.v1.Digest digest = 2 [(numinance.annotations.v1.field).since = "1.4.0"];
 }
 
 // LockedPack pins one stack pack by the digest of its manifest as resolved.

@@ -1,0 +1,12 @@
+# The provider executables the plugin host may launch, pinned by the digest the host measures (design section 17
+# "Resolution order"; numi pack lock --provider writes them). A provider without an entry, or whose measured digest differs,
+# is refused wherever the lockfile is in force.
+apiVersion: numinance.dev/v1
+kind: Lockfile
+metadata: {name: numinance-lock, scope: SCOPE_REPO}
+spec:
+  providers:
+    - plugin: dev.numinance.official.scm-github
+      digest: {value: "sha256:9c1f0e2d3b4a59687766554433221100ffeeddccbbaa99887766554433221100"}
+    - plugin: dev.numinance.official.verifier-repo
+      digest: {value: "sha256:4e5d6c7b8a99887766554433221100ffeeddccbbaa9988776655443322110011"}

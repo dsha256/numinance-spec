@@ -1,0 +1,43 @@
+{
+  "$defs": {
+    "numinance.kinds.v1.LockedProvider.jsonschema.strict.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "LockedProvider pins one provider by the digest the host measures of what it starts: the sha256 of the executable file\n of a process provider, or the image digest of a container provider.",
+      "properties": {
+        "digest": {
+          "$ref": "#/$defs/numinance.types.v1.Digest.jsonschema.strict.json",
+          "description": "digest is the approved digest of the provider executable or image."
+        },
+        "plugin": {
+          "description": "plugin is the plugin_id the provider declares at handshake: a reverse-DNS identifier of at least two labels, as\n LockedExtension.id.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "plugin"
+      ],
+      "title": "Locked Provider",
+      "type": "object"
+    },
+    "numinance.types.v1.Digest.jsonschema.strict.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "Digest is a sha256 content digest as \"sha256:\" plus 64 lowercase hex characters.",
+      "properties": {
+        "value": {
+          "description": "value is exactly \"sha256:\" plus 64 lowercase hex characters. Any other\n length, case or prefix, and an empty value in a present message, is\n rejected. Absence is the unset message.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "title": "Digest",
+      "type": "object"
+    }
+  },
+  "$id": "numinance.kinds.v1.LockedProvider.jsonschema.strict.bundle.json",
+  "$ref": "#/$defs/numinance.kinds.v1.LockedProvider.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

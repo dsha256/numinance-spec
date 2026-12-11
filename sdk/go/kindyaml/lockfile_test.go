@@ -139,3 +139,43 @@ func TestLockfile_Decode_LegacyKnowledgeToolsStillLoad(t *testing.T) {
 		t.Errorf("knowledge_tools = %d entries, want 1", n)
 	}
 }
+
+// TestLockfile_Decode_Providers is the lockfile half of the provider pin (design sections 17 and 24, V1-AN): every provider
+// entry names a plugin and a digest; a provider without a digest is a tag-only reference and is refused.
+func TestLockfile_Decode_Providers(t *testing.T) {
+	t.Parallel()
+	const name = "Lockfile/with-providers.yaml"
+	l, err := kindyaml.NewLoader()
+	if err != nil {
+		t.Fatalf("NewLoader() = %v", err)
+	}
+	doc := example(t, name)
+	m, err := l.Decode([]byte(doc))
+	if err != nil {
+		t.Fatalf("Decode(%s) = %v", name, err)
+	}
+	if p := m.(*kindsv1.Lockfile).GetSpec().GetProviders(); len(p) != 2 || p[0].GetPlugin() != "dev.numinance.official.scm-github" {
+		t.Errorf("Decode(%s) providers = %v, want two, scm-github first", name, p)
+	}
+	const digest = "      digest: {value: \"sha256:9c1f0e2d3b4a59687766554433221100ffeeddccbbaa99887766554433221100\"}\n"
+	tests := []struct {
+		name, old, new string
+	}{
+		{name: "a provider without a digest", old: digest, new: ""},
+		{name: "a provider with a tag for a digest", old: "sha256:9c1f0e2d3b4a59687766554433221100ffeeddccbbaa99887766554433221100", new: "latest"},
+		{name: "a provider without a plugin", old: "    - plugin: dev.numinance.official.scm-github\n" + digest, new: "    - " + strings.TrimSpace(digest) + "\n"},
+		{name: "a plugin that is not reverse-DNS", old: "plugin: dev.numinance.official.scm-github", new: "plugin: scm-github"},
+		{name: "a plugin locked twice", old: "plugin: dev.numinance.official.verifier-repo", new: "plugin: dev.numinance.official.scm-github"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			if !strings.Contains(doc, tt.old) {
+				t.Fatalf("the example has no %q", tt.old)
+			}
+			if _, err := l.Decode([]byte(strings.Replace(doc, tt.old, tt.new, 1))); err == nil {
+				t.Errorf("Decode(%s) = nil error, want a refusal", tt.name)
+			}
+		})
+	}
+}

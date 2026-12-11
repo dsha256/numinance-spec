@@ -98,6 +98,26 @@
       "title": "Locked Pack",
       "type": "object"
     },
+    "numinance.kinds.v1.LockedProvider.jsonschema.strict.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "LockedProvider pins one provider by the digest the host measures of what it starts: the sha256 of the executable file\n of a process provider, or the image digest of a container provider.",
+      "properties": {
+        "digest": {
+          "$ref": "#/$defs/numinance.types.v1.Digest.jsonschema.strict.json",
+          "description": "digest is the approved digest of the provider executable or image."
+        },
+        "plugin": {
+          "description": "plugin is the plugin_id the provider declares at handshake: a reverse-DNS identifier of at least two labels, as\n LockedExtension.id.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "plugin"
+      ],
+      "title": "Locked Provider",
+      "type": "object"
+    },
     "numinance.kinds.v1.LockedTool.jsonschema.strict.json": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -131,7 +151,7 @@
     "numinance.kinds.v1.Lockfile.jsonschema.strict.json": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
-      "description": "Lockfile is the document .numinance.lock.yaml at the repository root: it pins every installed extension, every stack\n pack a resolved profile extends and every\n approved knowledge tool inventory (design section 8 row Lockfile, section 17 \"Governed install\"). The install flow\n writes it; a person reviews it in a pull request and never types a hash. It holds no credential and no extension\n content. Install and load fail closed on any mismatch between a pin and what is installed.",
+      "description": "Lockfile is the document .numinance.lock.yaml at the repository root: it pins every installed extension, every stack\n pack a resolved profile extends, every provider executable the host may launch and every\n approved knowledge tool inventory (design section 8 row Lockfile, section 17 \"Governed install\"). The install flow\n writes it; a person reviews it in a pull request and never types a hash. It holds no credential and no extension\n content. Install and load fail closed on any mismatch between a pin and what is installed.",
       "properties": {
         "apiVersion": {
           "description": "api_version is required and is \"numinance.dev/v1\".",
@@ -197,6 +217,13 @@
           "description": "pinned_tools are the admin-approved tool inventories of installed plugins (design sections 8 and 17), unique by\n plugin, connection and name; the install flow writes them sorted by that key. Drift of a tool from its pin\n quarantines the connection. Absent or empty means no tool is pinned.",
           "items": {
             "$ref": "#/$defs/numinance.kinds.v1.LockedTool.jsonschema.strict.json"
+          },
+          "type": "array"
+        },
+        "providers": {
+          "description": "providers are the provider executables the plugin host may launch (design section 17 \"Resolution order\": a provider is\n pinned in the lockfile, never trusted on first use), unique by plugin and written sorted by it by numi pack lock. The\n host refuses a provider whose measured digest differs from its entry, or that has no entry, wherever a lockfile is in\n force. Absent or empty means no provider is pinned.",
+          "items": {
+            "$ref": "#/$defs/numinance.kinds.v1.LockedProvider.jsonschema.strict.json"
           },
           "type": "array"
         }
