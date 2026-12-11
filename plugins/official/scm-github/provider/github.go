@@ -39,7 +39,10 @@ type ghPull struct {
 	MergeCommitSHA string `json:"merge_commit_sha"`
 	HTMLURL        string `json:"html_url"`
 	Mergeable      *bool  `json:"mergeable"`
-	User           struct {
+	Draft          bool   `json:"draft"`
+	// NodeID is the host's GraphQL id of the pull request, which the two GraphQL writes name it by.
+	NodeID string `json:"node_id"`
+	User   struct {
 		Login string `json:"login"`
 	} `json:"user"`
 	Head struct {
@@ -78,7 +81,7 @@ func pullRequest(p ghPull) (*scmv1.PullRequest, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &scmv1.PullRequest{Number: p.Number, State: state, HeadBranch: p.Head.Ref, HeadRevision: head, BaseBranch: p.Base.Ref, Url: u}, nil
+	return &scmv1.PullRequest{Number: p.Number, State: state, HeadBranch: p.Head.Ref, HeadRevision: head, BaseBranch: p.Base.Ref, Url: u, Draft: p.Draft}, nil
 }
 
 func repoPathOf(owner, name string) string {
@@ -370,7 +373,7 @@ func getBranchProtection(ctx context.Context, c *ghprovider.Call, m *scmv1.GetBr
 		}
 		seen := map[string]bool{}
 		for _, ctxName := range p.Checks.Contexts {
-			if cerr := clean(ctxName, 256); cerr != nil || ctxName == "" || seen[ctxName] {
+			if cerr := clean(ctxName); cerr != nil || ctxName == "" || seen[ctxName] {
 				return nil, upstream()
 			}
 			seen[ctxName] = true
@@ -430,7 +433,12 @@ func openPullRequest(ctx context.Context, c *ghprovider.Call, m *scmv1.OpenPullR
 	isNew := false
 	if existing == nil {
 		var created ghPull
-		_, err = cl.Do(ctx, http.MethodPost, repo+"/pulls", map[string]string{"title": m.GetTitle(), "body": m.GetBody(), "head": m.GetHeadBranch(), "base": m.GetBaseBranch()}, &created)
+		body := map[string]any{"title": m.GetTitle(), "body": m.GetBody(), "head": m.GetHeadBranch(), "base": m.GetBaseBranch()}
+		if m.GetDraft() {
+			// Only a draft carries the field, so the request of a ready pull request is the one it always was (scm 1.3.0).
+			body["draft"] = true
+		}
+		_, err = cl.Do(ctx, http.MethodPost, repo+"/pulls", body, &created)
 		switch {
 		case err == nil:
 			existing, isNew = &created, true
@@ -615,7 +623,7 @@ func checks(ctx context.Context, cl ghprovider.Client, repo, head string) ([]*sc
 	worst := map[string]scmv1.CheckConclusion{}
 	var order []string
 	for _, r := range runs {
-		if err := clean(r.Name, 256); err != nil || r.Name == "" {
+		if err := clean(r.Name); err != nil || r.Name == "" {
 			return nil, upstream()
 		}
 		got := conclusion(r.Status, r.Conclusion)

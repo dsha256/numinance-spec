@@ -679,3 +679,419 @@ class OperatorService:
             timeout,
             metadata,
             _registered_method=True)
+
+
+class SessionServiceStub:
+    """SessionService attaches to, steers, takes over, interrupts and answers the live harness session of a Change of the caller's tenant.
+    """
+
+    def __init__(self, channel):
+        """Constructor.
+
+        Args:
+            channel: A grpc.Channel.
+        """
+        self.Attach = channel.unary_stream(
+                '/numinance.controlplane.v1.SessionService/Attach',
+                request_serializer=numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.AttachRequest.SerializeToString,
+                response_deserializer=numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.AttachResponse.FromString,
+                _registered_method=True)
+        self.Steer = channel.unary_unary(
+                '/numinance.controlplane.v1.SessionService/Steer',
+                request_serializer=numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.SteerRequest.SerializeToString,
+                response_deserializer=numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.SteerResponse.FromString,
+                _registered_method=True)
+        self.Takeover = channel.unary_unary(
+                '/numinance.controlplane.v1.SessionService/Takeover',
+                request_serializer=numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.TakeoverRequest.SerializeToString,
+                response_deserializer=numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.TakeoverResponse.FromString,
+                _registered_method=True)
+        self.Interrupt = channel.unary_unary(
+                '/numinance.controlplane.v1.SessionService/Interrupt',
+                request_serializer=numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.InterruptRequest.SerializeToString,
+                response_deserializer=numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.InterruptResponse.FromString,
+                _registered_method=True)
+        self.Answer = channel.unary_unary(
+                '/numinance.controlplane.v1.SessionService/Answer',
+                request_serializer=numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.AnswerRequest.SerializeToString,
+                response_deserializer=numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.AnswerResponse.FromString,
+                _registered_method=True)
+
+
+class SessionServiceServicer:
+    """SessionService attaches to, steers, takes over, interrupts and answers the live harness session of a Change of the caller's tenant.
+    """
+
+    def Attach(self, request, context):
+        """Attach streams the live session log of the Change: one entry per execution event as the runtime records it, with the running cost and elapsed time, from the start of the current run, until the run ends or the caller cancels. A Change with no live session is FAILED_PRECONDITION. READ: it changes nothing and records no co-author.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def Steer(self, request, context):
+        """Steer forwards human guidance to the live session of the Change, which the runtime delivers through the authorexecutor Steer verb; the caller becomes a co-author of the Change. MEDIUM: guidance can redirect the whole run inside its grant. A replay with the same idempotency key forwards one message. No dry run: forwarding is the whole effect; a refused call changes nothing.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def Takeover(self, request, context):
+        """Takeover asks the runtime to stop the live session of the Change at its next safe point and hand the work unit to the caller, who becomes a co-author of the Change; the session log records HUMAN_TAKEOVER. MEDIUM: it stops the agent's run and changes who authors the rest of the work unit; the work is resumable. A replay with the same idempotency key forwards one request. No dry run: forwarding is the whole effect.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def Interrupt(self, request, context):
+        """Interrupt asks the runtime to stop the live session of the Change at its next safe point, which the runtime delivers through the authorexecutor Interrupt verb; the session can be resumed. It records no co-author. LOW: stopping is narrowly scoped and undone by a resume. Idempotent: an interrupt of a session that is stopping or stopped forwards nothing new. No dry run: forwarding is the whole effect.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def Answer(self, request, context):
+        """Answer delivers a human's answer to a question the live session of the Change asked (the session log names the question id on QUESTION_ASKED), which the runtime delivers through the authorexecutor Answer verb; the caller becomes a co-author of the Change. MEDIUM: an answer can redirect the run inside its grant, as a steer can. A replay with the same idempotency key forwards one answer. No dry run: forwarding is the whole effect; a refused call changes nothing.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+
+def add_SessionServiceServicer_to_server(servicer, server):
+    rpc_method_handlers = {
+            'Attach': grpc.unary_stream_rpc_method_handler(
+                    servicer.Attach,
+                    request_deserializer=numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.AttachRequest.FromString,
+                    response_serializer=numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.AttachResponse.SerializeToString,
+            ),
+            'Steer': grpc.unary_unary_rpc_method_handler(
+                    servicer.Steer,
+                    request_deserializer=numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.SteerRequest.FromString,
+                    response_serializer=numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.SteerResponse.SerializeToString,
+            ),
+            'Takeover': grpc.unary_unary_rpc_method_handler(
+                    servicer.Takeover,
+                    request_deserializer=numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.TakeoverRequest.FromString,
+                    response_serializer=numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.TakeoverResponse.SerializeToString,
+            ),
+            'Interrupt': grpc.unary_unary_rpc_method_handler(
+                    servicer.Interrupt,
+                    request_deserializer=numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.InterruptRequest.FromString,
+                    response_serializer=numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.InterruptResponse.SerializeToString,
+            ),
+            'Answer': grpc.unary_unary_rpc_method_handler(
+                    servicer.Answer,
+                    request_deserializer=numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.AnswerRequest.FromString,
+                    response_serializer=numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.AnswerResponse.SerializeToString,
+            ),
+    }
+    generic_handler = grpc.method_handlers_generic_handler(
+            'numinance.controlplane.v1.SessionService', rpc_method_handlers)
+    server.add_generic_rpc_handlers((generic_handler,))
+    server.add_registered_method_handlers('numinance.controlplane.v1.SessionService', rpc_method_handlers)
+
+
+ # This class is part of an EXPERIMENTAL API.
+class SessionService:
+    """SessionService attaches to, steers, takes over, interrupts and answers the live harness session of a Change of the caller's tenant.
+    """
+
+    @staticmethod
+    def Attach(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_stream(
+            request,
+            target,
+            '/numinance.controlplane.v1.SessionService/Attach',
+            numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.AttachRequest.SerializeToString,
+            numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.AttachResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def Steer(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/numinance.controlplane.v1.SessionService/Steer',
+            numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.SteerRequest.SerializeToString,
+            numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.SteerResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def Takeover(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/numinance.controlplane.v1.SessionService/Takeover',
+            numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.TakeoverRequest.SerializeToString,
+            numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.TakeoverResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def Interrupt(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/numinance.controlplane.v1.SessionService/Interrupt',
+            numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.InterruptRequest.SerializeToString,
+            numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.InterruptResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def Answer(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/numinance.controlplane.v1.SessionService/Answer',
+            numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.AnswerRequest.SerializeToString,
+            numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.AnswerResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+
+class IntakeServiceStub:
+    """IntakeService acknowledges intake, asks the one clarifying question and reports the intake state of a Change of the caller's tenant.
+    """
+
+    def __init__(self, channel):
+        """Constructor.
+
+        Args:
+            channel: A grpc.Channel.
+        """
+        self.Acknowledge = channel.unary_unary(
+                '/numinance.controlplane.v1.IntakeService/Acknowledge',
+                request_serializer=numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.AcknowledgeRequest.SerializeToString,
+                response_deserializer=numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.AcknowledgeResponse.FromString,
+                _registered_method=True)
+        self.Ask = channel.unary_unary(
+                '/numinance.controlplane.v1.IntakeService/Ask',
+                request_serializer=numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.AskRequest.SerializeToString,
+                response_deserializer=numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.AskResponse.FromString,
+                _registered_method=True)
+        self.Status = channel.unary_unary(
+                '/numinance.controlplane.v1.IntakeService/Status',
+                request_serializer=numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.StatusRequest.SerializeToString,
+                response_deserializer=numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.StatusResponse.FromString,
+                _registered_method=True)
+
+
+class IntakeServiceServicer:
+    """IntakeService acknowledges intake, asks the one clarifying question and reports the intake state of a Change of the caller's tenant.
+    """
+
+    def Acknowledge(self, request, context):
+        """Acknowledge asks the runtime to post the intake acknowledgement of the Change, with its plan link, to the conversation the intake came from, through the messaging port PostAcknowledgement. A Change whose acknowledgement is already posted answers that post and posts nothing. LOW: one bot message, narrowly scoped and removable. A replay with the same idempotency key forwards one request. No dry run: forwarding is the whole effect; a refused call changes nothing.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def Ask(self, request, context):
+        """Ask forwards one clarifying question a human wrote about the Change; the runtime asks it through Escalated with reason CLARIFICATION and the messaging port AskQuestion. A Change that already has its clarifying question is FAILED_PRECONDITION: at most one per Change. LOW: one bot message. A replay with the same idempotency key forwards one question. No dry run: forwarding is the whole effect.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def Status(self, request, context):
+        """Status returns the intake state of the Change: where it came from, whether the acknowledgement was posted, and whether the clarifying question was asked and answered.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+
+def add_IntakeServiceServicer_to_server(servicer, server):
+    rpc_method_handlers = {
+            'Acknowledge': grpc.unary_unary_rpc_method_handler(
+                    servicer.Acknowledge,
+                    request_deserializer=numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.AcknowledgeRequest.FromString,
+                    response_serializer=numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.AcknowledgeResponse.SerializeToString,
+            ),
+            'Ask': grpc.unary_unary_rpc_method_handler(
+                    servicer.Ask,
+                    request_deserializer=numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.AskRequest.FromString,
+                    response_serializer=numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.AskResponse.SerializeToString,
+            ),
+            'Status': grpc.unary_unary_rpc_method_handler(
+                    servicer.Status,
+                    request_deserializer=numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.StatusRequest.FromString,
+                    response_serializer=numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.StatusResponse.SerializeToString,
+            ),
+    }
+    generic_handler = grpc.method_handlers_generic_handler(
+            'numinance.controlplane.v1.IntakeService', rpc_method_handlers)
+    server.add_generic_rpc_handlers((generic_handler,))
+    server.add_registered_method_handlers('numinance.controlplane.v1.IntakeService', rpc_method_handlers)
+
+
+ # This class is part of an EXPERIMENTAL API.
+class IntakeService:
+    """IntakeService acknowledges intake, asks the one clarifying question and reports the intake state of a Change of the caller's tenant.
+    """
+
+    @staticmethod
+    def Acknowledge(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/numinance.controlplane.v1.IntakeService/Acknowledge',
+            numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.AcknowledgeRequest.SerializeToString,
+            numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.AcknowledgeResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def Ask(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/numinance.controlplane.v1.IntakeService/Ask',
+            numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.AskRequest.SerializeToString,
+            numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.AskResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def Status(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/numinance.controlplane.v1.IntakeService/Status',
+            numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.StatusRequest.SerializeToString,
+            numinance_dot_controlplane_dot_v1_dot_controlplane__pb2.StatusResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)

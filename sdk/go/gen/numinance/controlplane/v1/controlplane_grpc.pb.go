@@ -1,10 +1,12 @@
-// The control plane Connect API for the dashboard and the CLI (design section 20, "Connect API"). The control plane holds metadata only and the product works without it in sovereign mode. This file carries the part of section 20 that the control plane context implements: ChangeService (ListChanges, GetChange, Approve, Reject), FleetService (ListRunners, GetRunner, GetBreakerState) and LicenceService (GetLicence, Verify). BreakerService, RegistryService, KnowledgeService and the Escalate and GetEvidenceSummary verbs of ChangeService follow in later minors.
+// The control plane Connect API for the dashboard and the CLI (design section 20, "Connect API"). The control plane holds metadata only and the product works without it in sovereign mode. This file carries the part of section 20 that the control plane context implements: ChangeService (ListChanges, GetChange, Approve, Reject), FleetService (ListRunners, GetRunner, GetBreakerState) and LicenceService (GetLicence, Verify). SessionService (Attach, Steer, Takeover, Interrupt) and IntakeService (Acknowledge, Ask, Status) are since 1.3.0. BreakerService, RegistryService, KnowledgeService and the Escalate and GetEvidenceSummary verbs of ChangeService follow in later minors.
 // Identity: no request carries a tenant or a principal. The server derives both from the verified credential of the call (WorkOS or the customer OIDC provider for a human, the runner credential for a runner) and scopes every read and write to that tenant, so a caller can never name another tenant's data. A change, a host or a bundle of another tenant is NOT_FOUND, exactly as one that does not exist.
 // Mutations: Approve and Reject require a human principal. The server checks the decision against the author of the Change before it forwards it (the decider is not the author, and not in the author's run) and refuses with PERMISSION_DENIED otherwise. This is an early refusal: the runtime's verified-signal handler and policy decide again, and the control plane is never the authority for an approval.
 // Licensing: expiry stops upgrades, new packs, the hosted dashboard and support. It never stops an installed runtime from completing authorised work, applying policy or exporting evidence, and there is no remote kill switch (ADR 0017). LicenceState reports it; it is not an instruction to any runtime.
 // Untrusted text: titles and names come from the customer's own runtime and tickets, and are data. A client renders them as text, never as markup or instructions.
 // Operator verbs: OperatorService (RegisterTenant, PublishBundle, IssueLicence) is served only by cmd/controlplane, never by the engine, and only for a human of the Numinance operator organisation holding the role operator, whose session the credential verifier has checked for MFA (ADR 0064). The operator role is read from the verified credential, never from a message. Every other caller, a customer human, an agent, a runner or break glass, is refused with PERMISSION_DENIED, and an operator credential is refused by every tenant-scoped verb above. The control plane signs nothing: a licence is signed offline by a founder key and the control plane stores what the pinned public keys vouch for.
-// Every element of ChangeService, FleetService and LicenceService is since 1.2.0; every element of OperatorService is since 1.3.0.
+// Sessions: SessionService reaches the live harness session of a Change (design sections 11, 12 and 20). It is served by the engine for the runtime-local session and by cmd/controlplane as a relay of metadata only. The mutations require a human principal; the human who steers or takes over a run is recorded by the runtime as a co-author of the Change and is refused as its approver (design section 12, invariant 4). Steering text is human guidance delivered as guidance, never as authority: it cannot widen the grant, change the boundary of the run or approve anything. Attach streams references, names and numbers, never file contents, prompt text or credential material.
+// Intake: IntakeService shows and drives the intake step of a Change (design sections 6 and 20): the acknowledgement posted to the conversation the intake came from, the one clarifying question, and the intake state. The runtime posts through the messaging port, records the messaging-action evidence and keeps the rule of at most one clarifying question per Change; the control plane forwards and never posts. The shapes are the smallest the master's verb names need (the master names Acknowledge, Ask and Status only) and grow additively. Channel, thread and message ids are the chat product's opaque ids as the messaging port defines them; question text and the requester name are untrusted and rendered as text.
+// Every element of ChangeService, FleetService and LicenceService is since 1.2.0; every element of OperatorService is since 1.3.0; every element of SessionService, IntakeService and their messages is since 1.3.0.
 
 // Code generated by protoc-gen-go-grpc. DO NOT EDIT.
 // versions:
@@ -772,6 +774,466 @@ var OperatorService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "IssueLicence",
 			Handler:    _OperatorService_IssueLicence_Handler,
+		},
+	},
+	Streams:  []grpc.StreamDesc{},
+	Metadata: "numinance/controlplane/v1/controlplane.proto",
+}
+
+const (
+	SessionService_Attach_FullMethodName    = "/numinance.controlplane.v1.SessionService/Attach"
+	SessionService_Steer_FullMethodName     = "/numinance.controlplane.v1.SessionService/Steer"
+	SessionService_Takeover_FullMethodName  = "/numinance.controlplane.v1.SessionService/Takeover"
+	SessionService_Interrupt_FullMethodName = "/numinance.controlplane.v1.SessionService/Interrupt"
+	SessionService_Answer_FullMethodName    = "/numinance.controlplane.v1.SessionService/Answer"
+)
+
+// SessionServiceClient is the client API for SessionService service.
+//
+// For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
+//
+// SessionService attaches to, steers, takes over, interrupts and answers the live harness session of a Change of the caller's tenant.
+type SessionServiceClient interface {
+	// Attach streams the live session log of the Change: one entry per execution event as the runtime records it, with the running cost and elapsed time, from the start of the current run, until the run ends or the caller cancels. A Change with no live session is FAILED_PRECONDITION. READ: it changes nothing and records no co-author.
+	Attach(ctx context.Context, in *AttachRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[AttachResponse], error)
+	// Steer forwards human guidance to the live session of the Change, which the runtime delivers through the authorexecutor Steer verb; the caller becomes a co-author of the Change. MEDIUM: guidance can redirect the whole run inside its grant. A replay with the same idempotency key forwards one message. No dry run: forwarding is the whole effect; a refused call changes nothing.
+	Steer(ctx context.Context, in *SteerRequest, opts ...grpc.CallOption) (*SteerResponse, error)
+	// Takeover asks the runtime to stop the live session of the Change at its next safe point and hand the work unit to the caller, who becomes a co-author of the Change; the session log records HUMAN_TAKEOVER. MEDIUM: it stops the agent's run and changes who authors the rest of the work unit; the work is resumable. A replay with the same idempotency key forwards one request. No dry run: forwarding is the whole effect.
+	Takeover(ctx context.Context, in *TakeoverRequest, opts ...grpc.CallOption) (*TakeoverResponse, error)
+	// Interrupt asks the runtime to stop the live session of the Change at its next safe point, which the runtime delivers through the authorexecutor Interrupt verb; the session can be resumed. It records no co-author. LOW: stopping is narrowly scoped and undone by a resume. Idempotent: an interrupt of a session that is stopping or stopped forwards nothing new. No dry run: forwarding is the whole effect.
+	Interrupt(ctx context.Context, in *InterruptRequest, opts ...grpc.CallOption) (*InterruptResponse, error)
+	// Answer delivers a human's answer to a question the live session of the Change asked (the session log names the question id on QUESTION_ASKED), which the runtime delivers through the authorexecutor Answer verb; the caller becomes a co-author of the Change. MEDIUM: an answer can redirect the run inside its grant, as a steer can. A replay with the same idempotency key forwards one answer. No dry run: forwarding is the whole effect; a refused call changes nothing.
+	Answer(ctx context.Context, in *AnswerRequest, opts ...grpc.CallOption) (*AnswerResponse, error)
+}
+
+type sessionServiceClient struct {
+	cc grpc.ClientConnInterface
+}
+
+func NewSessionServiceClient(cc grpc.ClientConnInterface) SessionServiceClient {
+	return &sessionServiceClient{cc}
+}
+
+func (c *sessionServiceClient) Attach(ctx context.Context, in *AttachRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[AttachResponse], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &SessionService_ServiceDesc.Streams[0], SessionService_Attach_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[AttachRequest, AttachResponse]{ClientStream: stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type SessionService_AttachClient = grpc.ServerStreamingClient[AttachResponse]
+
+func (c *sessionServiceClient) Steer(ctx context.Context, in *SteerRequest, opts ...grpc.CallOption) (*SteerResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SteerResponse)
+	err := c.cc.Invoke(ctx, SessionService_Steer_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sessionServiceClient) Takeover(ctx context.Context, in *TakeoverRequest, opts ...grpc.CallOption) (*TakeoverResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(TakeoverResponse)
+	err := c.cc.Invoke(ctx, SessionService_Takeover_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sessionServiceClient) Interrupt(ctx context.Context, in *InterruptRequest, opts ...grpc.CallOption) (*InterruptResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(InterruptResponse)
+	err := c.cc.Invoke(ctx, SessionService_Interrupt_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sessionServiceClient) Answer(ctx context.Context, in *AnswerRequest, opts ...grpc.CallOption) (*AnswerResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AnswerResponse)
+	err := c.cc.Invoke(ctx, SessionService_Answer_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SessionServiceServer is the server API for SessionService service.
+// All implementations must embed UnimplementedSessionServiceServer
+// for forward compatibility.
+//
+// SessionService attaches to, steers, takes over, interrupts and answers the live harness session of a Change of the caller's tenant.
+type SessionServiceServer interface {
+	// Attach streams the live session log of the Change: one entry per execution event as the runtime records it, with the running cost and elapsed time, from the start of the current run, until the run ends or the caller cancels. A Change with no live session is FAILED_PRECONDITION. READ: it changes nothing and records no co-author.
+	Attach(*AttachRequest, grpc.ServerStreamingServer[AttachResponse]) error
+	// Steer forwards human guidance to the live session of the Change, which the runtime delivers through the authorexecutor Steer verb; the caller becomes a co-author of the Change. MEDIUM: guidance can redirect the whole run inside its grant. A replay with the same idempotency key forwards one message. No dry run: forwarding is the whole effect; a refused call changes nothing.
+	Steer(context.Context, *SteerRequest) (*SteerResponse, error)
+	// Takeover asks the runtime to stop the live session of the Change at its next safe point and hand the work unit to the caller, who becomes a co-author of the Change; the session log records HUMAN_TAKEOVER. MEDIUM: it stops the agent's run and changes who authors the rest of the work unit; the work is resumable. A replay with the same idempotency key forwards one request. No dry run: forwarding is the whole effect.
+	Takeover(context.Context, *TakeoverRequest) (*TakeoverResponse, error)
+	// Interrupt asks the runtime to stop the live session of the Change at its next safe point, which the runtime delivers through the authorexecutor Interrupt verb; the session can be resumed. It records no co-author. LOW: stopping is narrowly scoped and undone by a resume. Idempotent: an interrupt of a session that is stopping or stopped forwards nothing new. No dry run: forwarding is the whole effect.
+	Interrupt(context.Context, *InterruptRequest) (*InterruptResponse, error)
+	// Answer delivers a human's answer to a question the live session of the Change asked (the session log names the question id on QUESTION_ASKED), which the runtime delivers through the authorexecutor Answer verb; the caller becomes a co-author of the Change. MEDIUM: an answer can redirect the run inside its grant, as a steer can. A replay with the same idempotency key forwards one answer. No dry run: forwarding is the whole effect; a refused call changes nothing.
+	Answer(context.Context, *AnswerRequest) (*AnswerResponse, error)
+	mustEmbedUnimplementedSessionServiceServer()
+}
+
+// UnimplementedSessionServiceServer must be embedded to have
+// forward compatible implementations.
+//
+// NOTE: this should be embedded by value instead of pointer to avoid a nil
+// pointer dereference when methods are called.
+type UnimplementedSessionServiceServer struct{}
+
+func (UnimplementedSessionServiceServer) Attach(*AttachRequest, grpc.ServerStreamingServer[AttachResponse]) error {
+	return status.Error(codes.Unimplemented, "method Attach not implemented")
+}
+func (UnimplementedSessionServiceServer) Steer(context.Context, *SteerRequest) (*SteerResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method Steer not implemented")
+}
+func (UnimplementedSessionServiceServer) Takeover(context.Context, *TakeoverRequest) (*TakeoverResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method Takeover not implemented")
+}
+func (UnimplementedSessionServiceServer) Interrupt(context.Context, *InterruptRequest) (*InterruptResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method Interrupt not implemented")
+}
+func (UnimplementedSessionServiceServer) Answer(context.Context, *AnswerRequest) (*AnswerResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method Answer not implemented")
+}
+func (UnimplementedSessionServiceServer) mustEmbedUnimplementedSessionServiceServer() {}
+func (UnimplementedSessionServiceServer) testEmbeddedByValue()                        {}
+
+// UnsafeSessionServiceServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to SessionServiceServer will
+// result in compilation errors.
+type UnsafeSessionServiceServer interface {
+	mustEmbedUnimplementedSessionServiceServer()
+}
+
+func RegisterSessionServiceServer(s grpc.ServiceRegistrar, srv SessionServiceServer) {
+	// If the following call panics, it indicates UnimplementedSessionServiceServer was
+	// embedded by pointer and is nil.  This will cause panics if an
+	// unimplemented method is ever invoked, so we test this at initialization
+	// time to prevent it from happening at runtime later due to I/O.
+	if t, ok := srv.(interface{ testEmbeddedByValue() }); ok {
+		t.testEmbeddedByValue()
+	}
+	s.RegisterService(&SessionService_ServiceDesc, srv)
+}
+
+func _SessionService_Attach_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(AttachRequest)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(SessionServiceServer).Attach(m, &grpc.GenericServerStream[AttachRequest, AttachResponse]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type SessionService_AttachServer = grpc.ServerStreamingServer[AttachResponse]
+
+func _SessionService_Steer_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SteerRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionServiceServer).Steer(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SessionService_Steer_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionServiceServer).Steer(ctx, req.(*SteerRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SessionService_Takeover_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(TakeoverRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionServiceServer).Takeover(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SessionService_Takeover_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionServiceServer).Takeover(ctx, req.(*TakeoverRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SessionService_Interrupt_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(InterruptRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionServiceServer).Interrupt(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SessionService_Interrupt_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionServiceServer).Interrupt(ctx, req.(*InterruptRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SessionService_Answer_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AnswerRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionServiceServer).Answer(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SessionService_Answer_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionServiceServer).Answer(ctx, req.(*AnswerRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+// SessionService_ServiceDesc is the grpc.ServiceDesc for SessionService service.
+// It's only intended for direct use with grpc.RegisterService,
+// and not to be introspected or modified (even as a copy)
+var SessionService_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "numinance.controlplane.v1.SessionService",
+	HandlerType: (*SessionServiceServer)(nil),
+	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "Steer",
+			Handler:    _SessionService_Steer_Handler,
+		},
+		{
+			MethodName: "Takeover",
+			Handler:    _SessionService_Takeover_Handler,
+		},
+		{
+			MethodName: "Interrupt",
+			Handler:    _SessionService_Interrupt_Handler,
+		},
+		{
+			MethodName: "Answer",
+			Handler:    _SessionService_Answer_Handler,
+		},
+	},
+	Streams: []grpc.StreamDesc{
+		{
+			StreamName:    "Attach",
+			Handler:       _SessionService_Attach_Handler,
+			ServerStreams: true,
+		},
+	},
+	Metadata: "numinance/controlplane/v1/controlplane.proto",
+}
+
+const (
+	IntakeService_Acknowledge_FullMethodName = "/numinance.controlplane.v1.IntakeService/Acknowledge"
+	IntakeService_Ask_FullMethodName         = "/numinance.controlplane.v1.IntakeService/Ask"
+	IntakeService_Status_FullMethodName      = "/numinance.controlplane.v1.IntakeService/Status"
+)
+
+// IntakeServiceClient is the client API for IntakeService service.
+//
+// For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
+//
+// IntakeService acknowledges intake, asks the one clarifying question and reports the intake state of a Change of the caller's tenant.
+type IntakeServiceClient interface {
+	// Acknowledge asks the runtime to post the intake acknowledgement of the Change, with its plan link, to the conversation the intake came from, through the messaging port PostAcknowledgement. A Change whose acknowledgement is already posted answers that post and posts nothing. LOW: one bot message, narrowly scoped and removable. A replay with the same idempotency key forwards one request. No dry run: forwarding is the whole effect; a refused call changes nothing.
+	Acknowledge(ctx context.Context, in *AcknowledgeRequest, opts ...grpc.CallOption) (*AcknowledgeResponse, error)
+	// Ask forwards one clarifying question a human wrote about the Change; the runtime asks it through Escalated with reason CLARIFICATION and the messaging port AskQuestion. A Change that already has its clarifying question is FAILED_PRECONDITION: at most one per Change. LOW: one bot message. A replay with the same idempotency key forwards one question. No dry run: forwarding is the whole effect.
+	Ask(ctx context.Context, in *AskRequest, opts ...grpc.CallOption) (*AskResponse, error)
+	// Status returns the intake state of the Change: where it came from, whether the acknowledgement was posted, and whether the clarifying question was asked and answered.
+	Status(ctx context.Context, in *StatusRequest, opts ...grpc.CallOption) (*StatusResponse, error)
+}
+
+type intakeServiceClient struct {
+	cc grpc.ClientConnInterface
+}
+
+func NewIntakeServiceClient(cc grpc.ClientConnInterface) IntakeServiceClient {
+	return &intakeServiceClient{cc}
+}
+
+func (c *intakeServiceClient) Acknowledge(ctx context.Context, in *AcknowledgeRequest, opts ...grpc.CallOption) (*AcknowledgeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AcknowledgeResponse)
+	err := c.cc.Invoke(ctx, IntakeService_Acknowledge_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *intakeServiceClient) Ask(ctx context.Context, in *AskRequest, opts ...grpc.CallOption) (*AskResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AskResponse)
+	err := c.cc.Invoke(ctx, IntakeService_Ask_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *intakeServiceClient) Status(ctx context.Context, in *StatusRequest, opts ...grpc.CallOption) (*StatusResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(StatusResponse)
+	err := c.cc.Invoke(ctx, IntakeService_Status_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// IntakeServiceServer is the server API for IntakeService service.
+// All implementations must embed UnimplementedIntakeServiceServer
+// for forward compatibility.
+//
+// IntakeService acknowledges intake, asks the one clarifying question and reports the intake state of a Change of the caller's tenant.
+type IntakeServiceServer interface {
+	// Acknowledge asks the runtime to post the intake acknowledgement of the Change, with its plan link, to the conversation the intake came from, through the messaging port PostAcknowledgement. A Change whose acknowledgement is already posted answers that post and posts nothing. LOW: one bot message, narrowly scoped and removable. A replay with the same idempotency key forwards one request. No dry run: forwarding is the whole effect; a refused call changes nothing.
+	Acknowledge(context.Context, *AcknowledgeRequest) (*AcknowledgeResponse, error)
+	// Ask forwards one clarifying question a human wrote about the Change; the runtime asks it through Escalated with reason CLARIFICATION and the messaging port AskQuestion. A Change that already has its clarifying question is FAILED_PRECONDITION: at most one per Change. LOW: one bot message. A replay with the same idempotency key forwards one question. No dry run: forwarding is the whole effect.
+	Ask(context.Context, *AskRequest) (*AskResponse, error)
+	// Status returns the intake state of the Change: where it came from, whether the acknowledgement was posted, and whether the clarifying question was asked and answered.
+	Status(context.Context, *StatusRequest) (*StatusResponse, error)
+	mustEmbedUnimplementedIntakeServiceServer()
+}
+
+// UnimplementedIntakeServiceServer must be embedded to have
+// forward compatible implementations.
+//
+// NOTE: this should be embedded by value instead of pointer to avoid a nil
+// pointer dereference when methods are called.
+type UnimplementedIntakeServiceServer struct{}
+
+func (UnimplementedIntakeServiceServer) Acknowledge(context.Context, *AcknowledgeRequest) (*AcknowledgeResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method Acknowledge not implemented")
+}
+func (UnimplementedIntakeServiceServer) Ask(context.Context, *AskRequest) (*AskResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method Ask not implemented")
+}
+func (UnimplementedIntakeServiceServer) Status(context.Context, *StatusRequest) (*StatusResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method Status not implemented")
+}
+func (UnimplementedIntakeServiceServer) mustEmbedUnimplementedIntakeServiceServer() {}
+func (UnimplementedIntakeServiceServer) testEmbeddedByValue()                       {}
+
+// UnsafeIntakeServiceServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to IntakeServiceServer will
+// result in compilation errors.
+type UnsafeIntakeServiceServer interface {
+	mustEmbedUnimplementedIntakeServiceServer()
+}
+
+func RegisterIntakeServiceServer(s grpc.ServiceRegistrar, srv IntakeServiceServer) {
+	// If the following call panics, it indicates UnimplementedIntakeServiceServer was
+	// embedded by pointer and is nil.  This will cause panics if an
+	// unimplemented method is ever invoked, so we test this at initialization
+	// time to prevent it from happening at runtime later due to I/O.
+	if t, ok := srv.(interface{ testEmbeddedByValue() }); ok {
+		t.testEmbeddedByValue()
+	}
+	s.RegisterService(&IntakeService_ServiceDesc, srv)
+}
+
+func _IntakeService_Acknowledge_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AcknowledgeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(IntakeServiceServer).Acknowledge(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: IntakeService_Acknowledge_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(IntakeServiceServer).Acknowledge(ctx, req.(*AcknowledgeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _IntakeService_Ask_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AskRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(IntakeServiceServer).Ask(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: IntakeService_Ask_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(IntakeServiceServer).Ask(ctx, req.(*AskRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _IntakeService_Status_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(StatusRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(IntakeServiceServer).Status(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: IntakeService_Status_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(IntakeServiceServer).Status(ctx, req.(*StatusRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+// IntakeService_ServiceDesc is the grpc.ServiceDesc for IntakeService service.
+// It's only intended for direct use with grpc.RegisterService,
+// and not to be introspected or modified (even as a copy)
+var IntakeService_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "numinance.controlplane.v1.IntakeService",
+	HandlerType: (*IntakeServiceServer)(nil),
+	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "Acknowledge",
+			Handler:    _IntakeService_Acknowledge_Handler,
+		},
+		{
+			MethodName: "Ask",
+			Handler:    _IntakeService_Ask_Handler,
+		},
+		{
+			MethodName: "Status",
+			Handler:    _IntakeService_Status_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

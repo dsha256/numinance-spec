@@ -49,6 +49,10 @@
           },
           "type": "array"
         },
+        "messaging": {
+          "$ref": "#/$defs/numinance.kinds.v1.AdapterBinding.jsonschema.strict.json",
+          "description": "messaging binds the messaging port: intake acknowledgement, the one clarifying question, status and replies\n (design section 7)."
+        },
         "observability": {
           "$ref": "#/$defs/numinance.kinds.v1.AdapterBinding.jsonschema.strict.json",
           "description": "observability binds the observability port."

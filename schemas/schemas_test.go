@@ -533,6 +533,7 @@ func TestKinds_MergeDirectives(t *testing.T) {
 		"numinance.kinds.v1.AdapterPorts.ticketing":           kindsv1.MergeDirective_MERGE_DIRECTIVE_REPLACE,
 		"numinance.kinds.v1.AdapterPorts.ciexecutor":          kindsv1.MergeDirective_MERGE_DIRECTIVE_REPLACE,
 		"numinance.kinds.v1.AdapterPorts.cdprovider":          kindsv1.MergeDirective_MERGE_DIRECTIVE_REPLACE,
+		"numinance.kinds.v1.AdapterPorts.messaging":           kindsv1.MergeDirective_MERGE_DIRECTIVE_REPLACE,
 		"numinance.kinds.v1.AdapterPorts.cloud":               kindsv1.MergeDirective_MERGE_DIRECTIVE_REPLACE,
 		"numinance.kinds.v1.AdapterPorts.database":            kindsv1.MergeDirective_MERGE_DIRECTIVE_REPLACE,
 		"numinance.kinds.v1.AdapterPorts.observability":       kindsv1.MergeDirective_MERGE_DIRECTIVE_REPLACE,

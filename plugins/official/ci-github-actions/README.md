@@ -25,6 +25,8 @@ GitHub starts a `workflow_dispatch` run on a branch, never at a commit, and answ
 `StartOperation` (HIGH, DEPLOY side effect; declares and emits one `ci-run-ref` receipt; dry run checks the workflow and the commit and
 starts nothing), `GetOperation`, `CancelOperation` (an ended run is answered as it is), `ListArtifacts`, `GetLogReference` (the
 `github.com` run page, never the log). A run's state is the CI's claim: an unknown ending is `FAILED`, never a success.
+A 3xx answer to any read (redirects are never followed; a 304 included) is `UPSTREAM_ERROR`: a redirected run lookup, artifact list
+or existence check never reads as empty or as passed, so nothing is dispatched behind one.
 
 ## Builds, cassettes, tests
 

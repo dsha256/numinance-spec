@@ -93,4 +93,6 @@ const (
 	Candidate    = "c0ffee00c0ffee00c0ffee00c0ffee00c0ffee01"
 	MergeCommit  = "feedface00000000feedface00000000feedface"
 	MovedHead    = "bad0bad0bad0bad0bad0bad0bad0bad0bad0bad0"
+	// UpdatedHead is the head of pull request 25 after UpdateBranch merged its base into it (cassettes/review.json).
+	UpdatedHead = "0dd0beef0dd0beef0dd0beef0dd0beef0dd0beef"
 )

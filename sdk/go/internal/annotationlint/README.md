@@ -16,4 +16,4 @@ Checks that every RPC and field of the Numinance protos carries its governance a
 
 Not checked: `idempotent` and `supports_dry_run` (proto3 bools without presence: an explicit `false` is not serialized); empty `evidence` (PluginService RPCs declare none); compiler-synthesized map entry messages (the map field is checked); the two extension declarations in `annotations.proto` itself (`action`, `field`; that file only, not its package), which the file states are since 1.0.0.
 
-Tests: `go test ./sdk/go/internal/annotationlint/...`, and `tools/scripts/test-annotation-lint.sh` (in `just hooks-test`), which builds `testdata/fixture.proto` with buf in a scratch module and compares the output with `testdata/fixture.golden`.
+Tests: `go test ./sdk/go/internal/annotationlint/...` (`registry_test.go` runs `Check` over every descriptor the generated packages register, so the per-PR gate covers the real tree and not only the per-wave `lint-buf` step), and `tools/scripts/test-annotation-lint.sh` (in `just hooks-test`), which builds `testdata/fixture.proto` with buf in a scratch module and compares the output with `testdata/fixture.golden`.

@@ -29,7 +29,7 @@ var evidencePositive = []string{
 	"closed-complete", "closed-attested-fields", "closed-sealed", "abandoned", "rolled-back",
 	"open-prefix", "closed-gap", "closed-canon-unicode", "closed-canon-timestamps", "closed-basic",
 	"closed-ticket-none", "closed-author", "closed-streams", "closed-canon-control-escapes",
-	"closed-route-performance", "closed-route-performance-two", "closed-fallback", "closed-shadow",
+	"closed-route-performance", "closed-route-performance-two", "closed-fallback", "closed-shadow", "closed-host-runtime",
 }
 
 // evidenceFiles maps a file of an export to its schema; records.ndjson is

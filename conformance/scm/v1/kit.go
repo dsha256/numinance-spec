@@ -1,4 +1,4 @@
-// Package scmkit is the runnable skeleton of the scm conformance kit, version 1.0.0 (README.md in this directory lists the
+// Package scmkit is the runnable skeleton of the scm conformance kit, version 1.3.0 (README.md in this directory lists the
 // full case table; this package runs the subset a provider can pass with the fixtures a publisher supplies). It is the
 // acceptance harness for a provider of numinance.ports.scm.v1: the harness reaches the provider however it likes (a host
 // dispatching Invoke, a replay, a direct call) through Target, and the cases judge only what comes back. It imports the
@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"unicode"
@@ -46,6 +47,13 @@ type Target interface {
 	GetPullRequestStatus(context.Context, Options, *scmv1.GetPullRequestStatusRequest) (*scmv1.GetPullRequestStatusResponse, error)
 	MergePullRequest(context.Context, Options, *scmv1.MergePullRequestRequest) (*scmv1.MergePullRequestResponse, error)
 	CommentOnPullRequest(context.Context, Options, *scmv1.CommentOnPullRequestRequest) (*scmv1.CommentOnPullRequestResponse, error)
+	// The pull request loop's writes, since 1.3.0.
+	MarkReadyForReview(context.Context, Options, *scmv1.MarkReadyForReviewRequest) (*scmv1.MarkReadyForReviewResponse, error)
+	ReplyToReviewComment(context.Context, Options, *scmv1.ReplyToReviewCommentRequest) (*scmv1.ReplyToReviewCommentResponse, error)
+	UpdateBranch(context.Context, Options, *scmv1.UpdateBranchRequest) (*scmv1.UpdateBranchResponse, error)
+	// The reads of a pull request's reviews and changed files, since 1.3.0.
+	ListReviews(context.Context, Options, *scmv1.ListReviewsRequest) (*scmv1.ListReviewsResponse, error)
+	ListChangedFiles(context.Context, Options, *scmv1.ListChangedFilesRequest) (*scmv1.ListChangedFilesResponse, error)
 }
 
 // Subject is what a publisher supplies for the kit.
@@ -69,6 +77,40 @@ type Subject struct {
 	CommentTarget  uint64
 	CommentKey     string
 	CommentContent string
+	// Loop holds the fixtures of the pull request loop's writes (CORE-011 to CORE-013).
+	Loop LoopFixtures
+	// Reads holds the fixtures of the reviews and changed-files reads (CORE-014 and CORE-015).
+	Reads ReadFixtures
+}
+
+// ReadFixtures are the pull requests the reviews and changed-files reads are asked about.
+type ReadFixtures struct {
+	// Reviews is a pull request with more than one page of submitted reviews at ReviewsPageSize; among them, the reviewer whose
+	// stable id is ApprovedBy approves the head ApprovedHead.
+	Reviews                  uint64
+	ReviewsPageSize          uint32
+	ApprovedBy, ApprovedHead string
+	// Files is a pull request that changes exactly FilePaths at the head FilesHead, more than one page at FilesPageSize.
+	// TooManyFiles is one that changes more files than the host lists.
+	Files         uint64
+	FilesPageSize uint32
+	FilesHead     string
+	FilePaths     []string
+	TooManyFiles  uint64
+}
+
+// LoopFixtures are the pull requests the loop's writes are asked about. Each MergeFixture's Base is unused.
+type LoopFixtures struct {
+	// Draft is an open draft at Head that the call marks ready; a repeat answers already_ready. DryRunDraft is another
+	// draft only a dry run touches. MovedDraft is a draft whose head is not Head; ClosedDraft is a closed draft.
+	Draft, DryRunDraft, MovedDraft, ClosedDraft MergeFixture
+	// Reply is a review comment of pull request ReplyPull to reply to under ReplyKey with ReplyBody.
+	ReplyPull           uint64
+	ReplyComment        string
+	ReplyKey, ReplyBody string
+	// Behind is an open pull request at Head behind its base that a merge of the base updates; UpToDate is one that is not
+	// behind; Conflicting is one whose rebase conflicts.
+	Behind, UpToDate, Conflicting MergeFixture
 }
 
 // Candidate is a branch, the commit it must point at and the branch the pull request merges into.
@@ -103,6 +145,11 @@ func Cases() []Case {
 		{"CORE-008", "GetPullRequestStatus: every field within its bounds", core008},
 		{"CORE-009", "MergePullRequest merges the verified head, answers a repeat as done, refuses a moved head and a closed pull request", core009},
 		{"CORE-010", "CommentOnPullRequest under one key adds one comment", core010},
+		{"CORE-011", "MarkReadyForReview marks the verified draft ready once, refuses a moved head and a closed pull request, and a dry run changes nothing", core011},
+		{"CORE-012", "ReplyToReviewComment under one key adds one reply", core012},
+		{"CORE-013", "UpdateBranch updates a stale head once, answers an up-to-date head unchanged and refuses a conflicting update", core013},
+		{"CORE-014", "ListReviews pages every submitted review within its bounds and reports the approval of the head by stable id", core014},
+		{"CORE-015", "ListChangedFiles pages exactly the changed paths at one head and refuses a pull request it cannot list whole", core015},
 	}
 }
 
@@ -271,6 +318,190 @@ func core010(ctx context.Context, s Subject) error {
 	return nil
 }
 
+func core011(ctx context.Context, s Subject) error {
+	req := func(f MergeFixture) *scmv1.MarkReadyForReviewRequest {
+		return &scmv1.MarkReadyForReviewRequest{Repository: s.Repository, Number: f.Number, ExpectedHeadRevision: f.Head}
+	}
+	l := s.Loop
+	_, err := s.Target.MarkReadyForReview(ctx, Options{Key: "kit-ready-moved"}, req(l.MovedDraft))
+	if e := wantReason(err, pluginv1.Reason_REASON_CONFLICT); e != nil {
+		return fmt.Errorf("moved head: %w", e)
+	}
+	_, err = s.Target.MarkReadyForReview(ctx, Options{Key: "kit-ready-closed"}, req(l.ClosedDraft))
+	if e := wantReason(err, pluginv1.Reason_REASON_CONFLICT); e != nil {
+		return fmt.Errorf("closed: %w", e)
+	}
+	dry, err := s.Target.MarkReadyForReview(ctx, Options{DryRun: true, Key: "kit-ready-dry"}, req(l.DryRunDraft))
+	if err != nil {
+		return err
+	}
+	if !dry.GetPullRequest().GetDraft() || dry.GetAlreadyReady() {
+		return fmt.Errorf("a dry run answered %v, want the draft as it is", dry)
+	}
+	first, err := s.Target.MarkReadyForReview(ctx, Options{Key: "kit-ready"}, req(l.Draft))
+	if err != nil {
+		return err
+	}
+	if err := ValidatePullRequest(first.GetPullRequest()); err != nil {
+		return err
+	}
+	if first.GetPullRequest().GetDraft() || first.GetAlreadyReady() || first.GetPullRequest().GetHeadRevision() != l.Draft.Head {
+		return fmt.Errorf("mark ready = %v, want a ready pull request at %s marked now", first, l.Draft.Head)
+	}
+	again, err := s.Target.MarkReadyForReview(ctx, Options{Key: "kit-ready"}, req(l.Draft))
+	if err != nil {
+		return err
+	}
+	if again.GetPullRequest().GetDraft() || !again.GetAlreadyReady() {
+		return fmt.Errorf("a repeat = %v, want already_ready: nothing changes twice", again)
+	}
+	return nil
+}
+
+func core012(ctx context.Context, s Subject) error {
+	l := s.Loop
+	req := &scmv1.ReplyToReviewCommentRequest{Repository: s.Repository, Number: l.ReplyPull, CommentId: l.ReplyComment, Body: l.ReplyBody}
+	first, err := s.Target.ReplyToReviewComment(ctx, Options{Key: l.ReplyKey}, req)
+	if err != nil {
+		return err
+	}
+	again, err := s.Target.ReplyToReviewComment(ctx, Options{Key: l.ReplyKey}, req)
+	if err != nil {
+		return err
+	}
+	if first.GetCommentId() == "" || len(first.GetCommentId()) > 128 || first.GetCommentId() != again.GetCommentId() {
+		return fmt.Errorf("reply ids %q and %q, want one reply under one key", first.GetCommentId(), again.GetCommentId())
+	}
+	return nil
+}
+
+func core013(ctx context.Context, s Subject) error {
+	req := func(f MergeFixture, m scmv1.UpdateBranchMethod) *scmv1.UpdateBranchRequest {
+		return &scmv1.UpdateBranchRequest{Repository: s.Repository, Number: f.Number, ExpectedHeadRevision: f.Head, Method: m}
+	}
+	l := s.Loop
+	merge, rebase := scmv1.UpdateBranchMethod_UPDATE_BRANCH_METHOD_MERGE, scmv1.UpdateBranchMethod_UPDATE_BRANCH_METHOD_REBASE
+	_, err := s.Target.UpdateBranch(ctx, Options{Key: "kit-update-conflict"}, req(l.Conflicting, rebase))
+	if e := wantReason(err, pluginv1.Reason_REASON_CONFLICT); e != nil {
+		return fmt.Errorf("conflicting: %w", e)
+	}
+	same, err := s.Target.UpdateBranch(ctx, Options{Key: "kit-update-same"}, req(l.UpToDate, merge))
+	if err != nil {
+		return err
+	}
+	if !same.GetAlreadyUpToDate() || same.GetHeadRevision() != l.UpToDate.Head {
+		return fmt.Errorf("up to date = %v, want already_up_to_date at %s", same, l.UpToDate.Head)
+	}
+	first, err := s.Target.UpdateBranch(ctx, Options{Key: "kit-update"}, req(l.Behind, merge))
+	if err != nil {
+		return err
+	}
+	if first.GetAlreadyUpToDate() || !revisionRe.MatchString(first.GetHeadRevision()) || first.GetHeadRevision() == l.Behind.Head {
+		return fmt.Errorf("update = %v, want a new head", first)
+	}
+	again, err := s.Target.UpdateBranch(ctx, Options{Key: "kit-update"}, req(l.Behind, merge))
+	if err != nil {
+		return err
+	}
+	if again.GetHeadRevision() != first.GetHeadRevision() {
+		return fmt.Errorf("a repeat answered head %q, want the first update's %q: the branch was updated twice", again.GetHeadRevision(), first.GetHeadRevision())
+	}
+	return nil
+}
+
+// maxPages bounds the pages a read case follows: a token that never ends is a failure, not a loop.
+const maxPages = 64
+
+func core014(ctx context.Context, s Subject) error {
+	r := s.Reads
+	for _, n := range []uint32{0, 101} {
+		_, err := s.Target.ListReviews(ctx, Options{}, &scmv1.ListReviewsRequest{Repository: s.Repository, Number: r.Reviews, PageSize: n})
+		if e := wantReason(err, pluginv1.Reason_REASON_INVALID_ARGUMENT); e != nil {
+			return fmt.Errorf("page size %d: %w", n, e)
+		}
+	}
+	var all []*scmv1.Review
+	token, pages := "", 0
+	for {
+		resp, err := s.Target.ListReviews(ctx, Options{}, &scmv1.ListReviewsRequest{Repository: s.Repository, Number: r.Reviews, PageSize: r.ReviewsPageSize, PageToken: token})
+		if err != nil {
+			return err
+		}
+		pages++
+		if len(resp.GetReviews()) > int(r.ReviewsPageSize) {
+			return fmt.Errorf("page %d holds %d reviews, more than the page size %d", pages, len(resp.GetReviews()), r.ReviewsPageSize)
+		}
+		for i, rv := range resp.GetReviews() {
+			if err := ValidateReview(rv); err != nil {
+				return fmt.Errorf("page %d review %d: %w", pages, i, err)
+			}
+		}
+		all = append(all, resp.GetReviews()...)
+		if token = resp.GetNextPageToken(); token == "" {
+			break
+		}
+		if pages == maxPages || len(token) > 1024 || !isPrintable(token) {
+			return errors.New("the next page token never ends or breaks its bound")
+		}
+	}
+	if pages < 2 {
+		return fmt.Errorf("read %d page, want more than one: the fixture pages", pages)
+	}
+	for _, rv := range all {
+		if rv.GetReviewer().GetId() == r.ApprovedBy && rv.GetState() == scmv1.ReviewState_REVIEW_STATE_APPROVED && rv.GetRevision() == r.ApprovedHead {
+			return nil
+		}
+	}
+	return fmt.Errorf("no review approves %s by reviewer id %s among %d reviews", r.ApprovedHead, r.ApprovedBy, len(all))
+}
+
+func core015(ctx context.Context, s Subject) error {
+	r := s.Reads
+	_, err := s.Target.ListChangedFiles(ctx, Options{}, &scmv1.ListChangedFilesRequest{Repository: s.Repository, Number: r.Files})
+	if e := wantReason(err, pluginv1.Reason_REASON_INVALID_ARGUMENT); e != nil {
+		return fmt.Errorf("no page size: %w", e)
+	}
+	_, err = s.Target.ListChangedFiles(ctx, Options{}, &scmv1.ListChangedFilesRequest{Repository: s.Repository, Number: r.TooManyFiles, PageSize: r.FilesPageSize})
+	if e := wantReason(err, pluginv1.Reason_REASON_LIMIT_EXCEEDED); e != nil {
+		return fmt.Errorf("too many files: %w", e)
+	}
+	var paths []string
+	token, pages := "", 0
+	for {
+		resp, err := s.Target.ListChangedFiles(ctx, Options{}, &scmv1.ListChangedFilesRequest{Repository: s.Repository, Number: r.Files, PageSize: r.FilesPageSize, PageToken: token})
+		if err != nil {
+			return err
+		}
+		pages++
+		if resp.GetHeadRevision() != r.FilesHead {
+			return fmt.Errorf("page %d is of head %q, want %q", pages, resp.GetHeadRevision(), r.FilesHead)
+		}
+		if len(resp.GetFiles()) > int(r.FilesPageSize) {
+			return fmt.Errorf("page %d holds %d files, more than the page size %d", pages, len(resp.GetFiles()), r.FilesPageSize)
+		}
+		for i, f := range resp.GetFiles() {
+			if err := ValidateChangedFile(f); err != nil {
+				return fmt.Errorf("page %d file %d: %w", pages, i, err)
+			}
+			paths = append(paths, f.GetPath())
+		}
+		if token = resp.GetNextPageToken(); token == "" {
+			break
+		}
+		if pages == maxPages || len(token) > 1024 || !isPrintable(token) {
+			return errors.New("the next page token never ends or breaks its bound")
+		}
+	}
+	if pages < 2 {
+		return fmt.Errorf("read %d page, want more than one: the fixture pages", pages)
+	}
+	got, want := slices.Sorted(slices.Values(paths)), slices.Sorted(slices.Values(r.FilePaths))
+	if !slices.Equal(got, want) {
+		return fmt.Errorf("changed paths = %q, want exactly %q", got, want)
+	}
+	return nil
+}
+
 var (
 	revisionRe = regexp.MustCompile(`^([0-9a-f]{40}|[0-9a-f]{64})$`)
 	branchRe   = regexp.MustCompile(`^[^\x00-\x20\x7f~^:?*\[\\]{1,255}$`)
@@ -328,6 +559,60 @@ func ValidateStatus(r *scmv1.GetPullRequestStatusResponse) error {
 		return errors.New("a merge revision that does not match the merged state")
 	}
 	return nil
+}
+
+// ValidateReview applies the response rules of one review of ListReviews: bounded printable ids and login, a reviewer kind and a
+// state inside their enums, a full commit id or none, and a submission time.
+func ValidateReview(r *scmv1.Review) error {
+	rv := r.GetReviewer()
+	switch {
+	case r.GetReviewId() == "" || len(r.GetReviewId()) > 128 || !isPrintable(r.GetReviewId()):
+		return errors.New("a review id that is empty, over 128 bytes or not printable")
+	case rv == nil || rv.GetId() == "" || len(rv.GetId()) > 128 || !isPrintable(rv.GetId()):
+		return errors.New("a reviewer with no stable id, or one over 128 bytes or not printable")
+	case rv.GetLogin() == "" || len(rv.GetLogin()) > 256 || !isPrintable(rv.GetLogin()):
+		return errors.New("a reviewer login that is empty, over 256 bytes or not printable")
+	case rv.GetKind() < scmv1.ReviewerKind_REVIEWER_KIND_HUMAN || rv.GetKind() > scmv1.ReviewerKind_REVIEWER_KIND_BOT:
+		return errors.New("a reviewer kind outside the enum")
+	case r.GetState() < scmv1.ReviewState_REVIEW_STATE_APPROVED || r.GetState() > scmv1.ReviewState_REVIEW_STATE_DISMISSED:
+		return errors.New("a review state outside the enum")
+	case r.GetRevision() != "" && !revisionRe.MatchString(r.GetRevision()):
+		return errors.New("a review revision that is not a full commit id")
+	case r.GetSubmittedAt() == nil || r.GetSubmittedAt().CheckValid() != nil:
+		return errors.New("a review with no valid submission time")
+	}
+	return nil
+}
+
+// ValidateChangedFile applies the response rules of one file of ListChangedFiles: a path in the path grammar, a change kind
+// inside its enum, and a previous path in the path grammar exactly for a rename or a copy.
+func ValidateChangedFile(f *scmv1.ChangedFile) error {
+	moved := f.GetChangeKind() == scmv1.FileChangeKind_FILE_CHANGE_KIND_RENAMED || f.GetChangeKind() == scmv1.FileChangeKind_FILE_CHANGE_KIND_COPIED
+	switch {
+	case !isPath(f.GetPath()):
+		return errors.New("a changed file path outside the path grammar")
+	case f.GetChangeKind() < scmv1.FileChangeKind_FILE_CHANGE_KIND_ADDED || f.GetChangeKind() > scmv1.FileChangeKind_FILE_CHANGE_KIND_COPIED:
+		return errors.New("a change kind outside the enum")
+	case moved && !isPath(f.GetPreviousPath()):
+		return errors.New("a rename or copy whose previous path is outside the path grammar")
+	case !moved && f.GetPreviousPath() != "":
+		return errors.New("a previous path on a change that is not a rename or a copy")
+	}
+	return nil
+}
+
+// isPath reports whether s is in the path grammar of scm.proto (Formats): 1 to 1024 printable bytes, relative, '/'-separated,
+// no '\' and no empty, '.' or '..' segment.
+func isPath(s string) bool {
+	if s == "" || len(s) > 1024 || s[0] == '/' || strings.Contains(s, "\\") || !isPrintable(s) {
+		return false
+	}
+	for _, seg := range strings.Split(s, "/") {
+		if seg == "" || seg == "." || seg == ".." {
+			return false
+		}
+	}
+	return true
 }
 
 func isPrintable(s string) bool {

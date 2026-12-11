@@ -113,6 +113,11 @@ The cassette is generated from the tables in `replay/world_test.go` (`go test -r
 this directory) so its lines stay consistent, and a test fails if the file differs from them. The conformance run walks the kit's cases in
 their order against one provider: a comment, a transition and a link change what the next read answers, as on a real tracker.
 
+The issue PAY-15 serves the Engine's intake acceptance test (`numinance/cmd/engine`): it is read, then takes two comments under the
+host keys the Engine derives for its invented change `chg_00000000000000000000000000000001`, the acknowledgement and the mirrored
+ReleaseGate state (`intakeAckKey`, `intakeStatusKey` in the world). The world derives those keys from their inputs the way the Engine does; if the Engine
+changes how it derives them, its test fails closed here and the world is updated with the new keys.
+
 The fixture scan of ADR 0060 decision 10 (`ticketingkit.ScanDirWith`) runs over the cassette and this README with this plugin's own
 closed set of names (`TestCassette_OnlyReservedHostsAndTenants`). `TestCassette_ScanRejectsOtherHosts` mutates the cassette with a real-looking
 host, a tenant name, an e-mail address and an IP literal and requires each to fail.

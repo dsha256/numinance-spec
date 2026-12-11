@@ -1,0 +1,23 @@
+{
+  "$defs": {
+    "numinance.kinds.v1.AuthorizedReviewers.jsonschema.strict.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "AuthorizedReviewers names the reviewers authorised in the profile.",
+      "properties": {
+        "teams": {
+          "description": "teams names the scm teams whose members are authorised reviewers, unique.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "title": "Authorized Reviewers",
+      "type": "object"
+    }
+  },
+  "$id": "numinance.kinds.v1.AuthorizedReviewers.jsonschema.strict.bundle.json",
+  "$ref": "#/$defs/numinance.kinds.v1.AuthorizedReviewers.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

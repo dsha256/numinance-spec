@@ -1,0 +1,249 @@
+{
+ "redaction": "Hand-written from the GitHub REST documentation (2022-11-28), not recorded: the reviews and changed files of scm 1.3.0 on invented pull requests 31 to 34 of acme/shop. Logins, user ids, review ids, node ids, paths and commit ids are invented test values; no header, token, e-mail address or real person appears.",
+ "interactions": [
+  {
+   "method": "GET",
+   "path": "/repos/acme/shop/pulls/31/reviews?page=1&per_page=3",
+   "status": 200,
+   "body": [
+    {
+     "id": 7001,
+     "node_id": "PRR_kwDOacme7001",
+     "user": {
+      "login": "reviewer-one",
+      "id": 1001,
+      "type": "User"
+     },
+     "body": "",
+     "state": "APPROVED",
+     "commit_id": "c0ffee00c0ffee00c0ffee00c0ffee00c0ffee01",
+     "submitted_at": "2026-12-01T10:00:00Z",
+     "html_url": "https://github.com/acme/shop/pull/31#pullrequestreview-7001"
+    },
+    {
+     "id": 7002,
+     "node_id": "PRR_kwDOacme7002",
+     "user": {
+      "login": "reviewer-two",
+      "id": 1002,
+      "type": "User"
+     },
+     "body": "",
+     "state": "PENDING",
+     "commit_id": "c0ffee00c0ffee00c0ffee00c0ffee00c0ffee01"
+    },
+    {
+     "id": 7003,
+     "node_id": "PRR_kwDOacme7003",
+     "user": {
+      "login": "lint-app[bot]",
+      "id": 2001,
+      "type": "Bot"
+     },
+     "body": "",
+     "state": "CHANGES_REQUESTED",
+     "commit_id": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+     "submitted_at": "2026-12-01T10:05:00Z",
+     "html_url": "https://github.com/acme/shop/pull/31#pullrequestreview-7003"
+    }
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/repos/acme/shop/pulls/31/reviews?page=2&per_page=3",
+   "status": 200,
+   "body": [
+    {
+     "id": 7004,
+     "node_id": "PRR_kwDOacme7004",
+     "user": {
+      "login": "reviewer-three",
+      "id": 1003,
+      "type": "User"
+     },
+     "body": "",
+     "state": "COMMENTED",
+     "commit_id": null,
+     "submitted_at": "2026-12-01T11:00:00Z",
+     "html_url": "https://github.com/acme/shop/pull/31#pullrequestreview-7004"
+    },
+    {
+     "id": 7005,
+     "node_id": "PRR_kwDOacme7005",
+     "user": {
+      "login": "reviewer-one",
+      "id": 1001,
+      "type": "User"
+     },
+     "body": "",
+     "state": "DISMISSED",
+     "commit_id": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+     "submitted_at": "2026-12-01T09:00:00Z",
+     "html_url": "https://github.com/acme/shop/pull/31#pullrequestreview-7005"
+    }
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/repos/acme/shop/pulls/32",
+   "status": 200,
+   "body": {
+    "number": 32,
+    "node_id": "PR_kwDOacme32",
+    "state": "open",
+    "merged": false,
+    "merged_at": null,
+    "merge_commit_sha": null,
+    "html_url": "https://github.com/acme/shop/pull/32",
+    "mergeable": true,
+    "draft": false,
+    "changed_files": 3,
+    "user": {
+     "login": "author-bot"
+    },
+    "head": {
+     "ref": "numinance/chg-0032",
+     "sha": "c0ffee00c0ffee00c0ffee00c0ffee00c0ffee01"
+    },
+    "base": {
+     "ref": "main"
+    }
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/repos/acme/shop/pulls/32/files?page=1&per_page=2",
+   "status": 200,
+   "body": [
+    {
+     "sha": "0123456789abcdef0123456789abcdef01234567",
+     "filename": ".numinance/memory/build.md",
+     "status": "modified",
+     "additions": 1,
+     "deletions": 0,
+     "changes": 1
+    },
+    {
+     "sha": "0123456789abcdef0123456789abcdef01234567",
+     "filename": ".numinance/memory/review.md",
+     "status": "renamed",
+     "additions": 1,
+     "deletions": 0,
+     "changes": 1,
+     "previous_filename": ".numinance/memory/old-review.md"
+    }
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/repos/acme/shop/pulls/32/files?page=2&per_page=2",
+   "status": 200,
+   "body": [
+    {
+     "sha": "0123456789abcdef0123456789abcdef01234567",
+     "filename": ".numinance/memory/tests.md",
+     "status": "added",
+     "additions": 1,
+     "deletions": 0,
+     "changes": 1
+    }
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/repos/acme/shop/pulls/33",
+   "status": 200,
+   "body": {
+    "number": 33,
+    "node_id": "PR_kwDOacme33",
+    "state": "open",
+    "merged": false,
+    "merged_at": null,
+    "merge_commit_sha": null,
+    "html_url": "https://github.com/acme/shop/pull/33",
+    "mergeable": true,
+    "draft": false,
+    "changed_files": 3001,
+    "user": {
+     "login": "author-bot"
+    },
+    "head": {
+     "ref": "numinance/chg-0033",
+     "sha": "c0ffee00c0ffee00c0ffee00c0ffee00c0ffee01"
+    },
+    "base": {
+     "ref": "main"
+    }
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/repos/acme/shop/pulls/34",
+   "status": 200,
+   "body": {
+    "number": 34,
+    "node_id": "PR_kwDOacme34",
+    "state": "open",
+    "merged": false,
+    "merged_at": null,
+    "merge_commit_sha": null,
+    "html_url": "https://github.com/acme/shop/pull/34",
+    "mergeable": true,
+    "draft": false,
+    "changed_files": 1,
+    "user": {
+     "login": "author-bot"
+    },
+    "head": {
+     "ref": "numinance/chg-0034",
+     "sha": "c0ffee00c0ffee00c0ffee00c0ffee00c0ffee01"
+    },
+    "base": {
+     "ref": "main"
+    }
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/repos/acme/shop/pulls/34/files?page=1&per_page=2",
+   "status": 200,
+   "body": [
+    {
+     "sha": "0123456789abcdef0123456789abcdef01234567",
+     "filename": "src/cart.go",
+     "status": "modified",
+     "additions": 1,
+     "deletions": 0,
+     "changes": 1
+    }
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/repos/acme/shop/pulls/34",
+   "status": 200,
+   "body": {
+    "number": 34,
+    "node_id": "PR_kwDOacme34",
+    "state": "open",
+    "merged": false,
+    "merged_at": null,
+    "merge_commit_sha": null,
+    "html_url": "https://github.com/acme/shop/pull/34",
+    "mergeable": true,
+    "draft": false,
+    "changed_files": 1,
+    "user": {
+     "login": "author-bot"
+    },
+    "head": {
+     "ref": "numinance/chg-0034",
+     "sha": "bad0bad0bad0bad0bad0bad0bad0bad0bad0bad0"
+    },
+    "base": {
+     "ref": "main"
+    }
+   }
+  }
+ ]
+}

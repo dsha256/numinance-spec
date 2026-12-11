@@ -172,6 +172,8 @@ message CapabilityDescriptor {
   repeated string resource_args = 20 [(numinance.annotations.v1.field).since = "1.3.0"];
   // verify_outcome says how the host reads the answer of the verify_with read tool, so that a write whose response was lost can be settled without the host reading vendor text; legal only on a tool capability that sets verify_with and rejected anywhere else; absent means the answer is never interpreted and a lost write is escalated.
   OutcomeRule verify_outcome = 21 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // cost_micro_usd is the price of one call of the tool in millionths of a US dollar, declared by the overlay author from the vendor's own price list; legal only on a tool capability and rejected on any other; zero or absent means the tool is free and is never charged against a run's gateway cost budget; negative is rejected; at most 1000000000000 (one million US dollars). The gateway charges it once per call against the run's cost budget and its burst ceiling (design section 11, "Budgets"); the host never reads the vendor's answer for a price.
+  int64 cost_micro_usd = 22 [(numinance.annotations.v1.field).since = "1.3.0"];
 }
 
 // OutcomeRule maps the structured answer of a verify read to applied, not applied or unknown. The host parses the answer text as one JSON document (duplicate keys, trailing data, an error answer and an answer over 64 KiB are all unknown), selects the one value the pointer names and compares its canonical JSON text with the two literals for an exact match; it interprets nothing else and never reads free text. Anything that is not an exact match, including a missing value, is unknown, and unknown escalates.

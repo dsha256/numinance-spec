@@ -1,0 +1,31 @@
+{
+  "vector": "host-runtime-fields-verified",
+  "description": "A host-profile execution record with every field added in 1.3.0 (model_provider, inference_geo, retention_mode, both settings digests, network_enforcement harness, co_author_principals, trigger_principal) and no sandbox image: canon_version stays 2 and the chain verifies.",
+  "status": "shipped",
+  "export": "closed-host-runtime",
+  "flags": {
+    "runner_keys": [
+      "keys/runner.pub"
+    ],
+    "log_key": "keys/log.pub",
+    "log_origin": "numinance.test/log"
+  },
+  "keys": [
+    "keys/log.pub",
+    "keys/runner.pub"
+  ],
+  "expect": {
+    "level": "verified",
+    "exit_code": 0,
+    "finding_codes": [],
+    "target": {
+      "level_enum": "verified",
+      "weakened_by_flags": []
+    }
+  },
+  "covers": [
+    "level:verified",
+    "exit:0",
+    "rule:runtime-fields"
+  ]
+}

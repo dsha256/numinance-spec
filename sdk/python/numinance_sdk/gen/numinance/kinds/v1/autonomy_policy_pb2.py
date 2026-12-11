@@ -24,11 +24,12 @@ _sym_db = _symbol_database.Default()
 
 from google.protobuf import struct_pb2 as google_dot_protobuf_dot_struct__pb2
 from numinance.annotations.v1 import annotations_pb2 as numinance_dot_annotations_dot_v1_dot_annotations__pb2
+from numinance.evidence.v1 import record_pb2 as numinance_dot_evidence_dot_v1_dot_record__pb2
 from numinance.kinds.v1 import meta_pb2 as numinance_dot_kinds_dot_v1_dot_meta__pb2
 from numinance.types.v1 import types_pb2 as numinance_dot_types_dot_v1_dot_types__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n(numinance/kinds/v1/autonomy_policy.proto\x12\x12numinance.kinds.v1\x1a\x1cgoogle/protobuf/struct.proto\x1a*numinance/annotations/v1/annotations.proto\x1a\x1dnuminance/kinds/v1/meta.proto\x1a\x1enuminance/types/v1/types.proto\"\xa7\x03\n\x0e\x41utonomyPolicy\x12,\n\x0b\x61pi_version\x18\x01 \x01(\tB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\napiVersion\x12\x1f\n\x04kind\x18\x02 \x01(\tB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x04kind\x12\x45\n\x08metadata\x18\x03 \x01(\x0b\x32\x1c.numinance.kinds.v1.MetadataB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x08metadata\x12G\n\x04spec\x18\x04 \x01(\x0b\x32&.numinance.kinds.v1.AutonomyPolicySpecB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x04spec\x12_\n\nextensions\x18\x05 \x03(\x0b\x32\x32.numinance.kinds.v1.AutonomyPolicy.ExtensionsEntryB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\nextensions\x1aU\n\x0f\x45xtensionsEntry\x12\x10\n\x03key\x18\x01 \x01(\tR\x03key\x12,\n\x05value\x18\x02 \x01(\x0b\x32\x16.google.protobuf.ValueR\x05value:\x02\x38\x01\"\xf5\x01\n\x12\x41utonomyPolicySpec\x12M\n\x08\x64\x65\x66\x61ults\x18\x01 \x01(\x0b\x32$.numinance.kinds.v1.AutonomyDefaultsB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x08\x64\x65\x66\x61ults\x12\x43\n\x05rules\x18\x02 \x03(\x0b\x32 .numinance.kinds.v1.AutonomyRuleB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x05rules\x12K\n\x06\x66loors\x18\x03 \x01(\x0b\x32\".numinance.kinds.v1.AutonomyFloorsB\x0f\x92\xb5\x18\x07\n\x05\x31.0.0\x98\xb5\x18\x03R\x06\x66loors\"X\n\x10\x41utonomyDefaults\x12\x44\n\x05level\x18\x01 \x01(\x0e\x32!.numinance.types.v1.AutonomyLevelB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x05level\"\xe2\x01\n\rAutonomyMatch\x12,\n\x08playbook\x18\x01 \x01(\tB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0H\x00R\x08playbook\x88\x01\x01\x12I\n\x04risk\x18\x02 \x01(\x0e\x32#.numinance.annotations.v1.RiskClassB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0H\x01R\x04risk\x88\x01\x01\x12\x32\n\x0b\x65nvironment\x18\x03 \x01(\tB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0H\x02R\x0b\x65nvironment\x88\x01\x01\x42\x0b\n\t_playbookB\x07\n\x05_riskB\x0e\n\x0c_environment\"\x9a\x01\n\x0c\x41utonomyRule\x12\x44\n\x05match\x18\x01 \x01(\x0b\x32!.numinance.kinds.v1.AutonomyMatchB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x05match\x12\x44\n\x05level\x18\x02 \x01(\x0e\x32!.numinance.types.v1.AutonomyLevelB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x05level\"V\n\x0e\x41utonomyFloors\x12\x44\n\x05rules\x18\x01 \x03(\x0b\x32!.numinance.kinds.v1.AutonomyFloorB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x05rules\"\xa3\x01\n\rAutonomyFloor\x12\x44\n\x05match\x18\x01 \x01(\x0b\x32!.numinance.kinds.v1.AutonomyMatchB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x05match\x12L\n\tmax_level\x18\x02 \x01(\x0e\x32!.numinance.types.v1.AutonomyLevelB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\tmax_levelB\xe2\x01\n\x16\x63om.numinance.kinds.v1B\x13\x41utonomyPolicyProtoP\x01ZIgithub.com/numinance/numinance-spec/sdk/go/gen/numinance/kinds/v1;kindsv1\xa2\x02\x03NKX\xaa\x02\x12Numinance.Kinds.V1\xca\x02\x12Numinance\\Kinds\\V1\xe2\x02\x1eNuminance\\Kinds\\V1\\GPBMetadata\xea\x02\x14Numinance::Kinds::V1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n(numinance/kinds/v1/autonomy_policy.proto\x12\x12numinance.kinds.v1\x1a\x1cgoogle/protobuf/struct.proto\x1a*numinance/annotations/v1/annotations.proto\x1a\"numinance/evidence/v1/record.proto\x1a\x1dnuminance/kinds/v1/meta.proto\x1a\x1enuminance/types/v1/types.proto\"\xa7\x03\n\x0e\x41utonomyPolicy\x12,\n\x0b\x61pi_version\x18\x01 \x01(\tB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\napiVersion\x12\x1f\n\x04kind\x18\x02 \x01(\tB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x04kind\x12\x45\n\x08metadata\x18\x03 \x01(\x0b\x32\x1c.numinance.kinds.v1.MetadataB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x08metadata\x12G\n\x04spec\x18\x04 \x01(\x0b\x32&.numinance.kinds.v1.AutonomyPolicySpecB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x04spec\x12_\n\nextensions\x18\x05 \x03(\x0b\x32\x32.numinance.kinds.v1.AutonomyPolicy.ExtensionsEntryB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\nextensions\x1aU\n\x0f\x45xtensionsEntry\x12\x10\n\x03key\x18\x01 \x01(\tR\x03key\x12,\n\x05value\x18\x02 \x01(\x0b\x32\x16.google.protobuf.ValueR\x05value:\x02\x38\x01\"\xd2\x02\n\x12\x41utonomyPolicySpec\x12M\n\x08\x64\x65\x66\x61ults\x18\x01 \x01(\x0b\x32$.numinance.kinds.v1.AutonomyDefaultsB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x08\x64\x65\x66\x61ults\x12\x43\n\x05rules\x18\x02 \x03(\x0b\x32 .numinance.kinds.v1.AutonomyRuleB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x05rules\x12K\n\x06\x66loors\x18\x03 \x01(\x0b\x32\".numinance.kinds.v1.AutonomyFloorsB\x0f\x92\xb5\x18\x07\n\x05\x31.0.0\x98\xb5\x18\x03R\x06\x66loors\x12[\n\x10readiness_floors\x18\x04 \x03(\x0b\x32\".numinance.kinds.v1.ReadinessFloorB\x0b\x92\xb5\x18\x07\n\x05\x31.3.0R\x10readiness_floors\"\x9c\x01\n\x0eReadinessFloor\x12.\n\tmin_score\x18\x01 \x01(\rB\x0b\x92\xb5\x18\x07\n\x05\x31.3.0H\x00R\tmin_score\x88\x01\x01\x12L\n\tmax_level\x18\x02 \x01(\x0e\x32!.numinance.types.v1.AutonomyLevelB\x0b\x92\xb5\x18\x07\n\x05\x31.3.0R\tmax_levelB\x0c\n\n_min_score\"X\n\x10\x41utonomyDefaults\x12\x44\n\x05level\x18\x01 \x01(\x0e\x32!.numinance.types.v1.AutonomyLevelB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x05level\"\xd9\x02\n\rAutonomyMatch\x12,\n\x08playbook\x18\x01 \x01(\tB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0H\x00R\x08playbook\x88\x01\x01\x12I\n\x04risk\x18\x02 \x01(\x0e\x32#.numinance.annotations.v1.RiskClassB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0H\x01R\x04risk\x88\x01\x01\x12\x32\n\x0b\x65nvironment\x18\x03 \x01(\tB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0H\x02R\x0b\x65nvironment\x88\x01\x01\x12\x61\n\x0fsandbox_profile\x18\x04 \x01(\x0e\x32%.numinance.evidence.v1.SandboxProfileB\x0b\x92\xb5\x18\x07\n\x05\x31.3.0H\x03R\x0fsandbox_profile\x88\x01\x01\x42\x0b\n\t_playbookB\x07\n\x05_riskB\x0e\n\x0c_environmentB\x12\n\x10_sandbox_profile\"\x9a\x01\n\x0c\x41utonomyRule\x12\x44\n\x05match\x18\x01 \x01(\x0b\x32!.numinance.kinds.v1.AutonomyMatchB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x05match\x12\x44\n\x05level\x18\x02 \x01(\x0e\x32!.numinance.types.v1.AutonomyLevelB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x05level\"V\n\x0e\x41utonomyFloors\x12\x44\n\x05rules\x18\x01 \x03(\x0b\x32!.numinance.kinds.v1.AutonomyFloorB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x05rules\"\xa3\x01\n\rAutonomyFloor\x12\x44\n\x05match\x18\x01 \x01(\x0b\x32!.numinance.kinds.v1.AutonomyMatchB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x05match\x12L\n\tmax_level\x18\x02 \x01(\x0e\x32!.numinance.types.v1.AutonomyLevelB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\tmax_levelB\xe2\x01\n\x16\x63om.numinance.kinds.v1B\x13\x41utonomyPolicyProtoP\x01ZIgithub.com/numinance/numinance-spec/sdk/go/gen/numinance/kinds/v1;kindsv1\xa2\x02\x03NKX\xaa\x02\x12Numinance.Kinds.V1\xca\x02\x12Numinance\\Kinds\\V1\xe2\x02\x1eNuminance\\Kinds\\V1\\GPBMetadata\xea\x02\x14Numinance::Kinds::V1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -54,6 +55,12 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_AUTONOMYPOLICYSPEC'].fields_by_name['rules']._serialized_options = b'\222\265\030\007\n\0051.0.0'
   _globals['_AUTONOMYPOLICYSPEC'].fields_by_name['floors']._loaded_options = None
   _globals['_AUTONOMYPOLICYSPEC'].fields_by_name['floors']._serialized_options = b'\222\265\030\007\n\0051.0.0\230\265\030\003'
+  _globals['_AUTONOMYPOLICYSPEC'].fields_by_name['readiness_floors']._loaded_options = None
+  _globals['_AUTONOMYPOLICYSPEC'].fields_by_name['readiness_floors']._serialized_options = b'\222\265\030\007\n\0051.3.0'
+  _globals['_READINESSFLOOR'].fields_by_name['min_score']._loaded_options = None
+  _globals['_READINESSFLOOR'].fields_by_name['min_score']._serialized_options = b'\222\265\030\007\n\0051.3.0'
+  _globals['_READINESSFLOOR'].fields_by_name['max_level']._loaded_options = None
+  _globals['_READINESSFLOOR'].fields_by_name['max_level']._serialized_options = b'\222\265\030\007\n\0051.3.0'
   _globals['_AUTONOMYDEFAULTS'].fields_by_name['level']._loaded_options = None
   _globals['_AUTONOMYDEFAULTS'].fields_by_name['level']._serialized_options = b'\222\265\030\007\n\0051.0.0'
   _globals['_AUTONOMYMATCH'].fields_by_name['playbook']._loaded_options = None
@@ -62,6 +69,8 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_AUTONOMYMATCH'].fields_by_name['risk']._serialized_options = b'\222\265\030\007\n\0051.0.0'
   _globals['_AUTONOMYMATCH'].fields_by_name['environment']._loaded_options = None
   _globals['_AUTONOMYMATCH'].fields_by_name['environment']._serialized_options = b'\222\265\030\007\n\0051.0.0'
+  _globals['_AUTONOMYMATCH'].fields_by_name['sandbox_profile']._loaded_options = None
+  _globals['_AUTONOMYMATCH'].fields_by_name['sandbox_profile']._serialized_options = b'\222\265\030\007\n\0051.3.0'
   _globals['_AUTONOMYRULE'].fields_by_name['match']._loaded_options = None
   _globals['_AUTONOMYRULE'].fields_by_name['match']._serialized_options = b'\222\265\030\007\n\0051.0.0'
   _globals['_AUTONOMYRULE'].fields_by_name['level']._loaded_options = None
@@ -72,20 +81,22 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_AUTONOMYFLOOR'].fields_by_name['match']._serialized_options = b'\222\265\030\007\n\0051.0.0'
   _globals['_AUTONOMYFLOOR'].fields_by_name['max_level']._loaded_options = None
   _globals['_AUTONOMYFLOOR'].fields_by_name['max_level']._serialized_options = b'\222\265\030\007\n\0051.0.0'
-  _globals['_AUTONOMYPOLICY']._serialized_start=202
-  _globals['_AUTONOMYPOLICY']._serialized_end=625
-  _globals['_AUTONOMYPOLICY_EXTENSIONSENTRY']._serialized_start=540
-  _globals['_AUTONOMYPOLICY_EXTENSIONSENTRY']._serialized_end=625
-  _globals['_AUTONOMYPOLICYSPEC']._serialized_start=628
-  _globals['_AUTONOMYPOLICYSPEC']._serialized_end=873
-  _globals['_AUTONOMYDEFAULTS']._serialized_start=875
-  _globals['_AUTONOMYDEFAULTS']._serialized_end=963
-  _globals['_AUTONOMYMATCH']._serialized_start=966
-  _globals['_AUTONOMYMATCH']._serialized_end=1192
-  _globals['_AUTONOMYRULE']._serialized_start=1195
-  _globals['_AUTONOMYRULE']._serialized_end=1349
-  _globals['_AUTONOMYFLOORS']._serialized_start=1351
-  _globals['_AUTONOMYFLOORS']._serialized_end=1437
-  _globals['_AUTONOMYFLOOR']._serialized_start=1440
-  _globals['_AUTONOMYFLOOR']._serialized_end=1603
+  _globals['_AUTONOMYPOLICY']._serialized_start=238
+  _globals['_AUTONOMYPOLICY']._serialized_end=661
+  _globals['_AUTONOMYPOLICY_EXTENSIONSENTRY']._serialized_start=576
+  _globals['_AUTONOMYPOLICY_EXTENSIONSENTRY']._serialized_end=661
+  _globals['_AUTONOMYPOLICYSPEC']._serialized_start=664
+  _globals['_AUTONOMYPOLICYSPEC']._serialized_end=1002
+  _globals['_READINESSFLOOR']._serialized_start=1005
+  _globals['_READINESSFLOOR']._serialized_end=1161
+  _globals['_AUTONOMYDEFAULTS']._serialized_start=1163
+  _globals['_AUTONOMYDEFAULTS']._serialized_end=1251
+  _globals['_AUTONOMYMATCH']._serialized_start=1254
+  _globals['_AUTONOMYMATCH']._serialized_end=1599
+  _globals['_AUTONOMYRULE']._serialized_start=1602
+  _globals['_AUTONOMYRULE']._serialized_end=1756
+  _globals['_AUTONOMYFLOORS']._serialized_start=1758
+  _globals['_AUTONOMYFLOORS']._serialized_end=1844
+  _globals['_AUTONOMYFLOOR']._serialized_start=1847
+  _globals['_AUTONOMYFLOOR']._serialized_end=2010
 # @@protoc_insertion_point(module_scope)

@@ -18,7 +18,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file numinance/kinds/v1/playbook.proto.
  */
 export const file_numinance_kinds_v1_playbook: GenFile = /*@__PURE__*/
-  fileDesc("CiFudW1pbmFuY2Uva2luZHMvdjEvcGxheWJvb2sucHJvdG8SEm51bWluYW5jZS5raW5kcy52MSLbAgoIUGxheWJvb2sSIAoLYXBpX3ZlcnNpb24YASABKAlCC5K1GAcKBTEuMC4wEhkKBGtpbmQYAiABKAlCC5K1GAcKBTEuMC4wEjsKCG1ldGFkYXRhGAMgASgLMhwubnVtaW5hbmNlLmtpbmRzLnYxLk1ldGFkYXRhQguStRgHCgUxLjAuMBI7CgRzcGVjGAQgASgLMiAubnVtaW5hbmNlLmtpbmRzLnYxLlBsYXlib29rU3BlY0ILkrUYBwoFMS4wLjASTQoKZXh0ZW5zaW9ucxgFIAMoCzIsLm51bWluYW5jZS5raW5kcy52MS5QbGF5Ym9vay5FeHRlbnNpb25zRW50cnlCC5K1GAcKBTEuMC4wGkkKD0V4dGVuc2lvbnNFbnRyeRILCgNrZXkYASABKAkSJQoFdmFsdWUYAiABKAsyFi5nb29nbGUucHJvdG9idWYuVmFsdWU6AjgBIuECCgxQbGF5Ym9va1NwZWMSLQoLY2hhbmdlX3R5cGUYASABKAlCC5K1GAcKBTEuMC4wUgtjaGFuZ2VfdHlwZRI8CgVzdGVwcxgCIAMoCzIgLm51bWluYW5jZS5raW5kcy52MS5QbGF5Ym9va1N0ZXBCC5K1GAcKBTEuMC4wEkIKE21heF9yZXBhaXJfYXR0ZW1wdHMYAyABKA1CC5K1GAcKBTEuMC4wSABSE21heF9yZXBhaXJfYXR0ZW1wdHOIAQESRQoNcXVhbGlmaWNhdGlvbhgEIAEoCzIhLm51bWluYW5jZS5raW5kcy52MS5RdWFsaWZpY2F0aW9uQguStRgHCgUxLjAuMBJBCgdyb2xsb3V0GAUgASgLMh8ubnVtaW5hbmNlLmtpbmRzLnYxLlJvbGxvdXRQbGFuQg+StRgHCgUxLjIuMJi1GAFCFgoUX21heF9yZXBhaXJfYXR0ZW1wdHMiwgEKC1JvbGxvdXRQbGFuEhwKB3N0YWdpbmcYASABKAlCC5K1GAcKBTEuMi4wEh8KCnByb2R1Y3Rpb24YAiABKAlCC5K1GAcKBTEuMi4wEjwKBnN0YWdlcxgDIAMoCzIfLm51bWluYW5jZS5raW5kcy52MS5DYW5hcnlTdGFnZUILkrUYBwoFMS4yLjASNgoGd2luZG93GAQgASgLMhkuZ29vZ2xlLnByb3RvYnVmLkR1cmF0aW9uQguStRgHCgUxLjIuMCJFCgtDYW5hcnlTdGFnZRIZCgRuYW1lGAEgASgJQguStRgHCgUxLjIuMBIbCgZ3ZWlnaHQYAiABKA1CC5K1GAcKBTEuMi4wIo4CCgxQbGF5Ym9va1N0ZXASGQoEbmFtZRgBIAEoCUILkrUYBwoFMS4wLjASMwoOY2FwYWJpbGl0eV9zZXQYAiABKAlCC5K1GAcKBTEuMC4wUg5jYXBhYmlsaXR5X3NldBI+CgRyaXNrGAMgASgOMiMubnVtaW5hbmNlLmFubm90YXRpb25zLnYxLlJpc2tDbGFzc0ILkrUYBwoFMS4wLjASHQoIZXZpZGVuY2UYBCADKAlCC5K1GAcKBTEuMC4wEh4KCXZlcmlmaWVycxgFIAMoCUILkrUYBwoFMS4wLjASIgoIcmVoZWFyc2UYBiABKAhCC5K1GAcKBTEuMC4wSACIAQFCCwoJX3JlaGVhcnNlIq4DCg1RdWFsaWZpY2F0aW9uEiwKCG1pbl9ydW5zGAEgASgNQguStRgHCgUxLjAuMEgAUghtaW5fcnVuc4gBARI6Cg9tYXhfcmV3b3JrX3JhdGUYAiABKA1CC5K1GAcKBTEuMC4wSAFSD21heF9yZXdvcmtfcmF0ZYgBARJCChNtYXhfcmVncmVzc2lvbl9yYXRlGAMgASgNQguStRgHCgUxLjAuMEgCUhNtYXhfcmVncmVzc2lvbl9yYXRliAEBEj4KEW1heF9yb2xsYmFja19yYXRlGAQgASgNQguStRgHCgUxLjAuMEgDUhFtYXhfcm9sbGJhY2tfcmF0ZYgBARJGChV6ZXJvX3NlY3VyaXR5X2VzY2FwZXMYBSABKAhCC5K1GAcKBTEuMC4wSARSFXplcm9fc2VjdXJpdHlfZXNjYXBlc4gBAUILCglfbWluX3J1bnNCEgoQX21heF9yZXdvcmtfcmF0ZUIWChRfbWF4X3JlZ3Jlc3Npb25fcmF0ZUIUChJfbWF4X3JvbGxiYWNrX3JhdGVCGAoWX3plcm9fc2VjdXJpdHlfZXNjYXBlc0LcAQoWY29tLm51bWluYW5jZS5raW5kcy52MUINUGxheWJvb2tQcm90b1ABWklnaXRodWIuY29tL251bWluYW5jZS9udW1pbmFuY2Utc3BlYy9zZGsvZ28vZ2VuL251bWluYW5jZS9raW5kcy92MTtraW5kc3YxogIDTktYqgISTnVtaW5hbmNlLktpbmRzLlYxygISTnVtaW5hbmNlXEtpbmRzXFYx4gIeTnVtaW5hbmNlXEtpbmRzXFYxXEdQQk1ldGFkYXRh6gIUTnVtaW5hbmNlOjpLaW5kczo6VjFiBnByb3RvMw", [file_google_protobuf_duration, file_google_protobuf_struct, file_numinance_annotations_v1_annotations, file_numinance_kinds_v1_meta]);
+  fileDesc("CiFudW1pbmFuY2Uva2luZHMvdjEvcGxheWJvb2sucHJvdG8SEm51bWluYW5jZS5raW5kcy52MSLbAgoIUGxheWJvb2sSIAoLYXBpX3ZlcnNpb24YASABKAlCC5K1GAcKBTEuMC4wEhkKBGtpbmQYAiABKAlCC5K1GAcKBTEuMC4wEjsKCG1ldGFkYXRhGAMgASgLMhwubnVtaW5hbmNlLmtpbmRzLnYxLk1ldGFkYXRhQguStRgHCgUxLjAuMBI7CgRzcGVjGAQgASgLMiAubnVtaW5hbmNlLmtpbmRzLnYxLlBsYXlib29rU3BlY0ILkrUYBwoFMS4wLjASTQoKZXh0ZW5zaW9ucxgFIAMoCzIsLm51bWluYW5jZS5raW5kcy52MS5QbGF5Ym9vay5FeHRlbnNpb25zRW50cnlCC5K1GAcKBTEuMC4wGkkKD0V4dGVuc2lvbnNFbnRyeRILCgNrZXkYASABKAkSJQoFdmFsdWUYAiABKAsyFi5nb29nbGUucHJvdG9idWYuVmFsdWU6AjgBIqoDCgxQbGF5Ym9va1NwZWMSLQoLY2hhbmdlX3R5cGUYASABKAlCC5K1GAcKBTEuMC4wUgtjaGFuZ2VfdHlwZRI8CgVzdGVwcxgCIAMoCzIgLm51bWluYW5jZS5raW5kcy52MS5QbGF5Ym9va1N0ZXBCC5K1GAcKBTEuMC4wEkIKE21heF9yZXBhaXJfYXR0ZW1wdHMYAyABKA1CC5K1GAcKBTEuMC4wSABSE21heF9yZXBhaXJfYXR0ZW1wdHOIAQESRQoNcXVhbGlmaWNhdGlvbhgEIAEoCzIhLm51bWluYW5jZS5raW5kcy52MS5RdWFsaWZpY2F0aW9uQguStRgHCgUxLjAuMBJBCgdyb2xsb3V0GAUgASgLMh8ubnVtaW5hbmNlLmtpbmRzLnYxLlJvbGxvdXRQbGFuQg+StRgHCgUxLjIuMJi1GAESRwoJc2VsZl9oZWFsGAYgASgLMhwubnVtaW5hbmNlLmtpbmRzLnYxLlNlbGZIZWFsQguStRgHCgUxLjMuMFIJc2VsZl9oZWFsQhYKFF9tYXhfcmVwYWlyX2F0dGVtcHRzIt8BCghTZWxmSGVhbBIwCgpjaV9mYWlsdXJlGAEgASgNQguStRgHCgUxLjMuMEgAUgpjaV9mYWlsdXJliAEBEjgKDm1lcmdlX2NvbmZsaWN0GAIgASgNQguStRgHCgUxLjMuMEgBUg5tZXJnZV9jb25mbGljdIgBARI0CgxzdGFsZV9icmFuY2gYAyABKA1CC5K1GAcKBTEuMy4wSAJSDHN0YWxlX2JyYW5jaIgBAUINCgtfY2lfZmFpbHVyZUIRCg9fbWVyZ2VfY29uZmxpY3RCDwoNX3N0YWxlX2JyYW5jaCLCAQoLUm9sbG91dFBsYW4SHAoHc3RhZ2luZxgBIAEoCUILkrUYBwoFMS4yLjASHwoKcHJvZHVjdGlvbhgCIAEoCUILkrUYBwoFMS4yLjASPAoGc3RhZ2VzGAMgAygLMh8ubnVtaW5hbmNlLmtpbmRzLnYxLkNhbmFyeVN0YWdlQguStRgHCgUxLjIuMBI2CgZ3aW5kb3cYBCABKAsyGS5nb29nbGUucHJvdG9idWYuRHVyYXRpb25CC5K1GAcKBTEuMi4wIkUKC0NhbmFyeVN0YWdlEhkKBG5hbWUYASABKAlCC5K1GAcKBTEuMi4wEhsKBndlaWdodBgCIAEoDUILkrUYBwoFMS4yLjAijgIKDFBsYXlib29rU3RlcBIZCgRuYW1lGAEgASgJQguStRgHCgUxLjAuMBIzCg5jYXBhYmlsaXR5X3NldBgCIAEoCUILkrUYBwoFMS4wLjBSDmNhcGFiaWxpdHlfc2V0Ej4KBHJpc2sYAyABKA4yIy5udW1pbmFuY2UuYW5ub3RhdGlvbnMudjEuUmlza0NsYXNzQguStRgHCgUxLjAuMBIdCghldmlkZW5jZRgEIAMoCUILkrUYBwoFMS4wLjASHgoJdmVyaWZpZXJzGAUgAygJQguStRgHCgUxLjAuMBIiCghyZWhlYXJzZRgGIAEoCEILkrUYBwoFMS4wLjBIAIgBAUILCglfcmVoZWFyc2UirgMKDVF1YWxpZmljYXRpb24SLAoIbWluX3J1bnMYASABKA1CC5K1GAcKBTEuMC4wSABSCG1pbl9ydW5ziAEBEjoKD21heF9yZXdvcmtfcmF0ZRgCIAEoDUILkrUYBwoFMS4wLjBIAVIPbWF4X3Jld29ya19yYXRliAEBEkIKE21heF9yZWdyZXNzaW9uX3JhdGUYAyABKA1CC5K1GAcKBTEuMC4wSAJSE21heF9yZWdyZXNzaW9uX3JhdGWIAQESPgoRbWF4X3JvbGxiYWNrX3JhdGUYBCABKA1CC5K1GAcKBTEuMC4wSANSEW1heF9yb2xsYmFja19yYXRliAEBEkYKFXplcm9fc2VjdXJpdHlfZXNjYXBlcxgFIAEoCEILkrUYBwoFMS4wLjBIBFIVemVyb19zZWN1cml0eV9lc2NhcGVziAEBQgsKCV9taW5fcnVuc0ISChBfbWF4X3Jld29ya19yYXRlQhYKFF9tYXhfcmVncmVzc2lvbl9yYXRlQhQKEl9tYXhfcm9sbGJhY2tfcmF0ZUIYChZfemVyb19zZWN1cml0eV9lc2NhcGVzQtwBChZjb20ubnVtaW5hbmNlLmtpbmRzLnYxQg1QbGF5Ym9va1Byb3RvUAFaSWdpdGh1Yi5jb20vbnVtaW5hbmNlL251bWluYW5jZS1zcGVjL3Nkay9nby9nZW4vbnVtaW5hbmNlL2tpbmRzL3YxO2tpbmRzdjGiAgNOS1iqAhJOdW1pbmFuY2UuS2luZHMuVjHKAhJOdW1pbmFuY2VcS2luZHNcVjHiAh5OdW1pbmFuY2VcS2luZHNcVjFcR1BCTWV0YWRhdGHqAhROdW1pbmFuY2U6OktpbmRzOjpWMWIGcHJvdG8z", [file_google_protobuf_duration, file_google_protobuf_struct, file_numinance_annotations_v1_annotations, file_numinance_kinds_v1_meta]);
 
 /**
  * Playbook is the procedure for one change type; it shapes grants and never widens them.
@@ -111,6 +111,15 @@ export type PlaybookSpec = Message<"numinance.kinds.v1.PlaybookSpec"> & {
    * @generated from field: numinance.kinds.v1.RolloutPlan rollout = 5;
    */
   rollout?: RolloutPlan | undefined;
+
+  /**
+   * self_heal bounds the self-heal loop of InReview per cause (design section 10): each cause gets at most its bound of
+   * automatic attempts under a re-issued author grant in the same harness session, then the Change escalates. Absent,
+   * or an absent cause, means no automatic attempt for that cause. It merges field by field.
+   *
+   * @generated from field: numinance.kinds.v1.SelfHeal self_heal = 6 [json_name = "self_heal"];
+   */
+  selfHeal?: SelfHeal | undefined;
 };
 
 /**
@@ -119,6 +128,41 @@ export type PlaybookSpec = Message<"numinance.kinds.v1.PlaybookSpec"> & {
  */
 export const PlaybookSpecSchema: GenMessage<PlaybookSpec> = /*@__PURE__*/
   messageDesc(file_numinance_kinds_v1_playbook, 1);
+
+/**
+ * SelfHeal is the per-cause bound of the self-heal loop; each value is 0 to 10.
+ *
+ * @generated from message numinance.kinds.v1.SelfHeal
+ */
+export type SelfHeal = Message<"numinance.kinds.v1.SelfHeal"> & {
+  /**
+   * ci_failure is the most attempts to fix a failed CI run of the pull request.
+   *
+   * @generated from field: optional uint32 ci_failure = 1 [json_name = "ci_failure"];
+   */
+  ciFailure?: number | undefined;
+
+  /**
+   * merge_conflict is the most attempts to resolve a merge conflict with the base branch.
+   *
+   * @generated from field: optional uint32 merge_conflict = 2 [json_name = "merge_conflict"];
+   */
+  mergeConflict?: number | undefined;
+
+  /**
+   * stale_branch is the most attempts to update a branch that fell behind the base branch.
+   *
+   * @generated from field: optional uint32 stale_branch = 3 [json_name = "stale_branch"];
+   */
+  staleBranch?: number | undefined;
+};
+
+/**
+ * Describes the message numinance.kinds.v1.SelfHeal.
+ * Use `create(SelfHealSchema)` to create a new message.
+ */
+export const SelfHealSchema: GenMessage<SelfHeal> = /*@__PURE__*/
+  messageDesc(file_numinance_kinds_v1_playbook, 2);
 
 /**
  * RolloutPlan is the staged rollout of a released change: it is verified in the staging environment, then it takes
@@ -162,7 +206,7 @@ export type RolloutPlan = Message<"numinance.kinds.v1.RolloutPlan"> & {
  * Use `create(RolloutPlanSchema)` to create a new message.
  */
 export const RolloutPlanSchema: GenMessage<RolloutPlan> = /*@__PURE__*/
-  messageDesc(file_numinance_kinds_v1_playbook, 2);
+  messageDesc(file_numinance_kinds_v1_playbook, 3);
 
 /**
  * CanaryStage is one step of a canary rollout.
@@ -190,7 +234,7 @@ export type CanaryStage = Message<"numinance.kinds.v1.CanaryStage"> & {
  * Use `create(CanaryStageSchema)` to create a new message.
  */
 export const CanaryStageSchema: GenMessage<CanaryStage> = /*@__PURE__*/
-  messageDesc(file_numinance_kinds_v1_playbook, 3);
+  messageDesc(file_numinance_kinds_v1_playbook, 4);
 
 /**
  * PlaybookStep is one step of a playbook. A Change's risk class is the maximum over its steps.
@@ -247,7 +291,7 @@ export type PlaybookStep = Message<"numinance.kinds.v1.PlaybookStep"> & {
  * Use `create(PlaybookStepSchema)` to create a new message.
  */
 export const PlaybookStepSchema: GenMessage<PlaybookStep> = /*@__PURE__*/
-  messageDesc(file_numinance_kinds_v1_playbook, 4);
+  messageDesc(file_numinance_kinds_v1_playbook, 5);
 
 /**
  * Qualification is the record a playbook needs before its autonomy is
@@ -300,5 +344,5 @@ export type Qualification = Message<"numinance.kinds.v1.Qualification"> & {
  * Use `create(QualificationSchema)` to create a new message.
  */
 export const QualificationSchema: GenMessage<Qualification> = /*@__PURE__*/
-  messageDesc(file_numinance_kinds_v1_playbook, 5);
+  messageDesc(file_numinance_kinds_v1_playbook, 6);
 

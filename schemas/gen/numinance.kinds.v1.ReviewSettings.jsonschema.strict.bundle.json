@@ -1,0 +1,49 @@
+{
+  "$defs": {
+    "numinance.kinds.v1.AuthorizedReviewers.jsonschema.strict.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "AuthorizedReviewers names the reviewers authorised in the profile.",
+      "properties": {
+        "teams": {
+          "description": "teams names the scm teams whose members are authorised reviewers, unique.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "title": "Authorized Reviewers",
+      "type": "object"
+    },
+    "numinance.kinds.v1.ReviewSettings.jsonschema.strict.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "ReviewSettings bounds the review-comment loop (design sections 10 and 12, ADR 0077). Comment text stays\n UntrustedRetrieved whoever writes it; these settings only decide whose comments trigger the loop.",
+      "properties": {
+        "allowed_bots": {
+          "description": "allowed_bots names the bot identities (for example renovate) whose comments trigger the loop, unique.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "authorized_reviewers": {
+          "$ref": "#/$defs/numinance.kinds.v1.AuthorizedReviewers.jsonschema.strict.json",
+          "description": "authorized_reviewers names the human reviewers whose comments trigger the loop."
+        },
+        "max_rounds": {
+          "description": "max_rounds is the most review rounds the loop runs before the Change escalates, 0 to 20; absent means 0: no\n automatic round.",
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "title": "Review Settings",
+      "type": "object"
+    }
+  },
+  "$id": "numinance.kinds.v1.ReviewSettings.jsonschema.strict.bundle.json",
+  "$ref": "#/$defs/numinance.kinds.v1.ReviewSettings.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

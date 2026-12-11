@@ -95,6 +95,46 @@ class ScmServiceStub:
                 request_serializer=numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.SearchCodeRequest.SerializeToString,
                 response_deserializer=numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.SearchCodeResponse.FromString,
                 _registered_method=True)
+        self.MarkReadyForReview = channel.unary_unary(
+                '/numinance.ports.scm.v1.ScmService/MarkReadyForReview',
+                request_serializer=numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.MarkReadyForReviewRequest.SerializeToString,
+                response_deserializer=numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.MarkReadyForReviewResponse.FromString,
+                _registered_method=True)
+        self.ListReviewComments = channel.unary_unary(
+                '/numinance.ports.scm.v1.ScmService/ListReviewComments',
+                request_serializer=numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.ListReviewCommentsRequest.SerializeToString,
+                response_deserializer=numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.ListReviewCommentsResponse.FromString,
+                _registered_method=True)
+        self.ReplyToReviewComment = channel.unary_unary(
+                '/numinance.ports.scm.v1.ScmService/ReplyToReviewComment',
+                request_serializer=numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.ReplyToReviewCommentRequest.SerializeToString,
+                response_deserializer=numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.ReplyToReviewCommentResponse.FromString,
+                _registered_method=True)
+        self.ListCheckRuns = channel.unary_unary(
+                '/numinance.ports.scm.v1.ScmService/ListCheckRuns',
+                request_serializer=numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.ListCheckRunsRequest.SerializeToString,
+                response_deserializer=numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.ListCheckRunsResponse.FromString,
+                _registered_method=True)
+        self.GetMergeability = channel.unary_unary(
+                '/numinance.ports.scm.v1.ScmService/GetMergeability',
+                request_serializer=numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.GetMergeabilityRequest.SerializeToString,
+                response_deserializer=numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.GetMergeabilityResponse.FromString,
+                _registered_method=True)
+        self.UpdateBranch = channel.unary_unary(
+                '/numinance.ports.scm.v1.ScmService/UpdateBranch',
+                request_serializer=numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.UpdateBranchRequest.SerializeToString,
+                response_deserializer=numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.UpdateBranchResponse.FromString,
+                _registered_method=True)
+        self.ListReviews = channel.unary_unary(
+                '/numinance.ports.scm.v1.ScmService/ListReviews',
+                request_serializer=numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.ListReviewsRequest.SerializeToString,
+                response_deserializer=numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.ListReviewsResponse.FromString,
+                _registered_method=True)
+        self.ListChangedFiles = channel.unary_unary(
+                '/numinance.ports.scm.v1.ScmService/ListChangedFiles',
+                request_serializer=numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.ListChangedFilesRequest.SerializeToString,
+                response_deserializer=numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.ListChangedFilesResponse.FromString,
+                _registered_method=True)
 
 
 class ScmServiceServicer:
@@ -185,6 +225,62 @@ class ScmServiceServicer:
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def MarkReadyForReview(self, request, context):
+        """MarkReadyForReview turns a draft pull request into one ready for review, at the head the caller verified: a pull request whose head moved from expected_head_revision is FAILED_PRECONDITION, as is one that is not open. Idempotent: a pull request already ready for review is answered with already_ready set and nothing changes. MEDIUM, as OpenPullRequest: it publishes the candidate to reviewers and may request their review, and the merge stays a separate PRIVILEGED verb. Dry run checks the pull request, its state and its head, changes nothing and answers the pull request as it is.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def ListReviewComments(self, request, context):
+        """ListReviewComments lists the review comments of a pull request, one page at a time, ordered by creation time and then comment id, from `since` on when it is set. Every field of a comment is the host's claim and untrusted (file comment, Untrusted answers).
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def ReplyToReviewComment(self, request, context):
+        """ReplyToReviewComment adds one reply in the thread of a review comment, identified by the host's key: a replay answers the first reply and adds none. LOW, as CommentOnPullRequest: a reply changes no code, though it is visible to reviewers. No dry run: the reply is the whole effect, and a dry run would be the call.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def ListCheckRuns(self, request, context):
+        """ListCheckRuns lists the check runs of one commit, one page at a time, in the host's order. Names, summaries and links are untrusted; the release context never merges on a check it did not require.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def GetMergeability(self, request, context):
+        """GetMergeability reports whether the host can merge a pull request now and whether its head contains the head of its base branch. It is the read the self-heal loop takes before UpdateBranch; every field is the host's claim, and the release context never merges on it alone.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def UpdateBranch(self, request, context):
+        """UpdateBranch brings the head branch of a pull request up to date with its base branch by a merge of the base or a rebase onto it, at the head the caller verified: a pull request whose head moved from expected_head_revision, that is not open or whose update conflicts is FAILED_PRECONDITION and nothing changes. The new head is a new candidate: the release context verifies it again before any merge. Idempotent by the host's key and by reconciliation: a head that already contains the base head is answered with already_up_to_date set and nothing changes. MEDIUM: it changes the candidate published to reviewers, and a rebase rewrites the head branch; protected branches are never a head branch of a Change. No dry run: whether the update conflicts is known only by trying it, GetMergeability is the read taken before it, and a refused update changes nothing.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def ListReviews(self, request, context):
+        """ListReviews lists the submitted reviews of a pull request, one page at a time, in the order the host recorded them and then by review id. A review not yet submitted (pending, visible only to its own author) is never listed. Every field is the host's claim and untrusted (file comment, Untrusted answers): a caller matches a reviewer by reviewer.id against the profile's authorised reviewers and allow-listed bots, never by login, and counts an approval of a head only from a review whose revision is that head. No evidence: a read records no receipt of its own, and the caller writes its own facts as events.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def ListChangedFiles(self, request, context):
+        """ListChangedFiles lists the files a pull request changes against its base, one page at a time, ordered as the host orders them, with the head commit the list was read at. Paths only, never a diff or file content. A pull request with more changed files than the host can list (for GitHub, more than 3000) is FAILED with reason LIMIT_EXCEEDED on every page, so a partial list is never answered as whole. Every page names its head_revision, the head before and after the page was read: a head that moves while a page is read is FAILED_PRECONDITION and the caller reads again, and a caller that reads several pages and sees two heads starts over, since the pull request moved under it. No evidence: a read records no receipt of its own.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
 
 def add_ScmServiceServicer_to_server(servicer, server):
     rpc_method_handlers = {
@@ -247,6 +343,46 @@ def add_ScmServiceServicer_to_server(servicer, server):
                     servicer.SearchCode,
                     request_deserializer=numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.SearchCodeRequest.FromString,
                     response_serializer=numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.SearchCodeResponse.SerializeToString,
+            ),
+            'MarkReadyForReview': grpc.unary_unary_rpc_method_handler(
+                    servicer.MarkReadyForReview,
+                    request_deserializer=numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.MarkReadyForReviewRequest.FromString,
+                    response_serializer=numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.MarkReadyForReviewResponse.SerializeToString,
+            ),
+            'ListReviewComments': grpc.unary_unary_rpc_method_handler(
+                    servicer.ListReviewComments,
+                    request_deserializer=numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.ListReviewCommentsRequest.FromString,
+                    response_serializer=numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.ListReviewCommentsResponse.SerializeToString,
+            ),
+            'ReplyToReviewComment': grpc.unary_unary_rpc_method_handler(
+                    servicer.ReplyToReviewComment,
+                    request_deserializer=numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.ReplyToReviewCommentRequest.FromString,
+                    response_serializer=numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.ReplyToReviewCommentResponse.SerializeToString,
+            ),
+            'ListCheckRuns': grpc.unary_unary_rpc_method_handler(
+                    servicer.ListCheckRuns,
+                    request_deserializer=numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.ListCheckRunsRequest.FromString,
+                    response_serializer=numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.ListCheckRunsResponse.SerializeToString,
+            ),
+            'GetMergeability': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetMergeability,
+                    request_deserializer=numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.GetMergeabilityRequest.FromString,
+                    response_serializer=numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.GetMergeabilityResponse.SerializeToString,
+            ),
+            'UpdateBranch': grpc.unary_unary_rpc_method_handler(
+                    servicer.UpdateBranch,
+                    request_deserializer=numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.UpdateBranchRequest.FromString,
+                    response_serializer=numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.UpdateBranchResponse.SerializeToString,
+            ),
+            'ListReviews': grpc.unary_unary_rpc_method_handler(
+                    servicer.ListReviews,
+                    request_deserializer=numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.ListReviewsRequest.FromString,
+                    response_serializer=numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.ListReviewsResponse.SerializeToString,
+            ),
+            'ListChangedFiles': grpc.unary_unary_rpc_method_handler(
+                    servicer.ListChangedFiles,
+                    request_deserializer=numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.ListChangedFilesRequest.FromString,
+                    response_serializer=numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.ListChangedFilesResponse.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -574,6 +710,222 @@ class ScmService:
             '/numinance.ports.scm.v1.ScmService/SearchCode',
             numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.SearchCodeRequest.SerializeToString,
             numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.SearchCodeResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def MarkReadyForReview(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/numinance.ports.scm.v1.ScmService/MarkReadyForReview',
+            numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.MarkReadyForReviewRequest.SerializeToString,
+            numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.MarkReadyForReviewResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ListReviewComments(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/numinance.ports.scm.v1.ScmService/ListReviewComments',
+            numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.ListReviewCommentsRequest.SerializeToString,
+            numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.ListReviewCommentsResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ReplyToReviewComment(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/numinance.ports.scm.v1.ScmService/ReplyToReviewComment',
+            numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.ReplyToReviewCommentRequest.SerializeToString,
+            numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.ReplyToReviewCommentResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ListCheckRuns(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/numinance.ports.scm.v1.ScmService/ListCheckRuns',
+            numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.ListCheckRunsRequest.SerializeToString,
+            numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.ListCheckRunsResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def GetMergeability(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/numinance.ports.scm.v1.ScmService/GetMergeability',
+            numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.GetMergeabilityRequest.SerializeToString,
+            numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.GetMergeabilityResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def UpdateBranch(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/numinance.ports.scm.v1.ScmService/UpdateBranch',
+            numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.UpdateBranchRequest.SerializeToString,
+            numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.UpdateBranchResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ListReviews(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/numinance.ports.scm.v1.ScmService/ListReviews',
+            numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.ListReviewsRequest.SerializeToString,
+            numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.ListReviewsResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ListChangedFiles(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/numinance.ports.scm.v1.ScmService/ListChangedFiles',
+            numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.ListChangedFilesRequest.SerializeToString,
+            numinance_dot_ports_dot_scm_dot_v1_dot_scm__pb2.ListChangedFilesResponse.FromString,
             options,
             channel_credentials,
             insecure,

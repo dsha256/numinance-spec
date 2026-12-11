@@ -52,6 +52,10 @@
           "$ref": "#/$defs/numinance.kinds.v1.RolloutPlan.jsonschema.strict.json",
           "description": "rollout is how a released change is staged and canaried. Absent means the playbook defines no rollout: the release\n stops at Releasing for a human and never promotes on silence. A narrower scope's rollout replaces the wider one whole."
         },
+        "self_heal": {
+          "$ref": "#/$defs/numinance.kinds.v1.SelfHeal.jsonschema.strict.json",
+          "description": "self_heal bounds the self-heal loop of InReview per cause (design section 10): each cause gets at most its bound of\n automatic attempts under a re-issued author grant in the same harness session, then the Change escalates. Absent,\n or an absent cause, means no automatic attempt for that cause. It merges field by field."
+        },
         "steps": {
           "description": "steps is required and non-empty; the loader enforces it, the schema cannot.",
           "items": {
@@ -186,6 +190,33 @@
         "production"
       ],
       "title": "Rollout Plan",
+      "type": "object"
+    },
+    "numinance.kinds.v1.SelfHeal.jsonschema.strict.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "SelfHeal is the per-cause bound of the self-heal loop; each value is 0 to 10.",
+      "properties": {
+        "ci_failure": {
+          "description": "ci_failure is the most attempts to fix a failed CI run of the pull request.",
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "merge_conflict": {
+          "description": "merge_conflict is the most attempts to resolve a merge conflict with the base branch.",
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "stale_branch": {
+          "description": "stale_branch is the most attempts to update a branch that fell behind the base branch.",
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "title": "Self Heal",
       "type": "object"
     }
   },

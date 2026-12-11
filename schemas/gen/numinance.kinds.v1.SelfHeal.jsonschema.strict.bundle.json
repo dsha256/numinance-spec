@@ -1,0 +1,34 @@
+{
+  "$defs": {
+    "numinance.kinds.v1.SelfHeal.jsonschema.strict.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "SelfHeal is the per-cause bound of the self-heal loop; each value is 0 to 10.",
+      "properties": {
+        "ci_failure": {
+          "description": "ci_failure is the most attempts to fix a failed CI run of the pull request.",
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "merge_conflict": {
+          "description": "merge_conflict is the most attempts to resolve a merge conflict with the base branch.",
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "stale_branch": {
+          "description": "stale_branch is the most attempts to update a branch that fell behind the base branch.",
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "title": "Self Heal",
+      "type": "object"
+    }
+  },
+  "$id": "numinance.kinds.v1.SelfHeal.jsonschema.strict.bundle.json",
+  "$ref": "#/$defs/numinance.kinds.v1.SelfHeal.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

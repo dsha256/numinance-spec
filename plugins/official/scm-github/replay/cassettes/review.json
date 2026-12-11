@@ -1,0 +1,399 @@
+{
+ "redaction": "Hand-written from the GitHub REST and GraphQL documentation, not recorded: the pull request loop's writes of scm 1.3.0 (WP-30) on invented pull requests 21 to 27 of acme/shop. Logins, node ids and commit ids are invented test values; no header, token, e-mail address or real person appears.",
+ "interactions": [
+  {
+   "method": "GET",
+   "path": "/repos/acme/shop/pulls/21",
+   "status": 200,
+   "body": {
+    "number": 21,
+    "node_id": "PR_kwDOacme21",
+    "state": "open",
+    "merged": false,
+    "merged_at": null,
+    "merge_commit_sha": null,
+    "html_url": "https://github.com/acme/shop/pull/21",
+    "mergeable": true,
+    "draft": true,
+    "user": {
+     "login": "author-bot"
+    },
+    "head": {
+     "ref": "numinance/chg-0021",
+     "sha": "c0ffee00c0ffee00c0ffee00c0ffee00c0ffee01"
+    },
+    "base": {
+     "ref": "main"
+    }
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/repos/acme/shop/pulls/21",
+   "status": 200,
+   "body": {
+    "number": 21,
+    "node_id": "PR_kwDOacme21",
+    "state": "open",
+    "merged": false,
+    "merged_at": null,
+    "merge_commit_sha": null,
+    "html_url": "https://github.com/acme/shop/pull/21",
+    "mergeable": true,
+    "draft": false,
+    "user": {
+     "login": "author-bot"
+    },
+    "head": {
+     "ref": "numinance/chg-0021",
+     "sha": "c0ffee00c0ffee00c0ffee00c0ffee00c0ffee01"
+    },
+    "base": {
+     "ref": "main"
+    }
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/graphql",
+   "status": 200,
+   "request": {
+    "query": "mutation($id:ID!){markPullRequestReadyForReview(input:{pullRequestId:$id}){pullRequest{isDraft}}}",
+    "variables": {
+     "id": "PR_kwDOacme21"
+    }
+   },
+   "body": {
+    "data": {
+     "markPullRequestReadyForReview": {
+      "pullRequest": {
+       "isDraft": false
+      }
+     }
+    }
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/repos/acme/shop/pulls/22",
+   "status": 200,
+   "body": {
+    "number": 22,
+    "node_id": "PR_kwDOacme22",
+    "state": "open",
+    "merged": false,
+    "merged_at": null,
+    "merge_commit_sha": null,
+    "html_url": "https://github.com/acme/shop/pull/22",
+    "mergeable": true,
+    "draft": true,
+    "user": {
+     "login": "author-bot"
+    },
+    "head": {
+     "ref": "numinance/chg-0022",
+     "sha": "bad0bad0bad0bad0bad0bad0bad0bad0bad0bad0"
+    },
+    "base": {
+     "ref": "main"
+    }
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/repos/acme/shop/pulls/23",
+   "status": 200,
+   "body": {
+    "number": 23,
+    "node_id": "PR_kwDOacme23",
+    "state": "closed",
+    "merged": false,
+    "merged_at": null,
+    "merge_commit_sha": null,
+    "html_url": "https://github.com/acme/shop/pull/23",
+    "mergeable": true,
+    "draft": true,
+    "user": {
+     "login": "author-bot"
+    },
+    "head": {
+     "ref": "numinance/chg-0023",
+     "sha": "c0ffee00c0ffee00c0ffee00c0ffee00c0ffee01"
+    },
+    "base": {
+     "ref": "main"
+    }
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/repos/acme/shop/pulls/24",
+   "status": 200,
+   "body": {
+    "number": 24,
+    "node_id": "PR_kwDOacme24",
+    "state": "open",
+    "merged": false,
+    "merged_at": null,
+    "merge_commit_sha": null,
+    "html_url": "https://github.com/acme/shop/pull/24",
+    "mergeable": true,
+    "draft": true,
+    "user": {
+     "login": "author-bot"
+    },
+    "head": {
+     "ref": "numinance/chg-0024",
+     "sha": "c0ffee00c0ffee00c0ffee00c0ffee00c0ffee01"
+    },
+    "base": {
+     "ref": "main"
+    }
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/repos/acme/shop/pulls/21/comments?per_page=100",
+   "status": 200,
+   "body": [
+    {
+     "id": 9001,
+     "body": "Please rename this."
+    }
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/repos/acme/shop/pulls/21/comments?per_page=100",
+   "status": 200,
+   "body": [
+    {
+     "id": 9001,
+     "body": "Please rename this."
+    },
+    {
+     "id": 9101,
+     "in_reply_to_id": 9001,
+     "body": "Addressed at the new head. Written by Numinance.\n\n<!-- numinance:33cb30528bdee7430a673547561296a0 -->"
+    }
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/repos/acme/shop/pulls/21/comments/9001/replies",
+   "status": 201,
+   "request": {
+    "body": "Addressed at the new head. Written by Numinance.\n\n<!-- numinance:33cb30528bdee7430a673547561296a0 -->"
+   },
+   "body": {
+    "id": 9101,
+    "in_reply_to_id": 9001
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/repos/acme/shop/pulls/25",
+   "status": 200,
+   "body": {
+    "number": 25,
+    "node_id": "PR_kwDOacme25",
+    "state": "open",
+    "merged": false,
+    "merged_at": null,
+    "merge_commit_sha": null,
+    "html_url": "https://github.com/acme/shop/pull/25",
+    "mergeable": true,
+    "draft": false,
+    "user": {
+     "login": "author-bot"
+    },
+    "head": {
+     "ref": "numinance/chg-0025",
+     "sha": "c0ffee00c0ffee00c0ffee00c0ffee00c0ffee01"
+    },
+    "base": {
+     "ref": "main"
+    }
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/repos/acme/shop/pulls/25",
+   "status": 200,
+   "body": {
+    "number": 25,
+    "node_id": "PR_kwDOacme25",
+    "state": "open",
+    "merged": false,
+    "merged_at": null,
+    "merge_commit_sha": null,
+    "html_url": "https://github.com/acme/shop/pull/25",
+    "mergeable": true,
+    "draft": false,
+    "user": {
+     "login": "author-bot"
+    },
+    "head": {
+     "ref": "numinance/chg-0025",
+     "sha": "0dd0beef0dd0beef0dd0beef0dd0beef0dd0beef"
+    },
+    "base": {
+     "ref": "main"
+    }
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/repos/acme/shop/compare/main...c0ffee00c0ffee00c0ffee00c0ffee00c0ffee01",
+   "status": 200,
+   "body": {
+    "status": "diverged",
+    "ahead_by": 1,
+    "behind_by": 2
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/graphql",
+   "status": 200,
+   "request": {
+    "query": "mutation($id:ID!,$head:GitObjectID!,$method:PullRequestBranchUpdateMethod!){updatePullRequestBranch(input:{pullRequestId:$id,expectedHeadOid:$head,updateMethod:$method}){pullRequest{headRefOid}}}",
+    "variables": {
+     "id": "PR_kwDOacme25",
+     "head": "c0ffee00c0ffee00c0ffee00c0ffee00c0ffee01",
+     "method": "MERGE"
+    }
+   },
+   "body": {
+    "data": {
+     "updatePullRequestBranch": {
+      "pullRequest": {
+       "headRefOid": "0dd0beef0dd0beef0dd0beef0dd0beef0dd0beef"
+      }
+     }
+    }
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/repos/acme/shop/git/ref/heads/main",
+   "status": 200,
+   "body": {
+    "ref": "refs/heads/main",
+    "object": {
+     "sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678"
+    }
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/repos/acme/shop/commits/0dd0beef0dd0beef0dd0beef0dd0beef0dd0beef",
+   "status": 200,
+   "body": {
+    "sha": "0dd0beef0dd0beef0dd0beef0dd0beef0dd0beef",
+    "parents": [
+     {
+      "sha": "c0ffee00c0ffee00c0ffee00c0ffee00c0ffee01"
+     },
+     {
+      "sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678"
+     }
+    ]
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/repos/acme/shop/pulls/26",
+   "status": 200,
+   "body": {
+    "number": 26,
+    "node_id": "PR_kwDOacme26",
+    "state": "open",
+    "merged": false,
+    "merged_at": null,
+    "merge_commit_sha": null,
+    "html_url": "https://github.com/acme/shop/pull/26",
+    "mergeable": true,
+    "draft": false,
+    "user": {
+     "login": "author-bot"
+    },
+    "head": {
+     "ref": "numinance/chg-0026",
+     "sha": "0dd0beef0dd0beef0dd0beef0dd0beef0dd0beef"
+    },
+    "base": {
+     "ref": "main"
+    }
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/repos/acme/shop/compare/main...0dd0beef0dd0beef0dd0beef0dd0beef0dd0beef",
+   "status": 200,
+   "body": {
+    "status": "ahead",
+    "ahead_by": 2,
+    "behind_by": 0
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/repos/acme/shop/pulls/27",
+   "status": 200,
+   "body": {
+    "number": 27,
+    "node_id": "PR_kwDOacme27",
+    "state": "open",
+    "merged": false,
+    "merged_at": null,
+    "merge_commit_sha": null,
+    "html_url": "https://github.com/acme/shop/pull/27",
+    "mergeable": true,
+    "draft": false,
+    "user": {
+     "login": "author-bot"
+    },
+    "head": {
+     "ref": "numinance/chg-0027",
+     "sha": "bad0bad0bad0bad0bad0bad0bad0bad0bad0bad0"
+    },
+    "base": {
+     "ref": "main"
+    }
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/repos/acme/shop/compare/main...bad0bad0bad0bad0bad0bad0bad0bad0bad0bad0",
+   "status": 200,
+   "body": {
+    "status": "diverged",
+    "ahead_by": 1,
+    "behind_by": 3
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/graphql",
+   "status": 200,
+   "request": {
+    "query": "mutation($id:ID!,$head:GitObjectID!,$method:PullRequestBranchUpdateMethod!){updatePullRequestBranch(input:{pullRequestId:$id,expectedHeadOid:$head,updateMethod:$method}){pullRequest{headRefOid}}}",
+    "variables": {
+     "id": "PR_kwDOacme27",
+     "head": "bad0bad0bad0bad0bad0bad0bad0bad0bad0bad0",
+     "method": "REBASE"
+    }
+   },
+   "body": {
+    "data": null,
+    "errors": [
+     {
+      "type": "UNPROCESSABLE",
+      "message": "conflict"
+     }
+    ]
+   }
+  }
+ ]
+}

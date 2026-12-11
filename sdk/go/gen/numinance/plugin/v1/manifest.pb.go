@@ -680,6 +680,8 @@ type CapabilityDescriptor struct {
 	ResourceArgs []string `protobuf:"bytes,20,rep,name=resource_args,json=resourceArgs,proto3" json:"resource_args,omitempty"`
 	// verify_outcome says how the host reads the answer of the verify_with read tool, so that a write whose response was lost can be settled without the host reading vendor text; legal only on a tool capability that sets verify_with and rejected anywhere else; absent means the answer is never interpreted and a lost write is escalated.
 	VerifyOutcome *OutcomeRule `protobuf:"bytes,21,opt,name=verify_outcome,json=verifyOutcome,proto3" json:"verify_outcome,omitempty"`
+	// cost_micro_usd is the price of one call of the tool in millionths of a US dollar, declared by the overlay author from the vendor's own price list; legal only on a tool capability and rejected on any other; zero or absent means the tool is free and is never charged against a run's gateway cost budget; negative is rejected; at most 1000000000000 (one million US dollars). The gateway charges it once per call against the run's cost budget and its burst ceiling (design section 11, "Budgets"); the host never reads the vendor's answer for a price.
+	CostMicroUsd  int64 `protobuf:"varint,22,opt,name=cost_micro_usd,json=costMicroUsd,proto3" json:"cost_micro_usd,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -859,6 +861,13 @@ func (x *CapabilityDescriptor) GetVerifyOutcome() *OutcomeRule {
 		return x.VerifyOutcome
 	}
 	return nil
+}
+
+func (x *CapabilityDescriptor) GetCostMicroUsd() int64 {
+	if x != nil {
+		return x.CostMicroUsd
+	}
+	return 0
 }
 
 // OutcomeRule maps the structured answer of a verify read to applied, not applied or unknown. The host parses the answer text as one JSON document (duplicate keys, trailing data, an error answer and an answer over 64 KiB are all unknown), selects the one value the pointer names and compares its canonical JSON text with the two literals for an exact match; it interprets nothing else and never reads free text. Anything that is not an exact match, including a missing value, is unknown, and unknown escalates.
@@ -1141,8 +1150,7 @@ const file_numinance_plugin_v1_manifest_proto_rawDesc = "" +
 	"\bprevious\x18\x02 \x01(\v2).numinance.plugin.v1.CapabilityDescriptorB\v\x92\xb5\x18\a\n" +
 	"\x051.0.0R\bprevious\x12P\n" +
 	"\acurrent\x18\x03 \x01(\v2).numinance.plugin.v1.CapabilityDescriptorB\v\x92\xb5\x18\a\n" +
-	"\x051.0.0R\acurrent\"\xce\n" +
-	"\n" +
+	"\x051.0.0R\acurrent\"\x81\v\n" +
 	"\x14CapabilityDescriptor\x12\x1f\n" +
 	"\x04name\x18\x01 \x01(\tB\v\x92\xb5\x18\a\n" +
 	"\x051.0.0R\x04name\x12O\n" +
@@ -1189,7 +1197,9 @@ const file_numinance_plugin_v1_manifest_proto_rawDesc = "" +
 	"\rresource_args\x18\x14 \x03(\tB\v\x92\xb5\x18\a\n" +
 	"\x051.3.0R\fresourceArgs\x12T\n" +
 	"\x0everify_outcome\x18\x15 \x01(\v2 .numinance.plugin.v1.OutcomeRuleB\v\x92\xb5\x18\a\n" +
-	"\x051.3.0R\rverifyOutcome\"\x89\x01\n" +
+	"\x051.3.0R\rverifyOutcome\x121\n" +
+	"\x0ecost_micro_usd\x18\x16 \x01(\x03B\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\fcostMicroUsd\"\x89\x01\n" +
 	"\vOutcomeRule\x12%\n" +
 	"\apointer\x18\x01 \x01(\tB\v\x92\xb5\x18\a\n" +
 	"\x051.3.0R\apointer\x12%\n" +

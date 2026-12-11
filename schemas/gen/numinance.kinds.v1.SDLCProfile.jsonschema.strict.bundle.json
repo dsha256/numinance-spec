@@ -59,6 +59,10 @@
           },
           "type": "array"
         },
+        "messaging": {
+          "$ref": "#/$defs/numinance.kinds.v1.AdapterBinding.jsonschema.strict.json",
+          "description": "messaging binds the messaging port: intake acknowledgement, the one clarifying question, status and replies\n (design section 7)."
+        },
         "observability": {
           "$ref": "#/$defs/numinance.kinds.v1.AdapterBinding.jsonschema.strict.json",
           "description": "observability binds the observability port."
@@ -73,6 +77,22 @@
         }
       },
       "title": "Adapter Ports",
+      "type": "object"
+    },
+    "numinance.kinds.v1.AuthorizedReviewers.jsonschema.strict.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "AuthorizedReviewers names the reviewers authorised in the profile.",
+      "properties": {
+        "teams": {
+          "description": "teams names the scm teams whose members are authorised reviewers, unique.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "title": "Authorized Reviewers",
       "type": "object"
     },
     "numinance.kinds.v1.AutonomyDefaults.jsonschema.strict.json": {
@@ -176,6 +196,19 @@
           ],
           "title": "Risk Class",
           "type": "string"
+        },
+        "sandbox_profile": {
+          "description": "sandbox_profile is the sandbox profile the work unit runs under, a policy input (design section 13). In a floor it\n matches exactly.",
+          "enum": [
+            "SANDBOX_PROFILE_UNSPECIFIED",
+            "SANDBOX_PROFILE_PROCESS",
+            "SANDBOX_PROFILE_CONTAINER",
+            "SANDBOX_PROFILE_GVISOR",
+            "SANDBOX_PROFILE_MICROVM",
+            "SANDBOX_PROFILE_HOST"
+          ],
+          "title": "Sandbox Profile",
+          "type": "string"
         }
       },
       "title": "Autonomy Match",
@@ -193,6 +226,13 @@
         "floors": {
           "$ref": "#/$defs/numinance.kinds.v1.AutonomyFloors.jsonschema.strict.json",
           "description": "floors cap the level; only an org-scoped kind or a control pack may set them. Absent in the org means the shipped\n floor (Suggest for HIGH and PRIVILEGED, PR for the rest); only org floors displace it, pack floors only add caps."
+        },
+        "readiness_floors": {
+          "description": "readiness_floors bind the readiness score of numi discover to the autonomy ceiling (design sections 8 and 12, ADR\n 0078): when the repository's score is below a floor's min_score, no change resolves above that floor's max_level;\n when several match, the lowest max_level holds. They can only lower the ceiling and never raise it; a repository\n with no score yet counts as score 0. Only an org-scoped kind or a control pack sets them: the loader refuses them\n below org scope (a list cannot carry MERGE_DIRECTIVE_FORBID).",
+          "items": {
+            "$ref": "#/$defs/numinance.kinds.v1.ReadinessFloor.jsonschema.strict.json"
+          },
+          "type": "array"
         },
         "rules": {
           "description": "rules set levels for the changes they match; a narrower scope's list replaces the wider one, and no rule of any\n scope resolves a change above any control pack's floors or the org's floors (else the shipped floor).",
@@ -242,11 +282,31 @@
       "additionalProperties": false,
       "description": "BudgetPolicySpec holds the limits; an absent field is unset and comes from a wider scope.",
       "properties": {
+        "cost_usd": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "enum": [
+                "Infinity",
+                "-Infinity",
+                "NaN"
+              ],
+              "type": "string"
+            }
+          ],
+          "description": "cost_usd is the maximum model and gateway spend in US dollars, a finite number of at least 0."
+        },
         "files_changed": {
           "description": "files_changed is the maximum number of files changed.",
           "maximum": 4294967295,
           "minimum": 0,
           "type": "integer"
+        },
+        "gateway": {
+          "$ref": "#/$defs/numinance.kinds.v1.GatewayBudget.jsonschema.strict.json",
+          "description": "gateway bounds the tool gateway by bytes and a per-request burst ceiling; absent means no gateway limit beyond\n cost_usd and wall_clock. It merges field by field."
         },
         "lines_changed": {
           "description": "lines_changed is the maximum number of lines changed.",
@@ -298,7 +358,7 @@
           "type": "integer"
         },
         "tool_calls": {
-          "description": "tool_calls is the maximum number of tool calls.",
+          "description": "tool_calls is the maximum number of tool calls. Deprecated in 1.3.0: budgets never count calls (design sections 8 and\n 12); gateway tool calls are budgeted by cost, wall clock and bytes in gateway. The loader reports a DEPRECATED\n diagnostic when it is set.",
           "maximum": 4294967295,
           "minimum": 0,
           "type": "integer"
@@ -309,6 +369,82 @@
         }
       },
       "title": "Budget Policy Spec",
+      "type": "object"
+    },
+    "numinance.kinds.v1.ExecutionSettings.jsonschema.strict.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "ExecutionSettings is how the work units of a component run.",
+      "properties": {
+        "sandbox_profile": {
+          "description": "sandbox_profile is the sandbox profile the component's work units request; the runner's offered profile and the\n floors decide, and each profile caps the autonomy level (design section 13).",
+          "enum": [
+            "SANDBOX_PROFILE_UNSPECIFIED",
+            "SANDBOX_PROFILE_PROCESS",
+            "SANDBOX_PROFILE_CONTAINER",
+            "SANDBOX_PROFILE_GVISOR",
+            "SANDBOX_PROFILE_MICROVM",
+            "SANDBOX_PROFILE_HOST"
+          ],
+          "title": "Sandbox Profile",
+          "type": "string"
+        }
+      },
+      "title": "Execution Settings",
+      "type": "object"
+    },
+    "numinance.kinds.v1.GatewayBudget.jsonschema.strict.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "GatewayBudget bounds the tool calls of a run through the gateway by bytes, with a per-request burst ceiling; never by\n call count (design section 12, ADR 0076). Vendor-quota rate limits are per connection, not here.",
+      "properties": {
+        "burst": {
+          "$ref": "#/$defs/numinance.kinds.v1.GatewayBurst.jsonschema.strict.json",
+          "description": "burst is the ceiling of one gateway request; a request above any of its limits is refused."
+        },
+        "bytes": {
+          "description": "bytes is the maximum number of request and response bytes through the gateway, at most 4294967295.",
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "title": "Gateway Budget",
+      "type": "object"
+    },
+    "numinance.kinds.v1.GatewayBurst.jsonschema.strict.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "GatewayBurst is the per-request ceiling of a gateway tool call.",
+      "properties": {
+        "bytes": {
+          "description": "bytes is the maximum request and response bytes of one request.",
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "cost_usd": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "enum": [
+                "Infinity",
+                "-Infinity",
+                "NaN"
+              ],
+              "type": "string"
+            }
+          ],
+          "description": "cost_usd is the maximum spend of one request in US dollars, a finite number of at least 0."
+        },
+        "wall_clock": {
+          "$ref": "#/$defs/google.protobuf.Duration.jsonschema.strict.json",
+          "description": "wall_clock is the maximum elapsed time of one request."
+        }
+      },
+      "title": "Gateway Burst",
       "type": "object"
     },
     "numinance.kinds.v1.Metadata.jsonschema.strict.json": {
@@ -337,6 +473,40 @@
         "scope"
       ],
       "title": "Metadata",
+      "type": "object"
+    },
+    "numinance.kinds.v1.ReadinessFloor.jsonschema.strict.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "ReadinessFloor caps the autonomy level of a repository whose readiness score is below min_score.",
+      "properties": {
+        "max_level": {
+          "description": "max_level is required: the highest level a change of a repository below min_score resolves to.",
+          "enum": [
+            "AUTONOMY_LEVEL_UNSPECIFIED",
+            "AUTONOMY_LEVEL_OBSERVE",
+            "AUTONOMY_LEVEL_SUGGEST",
+            "AUTONOMY_LEVEL_IMPLEMENT",
+            "AUTONOMY_LEVEL_PR",
+            "AUTONOMY_LEVEL_MERGE",
+            "AUTONOMY_LEVEL_STAGE",
+            "AUTONOMY_LEVEL_RELEASE",
+            "AUTONOMY_LEVEL_OPERATE"
+          ],
+          "title": "Autonomy Level",
+          "type": "string"
+        },
+        "min_score": {
+          "description": "min_score is required: the readiness score, 0 to 100, a repository needs to escape this cap.",
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "max_level"
+      ],
+      "title": "Readiness Floor",
       "type": "object"
     },
     "numinance.kinds.v1.ResidencyFloors.jsonschema.strict.json": {
@@ -459,6 +629,32 @@
       "title": "Residency Rule",
       "type": "object"
     },
+    "numinance.kinds.v1.ReviewSettings.jsonschema.strict.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "ReviewSettings bounds the review-comment loop (design sections 10 and 12, ADR 0077). Comment text stays\n UntrustedRetrieved whoever writes it; these settings only decide whose comments trigger the loop.",
+      "properties": {
+        "allowed_bots": {
+          "description": "allowed_bots names the bot identities (for example renovate) whose comments trigger the loop, unique.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "authorized_reviewers": {
+          "$ref": "#/$defs/numinance.kinds.v1.AuthorizedReviewers.jsonschema.strict.json",
+          "description": "authorized_reviewers names the human reviewers whose comments trigger the loop."
+        },
+        "max_rounds": {
+          "description": "max_rounds is the most review rounds the loop runs before the Change escalates, 0 to 20; absent means 0: no\n automatic round.",
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "title": "Review Settings",
+      "type": "object"
+    },
     "numinance.kinds.v1.SDLCProfile.jsonschema.strict.json": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -529,6 +725,24 @@
           },
           "type": "array"
         },
+        "execution": {
+          "$ref": "#/$defs/numinance.kinds.v1.ExecutionSettings.jsonschema.strict.json",
+          "description": "execution sets how work units of the component run; it merges field by field."
+        },
+        "executors": {
+          "description": "executors names the ExecutorManifest objects the component may run, unique; a narrower scope's list replaces the\n wider one. Playbooks still require capabilities by name, never vendors.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "knowledge": {
+          "description": "knowledge names the knowledge sources the Context Resolver may read for the component (design sections 8 and 14):\n plugin installations named in AdapterSelectorSpec.tools, unique; a narrower scope's list replaces the wider one.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "playbooks": {
           "description": "playbooks names the Playbook objects the component may run, unique; a narrower scope adds names, never removes one.",
           "items": {
@@ -539,6 +753,10 @@
         "residency": {
           "$ref": "#/$defs/numinance.kinds.v1.ResidencyPolicySpec.jsonschema.strict.json",
           "description": "residency sets limits as ResidencyPolicy does; its floors and limits carry FORBID and its required regions are\n refused below the org scope, so only an org-scoped profile sets it."
+        },
+        "review": {
+          "$ref": "#/$defs/numinance.kinds.v1.ReviewSettings.jsonschema.strict.json",
+          "description": "review sets who may trigger the review-comment loop of InReview and how often; it merges field by field."
         },
         "stages": {
           "description": "stages names the StageRegistry the component follows; only an org-scoped profile sets it, so a narrower scope cannot\n select a registry without the org's gates.",

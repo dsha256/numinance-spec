@@ -48,6 +48,8 @@ func ValidatePlanRequest(req *authorexecutorv1.PlanRequest) error {
 		return errors.New("allowed_paths is not empty: a planning run writes nothing")
 	case len(r.GetCredentialCapabilities()) != 0:
 		return errors.New("credential_capabilities is not empty: a planning run asks for no credential")
+	case r.GetFindingsRef() != nil || r.GetReviewFindingsRef() != nil:
+		return errors.New("findings_ref or review_findings_ref is set: a planning run carries no findings (since 1.3.0)")
 	}
 	seen := make(map[typesv1.ExecutorCapability]bool, len(r.GetAllowedCapabilities()))
 	for _, c := range r.GetAllowedCapabilities() {

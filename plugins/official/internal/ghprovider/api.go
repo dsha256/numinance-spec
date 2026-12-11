@@ -50,8 +50,9 @@ type Client struct {
 	Handle string
 }
 
-// Do sends one request with a JSON body (nil for none) and decodes a JSON answer into out (nil to discard it). A status of
-// 400 or above is an *APIError; an answer over MaxResponseBytes is an error, never truncated.
+// Do sends one request with a JSON body (nil for none) and decodes a JSON answer into out (nil to discard it). Only a 2xx
+// status is a success; every other status, a redirect and a 304 included, is an *APIError and nothing is decoded. An answer
+// over MaxResponseBytes is an error, never truncated.
 func (c Client) Do(ctx context.Context, method, path string, body, out any) (int, error) {
 	var rd io.Reader
 	if body != nil {
@@ -91,7 +92,9 @@ func (c Client) Do(ctx context.Context, method, path string, body, out any) (int
 	if len(raw) > MaxResponseBytes {
 		return resp.StatusCode, ErrOverLimit
 	}
-	if resp.StatusCode >= 400 {
+	// Redirects are never followed (noRedirect), so a 3xx answer reaches this point. It is not a success: its body is not the
+	// resource asked for, and an empty one would decode to an empty list, a read that fails open ("no comments", "no checks").
+	if !success(resp.StatusCode) {
 		return resp.StatusCode, &APIError{Status: resp.StatusCode, Message: apiMessage(raw)}
 	}
 	if out != nil && len(bytes.TrimSpace(raw)) > 0 {
@@ -101,6 +104,9 @@ func (c Client) Do(ctx context.Context, method, path string, body, out any) (int
 	}
 	return resp.StatusCode, nil
 }
+
+// success reports whether status is one the provider reads as the resource it asked for: a 2xx and nothing else.
+func success(status int) bool { return status >= 200 && status <= 299 }
 
 // ErrOverLimit is an answer over MaxResponseBytes.
 var ErrOverLimit = errors.New("the code host's answer is over the limit")

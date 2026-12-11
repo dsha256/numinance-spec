@@ -10,6 +10,7 @@ package kindsv1
 
 import (
 	v11 "github.com/numinance/numinance-spec/sdk/go/gen/numinance/annotations/v1"
+	v12 "github.com/numinance/numinance-spec/sdk/go/gen/numinance/evidence/v1"
 	v1 "github.com/numinance/numinance-spec/sdk/go/gen/numinance/types/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -120,9 +121,15 @@ type AutonomyPolicySpec struct {
 	Rules []*AutonomyRule `protobuf:"bytes,2,rep,name=rules,proto3" json:"rules,omitempty"`
 	// floors cap the level; only an org-scoped kind or a control pack may set them. Absent in the org means the shipped
 	// floor (Suggest for HIGH and PRIVILEGED, PR for the rest); only org floors displace it, pack floors only add caps.
-	Floors        *AutonomyFloors `protobuf:"bytes,3,opt,name=floors,proto3" json:"floors,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Floors *AutonomyFloors `protobuf:"bytes,3,opt,name=floors,proto3" json:"floors,omitempty"`
+	// readiness_floors bind the readiness score of numi discover to the autonomy ceiling (design sections 8 and 12, ADR
+	// 0078): when the repository's score is below a floor's min_score, no change resolves above that floor's max_level;
+	// when several match, the lowest max_level holds. They can only lower the ceiling and never raise it; a repository
+	// with no score yet counts as score 0. Only an org-scoped kind or a control pack sets them: the loader refuses them
+	// below org scope (a list cannot carry MERGE_DIRECTIVE_FORBID).
+	ReadinessFloors []*ReadinessFloor `protobuf:"bytes,4,rep,name=readiness_floors,proto3" json:"readiness_floors,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *AutonomyPolicySpec) Reset() {
@@ -176,6 +183,68 @@ func (x *AutonomyPolicySpec) GetFloors() *AutonomyFloors {
 	return nil
 }
 
+func (x *AutonomyPolicySpec) GetReadinessFloors() []*ReadinessFloor {
+	if x != nil {
+		return x.ReadinessFloors
+	}
+	return nil
+}
+
+// ReadinessFloor caps the autonomy level of a repository whose readiness score is below min_score.
+type ReadinessFloor struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// min_score is required: the readiness score, 0 to 100, a repository needs to escape this cap.
+	MinScore *uint32 `protobuf:"varint,1,opt,name=min_score,proto3,oneof" json:"min_score,omitempty"`
+	// max_level is required: the highest level a change of a repository below min_score resolves to.
+	MaxLevel      v1.AutonomyLevel `protobuf:"varint,2,opt,name=max_level,proto3,enum=numinance.types.v1.AutonomyLevel" json:"max_level,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReadinessFloor) Reset() {
+	*x = ReadinessFloor{}
+	mi := &file_numinance_kinds_v1_autonomy_policy_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReadinessFloor) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReadinessFloor) ProtoMessage() {}
+
+func (x *ReadinessFloor) ProtoReflect() protoreflect.Message {
+	mi := &file_numinance_kinds_v1_autonomy_policy_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReadinessFloor.ProtoReflect.Descriptor instead.
+func (*ReadinessFloor) Descriptor() ([]byte, []int) {
+	return file_numinance_kinds_v1_autonomy_policy_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *ReadinessFloor) GetMinScore() uint32 {
+	if x != nil && x.MinScore != nil {
+		return *x.MinScore
+	}
+	return 0
+}
+
+func (x *ReadinessFloor) GetMaxLevel() v1.AutonomyLevel {
+	if x != nil {
+		return x.MaxLevel
+	}
+	return v1.AutonomyLevel(0)
+}
+
 // AutonomyDefaults is the level used when no rule matches.
 type AutonomyDefaults struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -187,7 +256,7 @@ type AutonomyDefaults struct {
 
 func (x *AutonomyDefaults) Reset() {
 	*x = AutonomyDefaults{}
-	mi := &file_numinance_kinds_v1_autonomy_policy_proto_msgTypes[2]
+	mi := &file_numinance_kinds_v1_autonomy_policy_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -199,7 +268,7 @@ func (x *AutonomyDefaults) String() string {
 func (*AutonomyDefaults) ProtoMessage() {}
 
 func (x *AutonomyDefaults) ProtoReflect() protoreflect.Message {
-	mi := &file_numinance_kinds_v1_autonomy_policy_proto_msgTypes[2]
+	mi := &file_numinance_kinds_v1_autonomy_policy_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -212,7 +281,7 @@ func (x *AutonomyDefaults) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AutonomyDefaults.ProtoReflect.Descriptor instead.
 func (*AutonomyDefaults) Descriptor() ([]byte, []int) {
-	return file_numinance_kinds_v1_autonomy_policy_proto_rawDescGZIP(), []int{2}
+	return file_numinance_kinds_v1_autonomy_policy_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *AutonomyDefaults) GetLevel() v1.AutonomyLevel {
@@ -232,14 +301,17 @@ type AutonomyMatch struct {
 	// risk is the change's risk class, fixed at Classified.
 	Risk *v11.RiskClass `protobuf:"varint,2,opt,name=risk,proto3,enum=numinance.annotations.v1.RiskClass,oneof" json:"risk,omitempty"`
 	// environment is the name of the environment the change acts in.
-	Environment   *string `protobuf:"bytes,3,opt,name=environment,proto3,oneof" json:"environment,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Environment *string `protobuf:"bytes,3,opt,name=environment,proto3,oneof" json:"environment,omitempty"`
+	// sandbox_profile is the sandbox profile the work unit runs under, a policy input (design section 13). In a floor it
+	// matches exactly.
+	SandboxProfile *v12.SandboxProfile `protobuf:"varint,4,opt,name=sandbox_profile,proto3,enum=numinance.evidence.v1.SandboxProfile,oneof" json:"sandbox_profile,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *AutonomyMatch) Reset() {
 	*x = AutonomyMatch{}
-	mi := &file_numinance_kinds_v1_autonomy_policy_proto_msgTypes[3]
+	mi := &file_numinance_kinds_v1_autonomy_policy_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -251,7 +323,7 @@ func (x *AutonomyMatch) String() string {
 func (*AutonomyMatch) ProtoMessage() {}
 
 func (x *AutonomyMatch) ProtoReflect() protoreflect.Message {
-	mi := &file_numinance_kinds_v1_autonomy_policy_proto_msgTypes[3]
+	mi := &file_numinance_kinds_v1_autonomy_policy_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -264,7 +336,7 @@ func (x *AutonomyMatch) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AutonomyMatch.ProtoReflect.Descriptor instead.
 func (*AutonomyMatch) Descriptor() ([]byte, []int) {
-	return file_numinance_kinds_v1_autonomy_policy_proto_rawDescGZIP(), []int{3}
+	return file_numinance_kinds_v1_autonomy_policy_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *AutonomyMatch) GetPlaybook() string {
@@ -288,6 +360,13 @@ func (x *AutonomyMatch) GetEnvironment() string {
 	return ""
 }
 
+func (x *AutonomyMatch) GetSandboxProfile() v12.SandboxProfile {
+	if x != nil && x.SandboxProfile != nil {
+		return *x.SandboxProfile
+	}
+	return v12.SandboxProfile(0)
+}
+
 // AutonomyRule sets the level of the changes it matches.
 type AutonomyRule struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -301,7 +380,7 @@ type AutonomyRule struct {
 
 func (x *AutonomyRule) Reset() {
 	*x = AutonomyRule{}
-	mi := &file_numinance_kinds_v1_autonomy_policy_proto_msgTypes[4]
+	mi := &file_numinance_kinds_v1_autonomy_policy_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -313,7 +392,7 @@ func (x *AutonomyRule) String() string {
 func (*AutonomyRule) ProtoMessage() {}
 
 func (x *AutonomyRule) ProtoReflect() protoreflect.Message {
-	mi := &file_numinance_kinds_v1_autonomy_policy_proto_msgTypes[4]
+	mi := &file_numinance_kinds_v1_autonomy_policy_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -326,7 +405,7 @@ func (x *AutonomyRule) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AutonomyRule.ProtoReflect.Descriptor instead.
 func (*AutonomyRule) Descriptor() ([]byte, []int) {
-	return file_numinance_kinds_v1_autonomy_policy_proto_rawDescGZIP(), []int{4}
+	return file_numinance_kinds_v1_autonomy_policy_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *AutonomyRule) GetMatch() *AutonomyMatch {
@@ -354,7 +433,7 @@ type AutonomyFloors struct {
 
 func (x *AutonomyFloors) Reset() {
 	*x = AutonomyFloors{}
-	mi := &file_numinance_kinds_v1_autonomy_policy_proto_msgTypes[5]
+	mi := &file_numinance_kinds_v1_autonomy_policy_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -366,7 +445,7 @@ func (x *AutonomyFloors) String() string {
 func (*AutonomyFloors) ProtoMessage() {}
 
 func (x *AutonomyFloors) ProtoReflect() protoreflect.Message {
-	mi := &file_numinance_kinds_v1_autonomy_policy_proto_msgTypes[5]
+	mi := &file_numinance_kinds_v1_autonomy_policy_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -379,7 +458,7 @@ func (x *AutonomyFloors) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AutonomyFloors.ProtoReflect.Descriptor instead.
 func (*AutonomyFloors) Descriptor() ([]byte, []int) {
-	return file_numinance_kinds_v1_autonomy_policy_proto_rawDescGZIP(), []int{5}
+	return file_numinance_kinds_v1_autonomy_policy_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *AutonomyFloors) GetRules() []*AutonomyFloor {
@@ -403,7 +482,7 @@ type AutonomyFloor struct {
 
 func (x *AutonomyFloor) Reset() {
 	*x = AutonomyFloor{}
-	mi := &file_numinance_kinds_v1_autonomy_policy_proto_msgTypes[6]
+	mi := &file_numinance_kinds_v1_autonomy_policy_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -415,7 +494,7 @@ func (x *AutonomyFloor) String() string {
 func (*AutonomyFloor) ProtoMessage() {}
 
 func (x *AutonomyFloor) ProtoReflect() protoreflect.Message {
-	mi := &file_numinance_kinds_v1_autonomy_policy_proto_msgTypes[6]
+	mi := &file_numinance_kinds_v1_autonomy_policy_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -428,7 +507,7 @@ func (x *AutonomyFloor) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AutonomyFloor.ProtoReflect.Descriptor instead.
 func (*AutonomyFloor) Descriptor() ([]byte, []int) {
-	return file_numinance_kinds_v1_autonomy_policy_proto_rawDescGZIP(), []int{6}
+	return file_numinance_kinds_v1_autonomy_policy_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *AutonomyFloor) GetMatch() *AutonomyMatch {
@@ -449,7 +528,7 @@ var File_numinance_kinds_v1_autonomy_policy_proto protoreflect.FileDescriptor
 
 const file_numinance_kinds_v1_autonomy_policy_proto_rawDesc = "" +
 	"\n" +
-	"(numinance/kinds/v1/autonomy_policy.proto\x12\x12numinance.kinds.v1\x1a\x1cgoogle/protobuf/struct.proto\x1a*numinance/annotations/v1/annotations.proto\x1a\x1dnuminance/kinds/v1/meta.proto\x1a\x1enuminance/types/v1/types.proto\"\xa7\x03\n" +
+	"(numinance/kinds/v1/autonomy_policy.proto\x12\x12numinance.kinds.v1\x1a\x1cgoogle/protobuf/struct.proto\x1a*numinance/annotations/v1/annotations.proto\x1a\"numinance/evidence/v1/record.proto\x1a\x1dnuminance/kinds/v1/meta.proto\x1a\x1enuminance/types/v1/types.proto\"\xa7\x03\n" +
 	"\x0eAutonomyPolicy\x12,\n" +
 	"\vapi_version\x18\x01 \x01(\tB\v\x92\xb5\x18\a\n" +
 	"\x051.0.0R\n" +
@@ -466,27 +545,39 @@ const file_numinance_kinds_v1_autonomy_policy_proto_rawDesc = "" +
 	"extensions\x1aU\n" +
 	"\x0fExtensionsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12,\n" +
-	"\x05value\x18\x02 \x01(\v2\x16.google.protobuf.ValueR\x05value:\x028\x01\"\xf5\x01\n" +
+	"\x05value\x18\x02 \x01(\v2\x16.google.protobuf.ValueR\x05value:\x028\x01\"\xd2\x02\n" +
 	"\x12AutonomyPolicySpec\x12M\n" +
 	"\bdefaults\x18\x01 \x01(\v2$.numinance.kinds.v1.AutonomyDefaultsB\v\x92\xb5\x18\a\n" +
 	"\x051.0.0R\bdefaults\x12C\n" +
 	"\x05rules\x18\x02 \x03(\v2 .numinance.kinds.v1.AutonomyRuleB\v\x92\xb5\x18\a\n" +
 	"\x051.0.0R\x05rules\x12K\n" +
 	"\x06floors\x18\x03 \x01(\v2\".numinance.kinds.v1.AutonomyFloorsB\x0f\x92\xb5\x18\a\n" +
-	"\x051.0.0\x98\xb5\x18\x03R\x06floors\"X\n" +
+	"\x051.0.0\x98\xb5\x18\x03R\x06floors\x12[\n" +
+	"\x10readiness_floors\x18\x04 \x03(\v2\".numinance.kinds.v1.ReadinessFloorB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\x10readiness_floors\"\x9c\x01\n" +
+	"\x0eReadinessFloor\x12.\n" +
+	"\tmin_score\x18\x01 \x01(\rB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0H\x00R\tmin_score\x88\x01\x01\x12L\n" +
+	"\tmax_level\x18\x02 \x01(\x0e2!.numinance.types.v1.AutonomyLevelB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\tmax_levelB\f\n" +
+	"\n" +
+	"_min_score\"X\n" +
 	"\x10AutonomyDefaults\x12D\n" +
 	"\x05level\x18\x01 \x01(\x0e2!.numinance.types.v1.AutonomyLevelB\v\x92\xb5\x18\a\n" +
-	"\x051.0.0R\x05level\"\xe2\x01\n" +
+	"\x051.0.0R\x05level\"\xd9\x02\n" +
 	"\rAutonomyMatch\x12,\n" +
 	"\bplaybook\x18\x01 \x01(\tB\v\x92\xb5\x18\a\n" +
 	"\x051.0.0H\x00R\bplaybook\x88\x01\x01\x12I\n" +
 	"\x04risk\x18\x02 \x01(\x0e2#.numinance.annotations.v1.RiskClassB\v\x92\xb5\x18\a\n" +
 	"\x051.0.0H\x01R\x04risk\x88\x01\x01\x122\n" +
 	"\venvironment\x18\x03 \x01(\tB\v\x92\xb5\x18\a\n" +
-	"\x051.0.0H\x02R\venvironment\x88\x01\x01B\v\n" +
+	"\x051.0.0H\x02R\venvironment\x88\x01\x01\x12a\n" +
+	"\x0fsandbox_profile\x18\x04 \x01(\x0e2%.numinance.evidence.v1.SandboxProfileB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0H\x03R\x0fsandbox_profile\x88\x01\x01B\v\n" +
 	"\t_playbookB\a\n" +
 	"\x05_riskB\x0e\n" +
-	"\f_environment\"\x9a\x01\n" +
+	"\f_environmentB\x12\n" +
+	"\x10_sandbox_profile\"\x9a\x01\n" +
 	"\fAutonomyRule\x12D\n" +
 	"\x05match\x18\x01 \x01(\v2!.numinance.kinds.v1.AutonomyMatchB\v\x92\xb5\x18\a\n" +
 	"\x051.0.0R\x05match\x12D\n" +
@@ -514,41 +605,46 @@ func file_numinance_kinds_v1_autonomy_policy_proto_rawDescGZIP() []byte {
 	return file_numinance_kinds_v1_autonomy_policy_proto_rawDescData
 }
 
-var file_numinance_kinds_v1_autonomy_policy_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_numinance_kinds_v1_autonomy_policy_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_numinance_kinds_v1_autonomy_policy_proto_goTypes = []any{
 	(*AutonomyPolicy)(nil),     // 0: numinance.kinds.v1.AutonomyPolicy
 	(*AutonomyPolicySpec)(nil), // 1: numinance.kinds.v1.AutonomyPolicySpec
-	(*AutonomyDefaults)(nil),   // 2: numinance.kinds.v1.AutonomyDefaults
-	(*AutonomyMatch)(nil),      // 3: numinance.kinds.v1.AutonomyMatch
-	(*AutonomyRule)(nil),       // 4: numinance.kinds.v1.AutonomyRule
-	(*AutonomyFloors)(nil),     // 5: numinance.kinds.v1.AutonomyFloors
-	(*AutonomyFloor)(nil),      // 6: numinance.kinds.v1.AutonomyFloor
-	nil,                        // 7: numinance.kinds.v1.AutonomyPolicy.ExtensionsEntry
-	(*Metadata)(nil),           // 8: numinance.kinds.v1.Metadata
-	(v1.AutonomyLevel)(0),      // 9: numinance.types.v1.AutonomyLevel
-	(v11.RiskClass)(0),         // 10: numinance.annotations.v1.RiskClass
-	(*structpb.Value)(nil),     // 11: google.protobuf.Value
+	(*ReadinessFloor)(nil),     // 2: numinance.kinds.v1.ReadinessFloor
+	(*AutonomyDefaults)(nil),   // 3: numinance.kinds.v1.AutonomyDefaults
+	(*AutonomyMatch)(nil),      // 4: numinance.kinds.v1.AutonomyMatch
+	(*AutonomyRule)(nil),       // 5: numinance.kinds.v1.AutonomyRule
+	(*AutonomyFloors)(nil),     // 6: numinance.kinds.v1.AutonomyFloors
+	(*AutonomyFloor)(nil),      // 7: numinance.kinds.v1.AutonomyFloor
+	nil,                        // 8: numinance.kinds.v1.AutonomyPolicy.ExtensionsEntry
+	(*Metadata)(nil),           // 9: numinance.kinds.v1.Metadata
+	(v1.AutonomyLevel)(0),      // 10: numinance.types.v1.AutonomyLevel
+	(v11.RiskClass)(0),         // 11: numinance.annotations.v1.RiskClass
+	(v12.SandboxProfile)(0),    // 12: numinance.evidence.v1.SandboxProfile
+	(*structpb.Value)(nil),     // 13: google.protobuf.Value
 }
 var file_numinance_kinds_v1_autonomy_policy_proto_depIdxs = []int32{
-	8,  // 0: numinance.kinds.v1.AutonomyPolicy.metadata:type_name -> numinance.kinds.v1.Metadata
+	9,  // 0: numinance.kinds.v1.AutonomyPolicy.metadata:type_name -> numinance.kinds.v1.Metadata
 	1,  // 1: numinance.kinds.v1.AutonomyPolicy.spec:type_name -> numinance.kinds.v1.AutonomyPolicySpec
-	7,  // 2: numinance.kinds.v1.AutonomyPolicy.extensions:type_name -> numinance.kinds.v1.AutonomyPolicy.ExtensionsEntry
-	2,  // 3: numinance.kinds.v1.AutonomyPolicySpec.defaults:type_name -> numinance.kinds.v1.AutonomyDefaults
-	4,  // 4: numinance.kinds.v1.AutonomyPolicySpec.rules:type_name -> numinance.kinds.v1.AutonomyRule
-	5,  // 5: numinance.kinds.v1.AutonomyPolicySpec.floors:type_name -> numinance.kinds.v1.AutonomyFloors
-	9,  // 6: numinance.kinds.v1.AutonomyDefaults.level:type_name -> numinance.types.v1.AutonomyLevel
-	10, // 7: numinance.kinds.v1.AutonomyMatch.risk:type_name -> numinance.annotations.v1.RiskClass
-	3,  // 8: numinance.kinds.v1.AutonomyRule.match:type_name -> numinance.kinds.v1.AutonomyMatch
-	9,  // 9: numinance.kinds.v1.AutonomyRule.level:type_name -> numinance.types.v1.AutonomyLevel
-	6,  // 10: numinance.kinds.v1.AutonomyFloors.rules:type_name -> numinance.kinds.v1.AutonomyFloor
-	3,  // 11: numinance.kinds.v1.AutonomyFloor.match:type_name -> numinance.kinds.v1.AutonomyMatch
-	9,  // 12: numinance.kinds.v1.AutonomyFloor.max_level:type_name -> numinance.types.v1.AutonomyLevel
-	11, // 13: numinance.kinds.v1.AutonomyPolicy.ExtensionsEntry.value:type_name -> google.protobuf.Value
-	14, // [14:14] is the sub-list for method output_type
-	14, // [14:14] is the sub-list for method input_type
-	14, // [14:14] is the sub-list for extension type_name
-	14, // [14:14] is the sub-list for extension extendee
-	0,  // [0:14] is the sub-list for field type_name
+	8,  // 2: numinance.kinds.v1.AutonomyPolicy.extensions:type_name -> numinance.kinds.v1.AutonomyPolicy.ExtensionsEntry
+	3,  // 3: numinance.kinds.v1.AutonomyPolicySpec.defaults:type_name -> numinance.kinds.v1.AutonomyDefaults
+	5,  // 4: numinance.kinds.v1.AutonomyPolicySpec.rules:type_name -> numinance.kinds.v1.AutonomyRule
+	6,  // 5: numinance.kinds.v1.AutonomyPolicySpec.floors:type_name -> numinance.kinds.v1.AutonomyFloors
+	2,  // 6: numinance.kinds.v1.AutonomyPolicySpec.readiness_floors:type_name -> numinance.kinds.v1.ReadinessFloor
+	10, // 7: numinance.kinds.v1.ReadinessFloor.max_level:type_name -> numinance.types.v1.AutonomyLevel
+	10, // 8: numinance.kinds.v1.AutonomyDefaults.level:type_name -> numinance.types.v1.AutonomyLevel
+	11, // 9: numinance.kinds.v1.AutonomyMatch.risk:type_name -> numinance.annotations.v1.RiskClass
+	12, // 10: numinance.kinds.v1.AutonomyMatch.sandbox_profile:type_name -> numinance.evidence.v1.SandboxProfile
+	4,  // 11: numinance.kinds.v1.AutonomyRule.match:type_name -> numinance.kinds.v1.AutonomyMatch
+	10, // 12: numinance.kinds.v1.AutonomyRule.level:type_name -> numinance.types.v1.AutonomyLevel
+	7,  // 13: numinance.kinds.v1.AutonomyFloors.rules:type_name -> numinance.kinds.v1.AutonomyFloor
+	4,  // 14: numinance.kinds.v1.AutonomyFloor.match:type_name -> numinance.kinds.v1.AutonomyMatch
+	10, // 15: numinance.kinds.v1.AutonomyFloor.max_level:type_name -> numinance.types.v1.AutonomyLevel
+	13, // 16: numinance.kinds.v1.AutonomyPolicy.ExtensionsEntry.value:type_name -> google.protobuf.Value
+	17, // [17:17] is the sub-list for method output_type
+	17, // [17:17] is the sub-list for method input_type
+	17, // [17:17] is the sub-list for extension type_name
+	17, // [17:17] is the sub-list for extension extendee
+	0,  // [0:17] is the sub-list for field type_name
 }
 
 func init() { file_numinance_kinds_v1_autonomy_policy_proto_init() }
@@ -557,14 +653,15 @@ func file_numinance_kinds_v1_autonomy_policy_proto_init() {
 		return
 	}
 	file_numinance_kinds_v1_meta_proto_init()
-	file_numinance_kinds_v1_autonomy_policy_proto_msgTypes[3].OneofWrappers = []any{}
+	file_numinance_kinds_v1_autonomy_policy_proto_msgTypes[2].OneofWrappers = []any{}
+	file_numinance_kinds_v1_autonomy_policy_proto_msgTypes[4].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_numinance_kinds_v1_autonomy_policy_proto_rawDesc), len(file_numinance_kinds_v1_autonomy_policy_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   8,
+			NumMessages:   9,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

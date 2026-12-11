@@ -358,7 +358,7 @@ func TestLoader_Decode_ProfileKindChecks(t *testing.T) {
 	}{
 		{name: "empty profile spec is accepted", doc: profile, old: spec(t, profile), new: "spec: {}\n", want: nil},
 		{name: "unknown spec key", doc: profile, old: "  toolchains:", new: "  packs: [layered-service]\n  toolchains:", want: kindyaml.ErrSchema},
-		{name: "knowledge outside adapters", doc: profile, old: "  adapters:", new: "  knowledge: [confluence-eng]\n  adapters:", want: kindyaml.ErrSchema},
+		{name: "top-level knowledge is accepted (CR-002 section 8)", doc: profile, old: "  adapters:", new: "  knowledge: [confluence-eng]\n  adapters:", want: nil},
 		{name: "playbook twice", doc: profile, old: "bugfix-bounded,", new: "dependency-upgrade,", want: kindyaml.ErrInvalid},
 		{name: "empty playbook name", doc: profile, old: "bugfix-bounded,", new: `"",`, want: kindyaml.ErrInvalid},
 		{name: "playbook name with a Cyrillic letter", doc: profile, old: "bugfix-bounded,", new: "\"bugfix-b\u043eunded\",", want: kindyaml.ErrInvalid},

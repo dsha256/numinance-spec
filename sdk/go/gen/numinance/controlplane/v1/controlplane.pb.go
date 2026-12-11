@@ -1,10 +1,12 @@
-// The control plane Connect API for the dashboard and the CLI (design section 20, "Connect API"). The control plane holds metadata only and the product works without it in sovereign mode. This file carries the part of section 20 that the control plane context implements: ChangeService (ListChanges, GetChange, Approve, Reject), FleetService (ListRunners, GetRunner, GetBreakerState) and LicenceService (GetLicence, Verify). BreakerService, RegistryService, KnowledgeService and the Escalate and GetEvidenceSummary verbs of ChangeService follow in later minors.
+// The control plane Connect API for the dashboard and the CLI (design section 20, "Connect API"). The control plane holds metadata only and the product works without it in sovereign mode. This file carries the part of section 20 that the control plane context implements: ChangeService (ListChanges, GetChange, Approve, Reject), FleetService (ListRunners, GetRunner, GetBreakerState) and LicenceService (GetLicence, Verify). SessionService (Attach, Steer, Takeover, Interrupt) and IntakeService (Acknowledge, Ask, Status) are since 1.3.0. BreakerService, RegistryService, KnowledgeService and the Escalate and GetEvidenceSummary verbs of ChangeService follow in later minors.
 // Identity: no request carries a tenant or a principal. The server derives both from the verified credential of the call (WorkOS or the customer OIDC provider for a human, the runner credential for a runner) and scopes every read and write to that tenant, so a caller can never name another tenant's data. A change, a host or a bundle of another tenant is NOT_FOUND, exactly as one that does not exist.
 // Mutations: Approve and Reject require a human principal. The server checks the decision against the author of the Change before it forwards it (the decider is not the author, and not in the author's run) and refuses with PERMISSION_DENIED otherwise. This is an early refusal: the runtime's verified-signal handler and policy decide again, and the control plane is never the authority for an approval.
 // Licensing: expiry stops upgrades, new packs, the hosted dashboard and support. It never stops an installed runtime from completing authorised work, applying policy or exporting evidence, and there is no remote kill switch (ADR 0017). LicenceState reports it; it is not an instruction to any runtime.
 // Untrusted text: titles and names come from the customer's own runtime and tickets, and are data. A client renders them as text, never as markup or instructions.
 // Operator verbs: OperatorService (RegisterTenant, PublishBundle, IssueLicence) is served only by cmd/controlplane, never by the engine, and only for a human of the Numinance operator organisation holding the role operator, whose session the credential verifier has checked for MFA (ADR 0064). The operator role is read from the verified credential, never from a message. Every other caller, a customer human, an agent, a runner or break glass, is refused with PERMISSION_DENIED, and an operator credential is refused by every tenant-scoped verb above. The control plane signs nothing: a licence is signed offline by a founder key and the control plane stores what the pinned public keys vouch for.
-// Every element of ChangeService, FleetService and LicenceService is since 1.2.0; every element of OperatorService is since 1.3.0.
+// Sessions: SessionService reaches the live harness session of a Change (design sections 11, 12 and 20). It is served by the engine for the runtime-local session and by cmd/controlplane as a relay of metadata only. The mutations require a human principal; the human who steers or takes over a run is recorded by the runtime as a co-author of the Change and is refused as its approver (design section 12, invariant 4). Steering text is human guidance delivered as guidance, never as authority: it cannot widen the grant, change the boundary of the run or approve anything. Attach streams references, names and numbers, never file contents, prompt text or credential material.
+// Intake: IntakeService shows and drives the intake step of a Change (design sections 6 and 20): the acknowledgement posted to the conversation the intake came from, the one clarifying question, and the intake state. The runtime posts through the messaging port, records the messaging-action evidence and keeps the rule of at most one clarifying question per Change; the control plane forwards and never posts. The shapes are the smallest the master's verb names need (the master names Acknowledge, Ask and Status only) and grow additively. Channel, thread and message ids are the chat product's opaque ids as the messaging port defines them; question text and the requester name are untrusted and rendered as text.
+// Every element of ChangeService, FleetService and LicenceService is since 1.2.0; every element of OperatorService is since 1.3.0; every element of SessionService, IntakeService and their messages is since 1.3.0.
 
 // Code generated by protoc-gen-go. DO NOT EDIT.
 // versions:
@@ -18,6 +20,7 @@ import (
 	_ "github.com/numinance/numinance-spec/sdk/go/gen/numinance/annotations/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	durationpb "google.golang.org/protobuf/types/known/durationpb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
@@ -1909,11 +1912,1082 @@ func (x *IssueLicenceResponse) GetExpiry() *timestamppb.Timestamp {
 	return nil
 }
 
+// AttachRequest names a Change.
+type AttachRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Required: the change identifier.
+	ChangeId      string `protobuf:"bytes,1,opt,name=change_id,json=changeId,proto3" json:"change_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AttachRequest) Reset() {
+	*x = AttachRequest{}
+	mi := &file_numinance_controlplane_v1_controlplane_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AttachRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AttachRequest) ProtoMessage() {}
+
+func (x *AttachRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_numinance_controlplane_v1_controlplane_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AttachRequest.ProtoReflect.Descriptor instead.
+func (*AttachRequest) Descriptor() ([]byte, []int) {
+	return file_numinance_controlplane_v1_controlplane_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *AttachRequest) GetChangeId() string {
+	if x != nil {
+		return x.ChangeId
+	}
+	return ""
+}
+
+// SessionLogEntry is one entry of the live session log.
+type SessionLogEntry struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The session identifier, sess_ plus 32 lowercase hex characters.
+	SessionId string `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	// The run identifier, run_ plus 32 lowercase hex characters.
+	RunId string `protobuf:"bytes,2,opt,name=run_id,json=runId,proto3" json:"run_id,omitempty"`
+	// The 1-based position of the event in its run's stream.
+	Sequence uint64 `protobuf:"varint,3,opt,name=sequence,proto3" json:"sequence,omitempty"`
+	// The execution event type name of the authorexecutor port without its prefix, for example TOOL_INTENT.
+	EventType string `protobuf:"bytes,4,opt,name=event_type,json=eventType,proto3" json:"event_type,omitempty"`
+	// When the runtime received the event.
+	RecordedAt *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=recorded_at,json=recordedAt,proto3" json:"recorded_at,omitempty"`
+	// The event's subject (a tool name, a path or a question id) as the runtime validated and redacted it, at most 1024 bytes; untrusted, rendered as text.
+	Subject string `protobuf:"bytes,6,opt,name=subject,proto3" json:"subject,omitempty"`
+	// The Change's cost so far as the runtime measured it, in millionths of a US dollar.
+	CostUsdMicros uint64 `protobuf:"varint,7,opt,name=cost_usd_micros,json=costUsdMicros,proto3" json:"cost_usd_micros,omitempty"`
+	// The Change's elapsed time so far.
+	Elapsed       *durationpb.Duration `protobuf:"bytes,8,opt,name=elapsed,proto3" json:"elapsed,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SessionLogEntry) Reset() {
+	*x = SessionLogEntry{}
+	mi := &file_numinance_controlplane_v1_controlplane_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SessionLogEntry) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SessionLogEntry) ProtoMessage() {}
+
+func (x *SessionLogEntry) ProtoReflect() protoreflect.Message {
+	mi := &file_numinance_controlplane_v1_controlplane_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SessionLogEntry.ProtoReflect.Descriptor instead.
+func (*SessionLogEntry) Descriptor() ([]byte, []int) {
+	return file_numinance_controlplane_v1_controlplane_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *SessionLogEntry) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+func (x *SessionLogEntry) GetRunId() string {
+	if x != nil {
+		return x.RunId
+	}
+	return ""
+}
+
+func (x *SessionLogEntry) GetSequence() uint64 {
+	if x != nil {
+		return x.Sequence
+	}
+	return 0
+}
+
+func (x *SessionLogEntry) GetEventType() string {
+	if x != nil {
+		return x.EventType
+	}
+	return ""
+}
+
+func (x *SessionLogEntry) GetRecordedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.RecordedAt
+	}
+	return nil
+}
+
+func (x *SessionLogEntry) GetSubject() string {
+	if x != nil {
+		return x.Subject
+	}
+	return ""
+}
+
+func (x *SessionLogEntry) GetCostUsdMicros() uint64 {
+	if x != nil {
+		return x.CostUsdMicros
+	}
+	return 0
+}
+
+func (x *SessionLogEntry) GetElapsed() *durationpb.Duration {
+	if x != nil {
+		return x.Elapsed
+	}
+	return nil
+}
+
+// AttachResponse carries one entry of the live session log.
+type AttachResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The entry.
+	Entry         *SessionLogEntry `protobuf:"bytes,1,opt,name=entry,proto3" json:"entry,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AttachResponse) Reset() {
+	*x = AttachResponse{}
+	mi := &file_numinance_controlplane_v1_controlplane_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AttachResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AttachResponse) ProtoMessage() {}
+
+func (x *AttachResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_numinance_controlplane_v1_controlplane_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AttachResponse.ProtoReflect.Descriptor instead.
+func (*AttachResponse) Descriptor() ([]byte, []int) {
+	return file_numinance_controlplane_v1_controlplane_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *AttachResponse) GetEntry() *SessionLogEntry {
+	if x != nil {
+		return x.Entry
+	}
+	return nil
+}
+
+// SteerRequest is one piece of human guidance for the live session of a Change.
+type SteerRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Required: the change identifier.
+	ChangeId string `protobuf:"bytes,1,opt,name=change_id,json=changeId,proto3" json:"change_id,omitempty"`
+	// Required: 1 to 8192 bytes of printable characters, U+0009 and U+000A; the guidance text.
+	Message string `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
+	// Required, 1 to 128 printable bytes: the idempotency key; the same key forwards one message.
+	IdempotencyKey string `protobuf:"bytes,3,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *SteerRequest) Reset() {
+	*x = SteerRequest{}
+	mi := &file_numinance_controlplane_v1_controlplane_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SteerRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SteerRequest) ProtoMessage() {}
+
+func (x *SteerRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_numinance_controlplane_v1_controlplane_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SteerRequest.ProtoReflect.Descriptor instead.
+func (*SteerRequest) Descriptor() ([]byte, []int) {
+	return file_numinance_controlplane_v1_controlplane_proto_rawDescGZIP(), []int{32}
+}
+
+func (x *SteerRequest) GetChangeId() string {
+	if x != nil {
+		return x.ChangeId
+	}
+	return ""
+}
+
+func (x *SteerRequest) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
+func (x *SteerRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+// SteerResponse acknowledges that the guidance passed the checks and was handed to the runtime.
+type SteerResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// True when the guidance was forwarded; the session log shows STEER_RECEIVED when the harness takes it.
+	Forwarded     bool `protobuf:"varint,1,opt,name=forwarded,proto3" json:"forwarded,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SteerResponse) Reset() {
+	*x = SteerResponse{}
+	mi := &file_numinance_controlplane_v1_controlplane_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SteerResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SteerResponse) ProtoMessage() {}
+
+func (x *SteerResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_numinance_controlplane_v1_controlplane_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SteerResponse.ProtoReflect.Descriptor instead.
+func (*SteerResponse) Descriptor() ([]byte, []int) {
+	return file_numinance_controlplane_v1_controlplane_proto_rawDescGZIP(), []int{33}
+}
+
+func (x *SteerResponse) GetForwarded() bool {
+	if x != nil {
+		return x.Forwarded
+	}
+	return false
+}
+
+// TakeoverRequest names the Change whose live session the caller takes over.
+type TakeoverRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Required: the change identifier.
+	ChangeId string `protobuf:"bytes,1,opt,name=change_id,json=changeId,proto3" json:"change_id,omitempty"`
+	// Required, 1 to 128 printable bytes: the idempotency key; the same key forwards one request.
+	IdempotencyKey string `protobuf:"bytes,2,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *TakeoverRequest) Reset() {
+	*x = TakeoverRequest{}
+	mi := &file_numinance_controlplane_v1_controlplane_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TakeoverRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TakeoverRequest) ProtoMessage() {}
+
+func (x *TakeoverRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_numinance_controlplane_v1_controlplane_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TakeoverRequest.ProtoReflect.Descriptor instead.
+func (*TakeoverRequest) Descriptor() ([]byte, []int) {
+	return file_numinance_controlplane_v1_controlplane_proto_rawDescGZIP(), []int{34}
+}
+
+func (x *TakeoverRequest) GetChangeId() string {
+	if x != nil {
+		return x.ChangeId
+	}
+	return ""
+}
+
+func (x *TakeoverRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+// TakeoverResponse acknowledges that the request passed the checks and was handed to the runtime.
+type TakeoverResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// True when the request was forwarded.
+	Forwarded     bool `protobuf:"varint,1,opt,name=forwarded,proto3" json:"forwarded,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TakeoverResponse) Reset() {
+	*x = TakeoverResponse{}
+	mi := &file_numinance_controlplane_v1_controlplane_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TakeoverResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TakeoverResponse) ProtoMessage() {}
+
+func (x *TakeoverResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_numinance_controlplane_v1_controlplane_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TakeoverResponse.ProtoReflect.Descriptor instead.
+func (*TakeoverResponse) Descriptor() ([]byte, []int) {
+	return file_numinance_controlplane_v1_controlplane_proto_rawDescGZIP(), []int{35}
+}
+
+func (x *TakeoverResponse) GetForwarded() bool {
+	if x != nil {
+		return x.Forwarded
+	}
+	return false
+}
+
+// InterruptRequest names the Change whose live session is to stop.
+type InterruptRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Required: the change identifier.
+	ChangeId string `protobuf:"bytes,1,opt,name=change_id,json=changeId,proto3" json:"change_id,omitempty"`
+	// Required, 1 to 128 printable bytes: the idempotency key.
+	IdempotencyKey string `protobuf:"bytes,2,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *InterruptRequest) Reset() {
+	*x = InterruptRequest{}
+	mi := &file_numinance_controlplane_v1_controlplane_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InterruptRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InterruptRequest) ProtoMessage() {}
+
+func (x *InterruptRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_numinance_controlplane_v1_controlplane_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InterruptRequest.ProtoReflect.Descriptor instead.
+func (*InterruptRequest) Descriptor() ([]byte, []int) {
+	return file_numinance_controlplane_v1_controlplane_proto_rawDescGZIP(), []int{36}
+}
+
+func (x *InterruptRequest) GetChangeId() string {
+	if x != nil {
+		return x.ChangeId
+	}
+	return ""
+}
+
+func (x *InterruptRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+// InterruptResponse acknowledges that the request passed the checks and was handed to the runtime.
+type InterruptResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// True when the request was forwarded.
+	Forwarded     bool `protobuf:"varint,1,opt,name=forwarded,proto3" json:"forwarded,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *InterruptResponse) Reset() {
+	*x = InterruptResponse{}
+	mi := &file_numinance_controlplane_v1_controlplane_proto_msgTypes[37]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InterruptResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InterruptResponse) ProtoMessage() {}
+
+func (x *InterruptResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_numinance_controlplane_v1_controlplane_proto_msgTypes[37]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InterruptResponse.ProtoReflect.Descriptor instead.
+func (*InterruptResponse) Descriptor() ([]byte, []int) {
+	return file_numinance_controlplane_v1_controlplane_proto_rawDescGZIP(), []int{37}
+}
+
+func (x *InterruptResponse) GetForwarded() bool {
+	if x != nil {
+		return x.Forwarded
+	}
+	return false
+}
+
+// AnswerRequest is a human's answer to one question the live session of a Change asked.
+type AnswerRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Required: the change identifier.
+	ChangeId string `protobuf:"bytes,1,opt,name=change_id,json=changeId,proto3" json:"change_id,omitempty"`
+	// Required: the question id the session log named on QUESTION_ASKED; 1 to 128 bytes, a letter or digit first, then letters, digits, '.', '_', ':' and '-'.
+	QuestionId string `protobuf:"bytes,2,opt,name=question_id,json=questionId,proto3" json:"question_id,omitempty"`
+	// Required: 1 to 8192 bytes of printable characters, U+0009 and U+000A; the answer text, untrusted content for the session.
+	Answer string `protobuf:"bytes,3,opt,name=answer,proto3" json:"answer,omitempty"`
+	// Required, 1 to 128 printable bytes: the idempotency key; the same key forwards one answer.
+	IdempotencyKey string `protobuf:"bytes,4,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *AnswerRequest) Reset() {
+	*x = AnswerRequest{}
+	mi := &file_numinance_controlplane_v1_controlplane_proto_msgTypes[38]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AnswerRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AnswerRequest) ProtoMessage() {}
+
+func (x *AnswerRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_numinance_controlplane_v1_controlplane_proto_msgTypes[38]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AnswerRequest.ProtoReflect.Descriptor instead.
+func (*AnswerRequest) Descriptor() ([]byte, []int) {
+	return file_numinance_controlplane_v1_controlplane_proto_rawDescGZIP(), []int{38}
+}
+
+func (x *AnswerRequest) GetChangeId() string {
+	if x != nil {
+		return x.ChangeId
+	}
+	return ""
+}
+
+func (x *AnswerRequest) GetQuestionId() string {
+	if x != nil {
+		return x.QuestionId
+	}
+	return ""
+}
+
+func (x *AnswerRequest) GetAnswer() string {
+	if x != nil {
+		return x.Answer
+	}
+	return ""
+}
+
+func (x *AnswerRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+// AnswerResponse acknowledges that the answer passed the checks and was handed to the runtime.
+type AnswerResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// True when the answer was forwarded.
+	Forwarded     bool `protobuf:"varint,1,opt,name=forwarded,proto3" json:"forwarded,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AnswerResponse) Reset() {
+	*x = AnswerResponse{}
+	mi := &file_numinance_controlplane_v1_controlplane_proto_msgTypes[39]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AnswerResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AnswerResponse) ProtoMessage() {}
+
+func (x *AnswerResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_numinance_controlplane_v1_controlplane_proto_msgTypes[39]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AnswerResponse.ProtoReflect.Descriptor instead.
+func (*AnswerResponse) Descriptor() ([]byte, []int) {
+	return file_numinance_controlplane_v1_controlplane_proto_rawDescGZIP(), []int{39}
+}
+
+func (x *AnswerResponse) GetForwarded() bool {
+	if x != nil {
+		return x.Forwarded
+	}
+	return false
+}
+
+// AcknowledgeRequest names the Change whose intake acknowledgement is posted.
+type AcknowledgeRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Required: the change identifier.
+	ChangeId string `protobuf:"bytes,1,opt,name=change_id,json=changeId,proto3" json:"change_id,omitempty"`
+	// Required, 1 to 128 printable bytes: the idempotency key; the same key forwards one request.
+	IdempotencyKey string `protobuf:"bytes,2,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *AcknowledgeRequest) Reset() {
+	*x = AcknowledgeRequest{}
+	mi := &file_numinance_controlplane_v1_controlplane_proto_msgTypes[40]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AcknowledgeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AcknowledgeRequest) ProtoMessage() {}
+
+func (x *AcknowledgeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_numinance_controlplane_v1_controlplane_proto_msgTypes[40]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AcknowledgeRequest.ProtoReflect.Descriptor instead.
+func (*AcknowledgeRequest) Descriptor() ([]byte, []int) {
+	return file_numinance_controlplane_v1_controlplane_proto_rawDescGZIP(), []int{40}
+}
+
+func (x *AcknowledgeRequest) GetChangeId() string {
+	if x != nil {
+		return x.ChangeId
+	}
+	return ""
+}
+
+func (x *AcknowledgeRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+// AcknowledgeResponse acknowledges that the request passed the checks and was handed to the runtime.
+type AcknowledgeResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// True when the request was forwarded.
+	Forwarded     bool `protobuf:"varint,1,opt,name=forwarded,proto3" json:"forwarded,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AcknowledgeResponse) Reset() {
+	*x = AcknowledgeResponse{}
+	mi := &file_numinance_controlplane_v1_controlplane_proto_msgTypes[41]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AcknowledgeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AcknowledgeResponse) ProtoMessage() {}
+
+func (x *AcknowledgeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_numinance_controlplane_v1_controlplane_proto_msgTypes[41]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AcknowledgeResponse.ProtoReflect.Descriptor instead.
+func (*AcknowledgeResponse) Descriptor() ([]byte, []int) {
+	return file_numinance_controlplane_v1_controlplane_proto_rawDescGZIP(), []int{41}
+}
+
+func (x *AcknowledgeResponse) GetForwarded() bool {
+	if x != nil {
+		return x.Forwarded
+	}
+	return false
+}
+
+// AskRequest is the one clarifying question for a Change.
+type AskRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Required: the change identifier.
+	ChangeId string `protobuf:"bytes,1,opt,name=change_id,json=changeId,proto3" json:"change_id,omitempty"`
+	// Required: 1 to 4096 bytes of printable characters, U+0009 and U+000A; the question text, posted as plain text.
+	Text string `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
+	// Required, 1 to 128 printable bytes: the idempotency key; the same key forwards one question.
+	IdempotencyKey string `protobuf:"bytes,3,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *AskRequest) Reset() {
+	*x = AskRequest{}
+	mi := &file_numinance_controlplane_v1_controlplane_proto_msgTypes[42]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AskRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AskRequest) ProtoMessage() {}
+
+func (x *AskRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_numinance_controlplane_v1_controlplane_proto_msgTypes[42]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AskRequest.ProtoReflect.Descriptor instead.
+func (*AskRequest) Descriptor() ([]byte, []int) {
+	return file_numinance_controlplane_v1_controlplane_proto_rawDescGZIP(), []int{42}
+}
+
+func (x *AskRequest) GetChangeId() string {
+	if x != nil {
+		return x.ChangeId
+	}
+	return ""
+}
+
+func (x *AskRequest) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *AskRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
+}
+
+// AskResponse acknowledges that the question passed the checks and was handed to the runtime.
+type AskResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// True when the question was forwarded.
+	Forwarded     bool `protobuf:"varint,1,opt,name=forwarded,proto3" json:"forwarded,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AskResponse) Reset() {
+	*x = AskResponse{}
+	mi := &file_numinance_controlplane_v1_controlplane_proto_msgTypes[43]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AskResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AskResponse) ProtoMessage() {}
+
+func (x *AskResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_numinance_controlplane_v1_controlplane_proto_msgTypes[43]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AskResponse.ProtoReflect.Descriptor instead.
+func (*AskResponse) Descriptor() ([]byte, []int) {
+	return file_numinance_controlplane_v1_controlplane_proto_rawDescGZIP(), []int{43}
+}
+
+func (x *AskResponse) GetForwarded() bool {
+	if x != nil {
+		return x.Forwarded
+	}
+	return false
+}
+
+// StatusRequest names a Change.
+type StatusRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Required: the change identifier.
+	ChangeId      string `protobuf:"bytes,1,opt,name=change_id,json=changeId,proto3" json:"change_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StatusRequest) Reset() {
+	*x = StatusRequest{}
+	mi := &file_numinance_controlplane_v1_controlplane_proto_msgTypes[44]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StatusRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StatusRequest) ProtoMessage() {}
+
+func (x *StatusRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_numinance_controlplane_v1_controlplane_proto_msgTypes[44]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StatusRequest.ProtoReflect.Descriptor instead.
+func (*StatusRequest) Descriptor() ([]byte, []int) {
+	return file_numinance_controlplane_v1_controlplane_proto_rawDescGZIP(), []int{44}
+}
+
+func (x *StatusRequest) GetChangeId() string {
+	if x != nil {
+		return x.ChangeId
+	}
+	return ""
+}
+
+// IntakeStatus is the intake state of one Change.
+type IntakeStatus struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The change identifier.
+	ChangeId string `protobuf:"bytes,1,opt,name=change_id,json=changeId,proto3" json:"change_id,omitempty"`
+	// The section 6 state name of the Change.
+	State string `protobuf:"bytes,2,opt,name=state,proto3" json:"state,omitempty"`
+	// The intake source kind, for example jira, github-issue or slack.
+	Source string `protobuf:"bytes,3,opt,name=source,proto3" json:"source,omitempty"`
+	// The requester principal name, recorded as requester, never as author or approver; untrusted.
+	Requester string `protobuf:"bytes,4,opt,name=requester,proto3" json:"requester,omitempty"`
+	// The messaging channel of the intake conversation; empty when the intake did not come from a chat.
+	Channel string `protobuf:"bytes,5,opt,name=channel,proto3" json:"channel,omitempty"`
+	// The messaging thread of the intake conversation; empty for none.
+	Thread string `protobuf:"bytes,6,opt,name=thread,proto3" json:"thread,omitempty"`
+	// The message id of the posted acknowledgement; empty until it is posted.
+	AcknowledgementMessageId string `protobuf:"bytes,7,opt,name=acknowledgement_message_id,json=acknowledgementMessageId,proto3" json:"acknowledgement_message_id,omitempty"`
+	// When the acknowledgement was posted; unset until it is posted.
+	AcknowledgedAt *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=acknowledged_at,json=acknowledgedAt,proto3" json:"acknowledged_at,omitempty"`
+	// The question id of the clarifying question; empty when none was asked.
+	QuestionId string `protobuf:"bytes,9,opt,name=question_id,json=questionId,proto3" json:"question_id,omitempty"`
+	// The message id of the posted clarifying question; empty when none was posted.
+	QuestionMessageId string `protobuf:"bytes,10,opt,name=question_message_id,json=questionMessageId,proto3" json:"question_message_id,omitempty"`
+	// True once a reply to the clarifying question was received.
+	Answered      bool `protobuf:"varint,11,opt,name=answered,proto3" json:"answered,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *IntakeStatus) Reset() {
+	*x = IntakeStatus{}
+	mi := &file_numinance_controlplane_v1_controlplane_proto_msgTypes[45]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *IntakeStatus) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*IntakeStatus) ProtoMessage() {}
+
+func (x *IntakeStatus) ProtoReflect() protoreflect.Message {
+	mi := &file_numinance_controlplane_v1_controlplane_proto_msgTypes[45]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use IntakeStatus.ProtoReflect.Descriptor instead.
+func (*IntakeStatus) Descriptor() ([]byte, []int) {
+	return file_numinance_controlplane_v1_controlplane_proto_rawDescGZIP(), []int{45}
+}
+
+func (x *IntakeStatus) GetChangeId() string {
+	if x != nil {
+		return x.ChangeId
+	}
+	return ""
+}
+
+func (x *IntakeStatus) GetState() string {
+	if x != nil {
+		return x.State
+	}
+	return ""
+}
+
+func (x *IntakeStatus) GetSource() string {
+	if x != nil {
+		return x.Source
+	}
+	return ""
+}
+
+func (x *IntakeStatus) GetRequester() string {
+	if x != nil {
+		return x.Requester
+	}
+	return ""
+}
+
+func (x *IntakeStatus) GetChannel() string {
+	if x != nil {
+		return x.Channel
+	}
+	return ""
+}
+
+func (x *IntakeStatus) GetThread() string {
+	if x != nil {
+		return x.Thread
+	}
+	return ""
+}
+
+func (x *IntakeStatus) GetAcknowledgementMessageId() string {
+	if x != nil {
+		return x.AcknowledgementMessageId
+	}
+	return ""
+}
+
+func (x *IntakeStatus) GetAcknowledgedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.AcknowledgedAt
+	}
+	return nil
+}
+
+func (x *IntakeStatus) GetQuestionId() string {
+	if x != nil {
+		return x.QuestionId
+	}
+	return ""
+}
+
+func (x *IntakeStatus) GetQuestionMessageId() string {
+	if x != nil {
+		return x.QuestionMessageId
+	}
+	return ""
+}
+
+func (x *IntakeStatus) GetAnswered() bool {
+	if x != nil {
+		return x.Answered
+	}
+	return false
+}
+
+// StatusResponse carries the intake state.
+type StatusResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The intake state.
+	Status        *IntakeStatus `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StatusResponse) Reset() {
+	*x = StatusResponse{}
+	mi := &file_numinance_controlplane_v1_controlplane_proto_msgTypes[46]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StatusResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StatusResponse) ProtoMessage() {}
+
+func (x *StatusResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_numinance_controlplane_v1_controlplane_proto_msgTypes[46]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StatusResponse.ProtoReflect.Descriptor instead.
+func (*StatusResponse) Descriptor() ([]byte, []int) {
+	return file_numinance_controlplane_v1_controlplane_proto_rawDescGZIP(), []int{46}
+}
+
+func (x *StatusResponse) GetStatus() *IntakeStatus {
+	if x != nil {
+		return x.Status
+	}
+	return nil
+}
+
 var File_numinance_controlplane_v1_controlplane_proto protoreflect.FileDescriptor
 
 const file_numinance_controlplane_v1_controlplane_proto_rawDesc = "" +
 	"\n" +
-	",numinance/controlplane/v1/controlplane.proto\x12\x19numinance.controlplane.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a*numinance/annotations/v1/annotations.proto\"\xec\x01\n" +
+	",numinance/controlplane/v1/controlplane.proto\x12\x19numinance.controlplane.v1\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a*numinance/annotations/v1/annotations.proto\"\xec\x01\n" +
 	"\rChangeSummary\x12(\n" +
 	"\tchange_id\x18\x01 \x01(\tB\v\x92\xb5\x18\a\n" +
 	"\x051.2.0R\bchangeId\x12!\n" +
@@ -2079,7 +3153,122 @@ const file_numinance_controlplane_v1_controlplane_proto_rawDesc = "" +
 	"\x04plan\x18\x03 \x01(\tB\v\x92\xb5\x18\a\n" +
 	"\x051.3.0R\x04plan\x12?\n" +
 	"\x06expiry\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampB\v\x92\xb5\x18\a\n" +
-	"\x051.3.0R\x06expiry*b\n" +
+	"\x051.3.0R\x06expiry\"9\n" +
+	"\rAttachRequest\x12(\n" +
+	"\tchange_id\x18\x01 \x01(\tB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\bchangeId\"\x9e\x03\n" +
+	"\x0fSessionLogEntry\x12*\n" +
+	"\n" +
+	"session_id\x18\x01 \x01(\tB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\tsessionId\x12\"\n" +
+	"\x06run_id\x18\x02 \x01(\tB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\x05runId\x12'\n" +
+	"\bsequence\x18\x03 \x01(\x04B\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\bsequence\x12*\n" +
+	"\n" +
+	"event_type\x18\x04 \x01(\tB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\teventType\x12H\n" +
+	"\vrecorded_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\n" +
+	"recordedAt\x12%\n" +
+	"\asubject\x18\x06 \x01(\tB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\asubject\x123\n" +
+	"\x0fcost_usd_micros\x18\a \x01(\x04B\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\rcostUsdMicros\x12@\n" +
+	"\aelapsed\x18\b \x01(\v2\x19.google.protobuf.DurationB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\aelapsed\"_\n" +
+	"\x0eAttachResponse\x12M\n" +
+	"\x05entry\x18\x01 \x01(\v2*.numinance.controlplane.v1.SessionLogEntryB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\x05entry\"\x95\x01\n" +
+	"\fSteerRequest\x12(\n" +
+	"\tchange_id\x18\x01 \x01(\tB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\bchangeId\x12%\n" +
+	"\amessage\x18\x02 \x01(\tB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\amessage\x124\n" +
+	"\x0fidempotency_key\x18\x03 \x01(\tB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\x0eidempotencyKey\":\n" +
+	"\rSteerResponse\x12)\n" +
+	"\tforwarded\x18\x01 \x01(\bB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\tforwarded\"q\n" +
+	"\x0fTakeoverRequest\x12(\n" +
+	"\tchange_id\x18\x01 \x01(\tB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\bchangeId\x124\n" +
+	"\x0fidempotency_key\x18\x02 \x01(\tB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\x0eidempotencyKey\"=\n" +
+	"\x10TakeoverResponse\x12)\n" +
+	"\tforwarded\x18\x01 \x01(\bB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\tforwarded\"r\n" +
+	"\x10InterruptRequest\x12(\n" +
+	"\tchange_id\x18\x01 \x01(\tB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\bchangeId\x124\n" +
+	"\x0fidempotency_key\x18\x02 \x01(\tB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\x0eidempotencyKey\">\n" +
+	"\x11InterruptResponse\x12)\n" +
+	"\tforwarded\x18\x01 \x01(\bB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\tforwarded\"\xc2\x01\n" +
+	"\rAnswerRequest\x12(\n" +
+	"\tchange_id\x18\x01 \x01(\tB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\bchangeId\x12,\n" +
+	"\vquestion_id\x18\x02 \x01(\tB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\n" +
+	"questionId\x12#\n" +
+	"\x06answer\x18\x03 \x01(\tB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\x06answer\x124\n" +
+	"\x0fidempotency_key\x18\x04 \x01(\tB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\x0eidempotencyKey\";\n" +
+	"\x0eAnswerResponse\x12)\n" +
+	"\tforwarded\x18\x01 \x01(\bB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\tforwarded\"t\n" +
+	"\x12AcknowledgeRequest\x12(\n" +
+	"\tchange_id\x18\x01 \x01(\tB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\bchangeId\x124\n" +
+	"\x0fidempotency_key\x18\x02 \x01(\tB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\x0eidempotencyKey\"@\n" +
+	"\x13AcknowledgeResponse\x12)\n" +
+	"\tforwarded\x18\x01 \x01(\bB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\tforwarded\"\x8d\x01\n" +
+	"\n" +
+	"AskRequest\x12(\n" +
+	"\tchange_id\x18\x01 \x01(\tB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\bchangeId\x12\x1f\n" +
+	"\x04text\x18\x02 \x01(\tB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\x04text\x124\n" +
+	"\x0fidempotency_key\x18\x03 \x01(\tB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\x0eidempotencyKey\"8\n" +
+	"\vAskResponse\x12)\n" +
+	"\tforwarded\x18\x01 \x01(\bB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\tforwarded\"9\n" +
+	"\rStatusRequest\x12(\n" +
+	"\tchange_id\x18\x01 \x01(\tB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\bchangeId\"\xa8\x04\n" +
+	"\fIntakeStatus\x12(\n" +
+	"\tchange_id\x18\x01 \x01(\tB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\bchangeId\x12!\n" +
+	"\x05state\x18\x02 \x01(\tB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\x05state\x12#\n" +
+	"\x06source\x18\x03 \x01(\tB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\x06source\x12)\n" +
+	"\trequester\x18\x04 \x01(\tB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\trequester\x12%\n" +
+	"\achannel\x18\x05 \x01(\tB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\achannel\x12#\n" +
+	"\x06thread\x18\x06 \x01(\tB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\x06thread\x12I\n" +
+	"\x1aacknowledgement_message_id\x18\a \x01(\tB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\x18acknowledgementMessageId\x12P\n" +
+	"\x0facknowledged_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\x0eacknowledgedAt\x12,\n" +
+	"\vquestion_id\x18\t \x01(\tB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\n" +
+	"questionId\x12;\n" +
+	"\x13question_message_id\x18\n" +
+	" \x01(\tB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\x11questionMessageId\x12'\n" +
+	"\banswered\x18\v \x01(\bB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\banswered\"^\n" +
+	"\x0eStatusResponse\x12L\n" +
+	"\x06status\x18\x01 \x01(\v2'.numinance.controlplane.v1.IntakeStatusB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\x06status*b\n" +
 	"\fBreakerState\x12\x1d\n" +
 	"\x19BREAKER_STATE_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14BREAKER_STATE_CLOSED\x10\x01\x12\x19\n" +
@@ -2115,7 +3304,17 @@ const file_numinance_controlplane_v1_controlplane_proto_rawDesc = "" +
 	"\x0fOperatorService\x12\x80\x02\n" +
 	"\x0eRegisterTenant\x120.numinance.controlplane.v1.RegisterTenantRequest\x1a1.numinance.controlplane.v1.RegisterTenantResponse\"\x88\x01\x8a\xb5\x18\x83\x01\b\x04\x10\x01\x18\x012\x11tenant-registeredB\x051.3.0JaRegisters a customer tenant under a kernel-minted identifier and its organisation. Operator only.\x12\xec\x01\n" +
 	"\rPublishBundle\x12/.numinance.controlplane.v1.PublishBundleRequest\x1a0.numinance.controlplane.v1.PublishBundleResponse\"x\x8a\xb5\x18t\b\x04\x10\x01\x18\x012\x0ebundle-offeredB\x051.3.0JUOffers a registry-published Numinance artifact to a registered tenant. Operator only.\x12\x82\x02\n" +
-	"\fIssueLicence\x12..numinance.controlplane.v1.IssueLicenceRequest\x1a/.numinance.controlplane.v1.IssueLicenceResponse\"\x90\x01\x8a\xb5\x18\x8b\x01\b\x04\x10\x01\x18\x012\x0elicence-issuedB\x051.3.0JlStores an offline-signed licence file for the tenant it names. Operator only; the control plane never signs.B\x91\x02\n" +
+	"\fIssueLicence\x12..numinance.controlplane.v1.IssueLicenceRequest\x1a/.numinance.controlplane.v1.IssueLicenceResponse\"\x90\x01\x8a\xb5\x18\x8b\x01\b\x04\x10\x01\x18\x012\x0elicence-issuedB\x051.3.0JlStores an offline-signed licence file for the tenant it names. Operator only; the control plane never signs.2\xfd\a\n" +
+	"\x0eSessionService\x12\xc4\x01\n" +
+	"\x06Attach\x12(.numinance.controlplane.v1.AttachRequest\x1a).numinance.controlplane.v1.AttachResponse\"c\x8a\xb5\x18_\b\x01\x10\x02\x18\x01B\x051.3.0JPStreams the live session log of a Change with its running cost and elapsed time.0\x01\x12\xc7\x01\n" +
+	"\x05Steer\x12'.numinance.controlplane.v1.SteerRequest\x1a(.numinance.controlplane.v1.SteerResponse\"k\x8a\xb5\x18g\b\x03\x10\x01\x18\x01B\x051.3.0JXForwards human guidance to the live session of a Change; the caller becomes a co-author.\x12\xcf\x01\n" +
+	"\bTakeover\x12*.numinance.controlplane.v1.TakeoverRequest\x1a+.numinance.controlplane.v1.TakeoverResponse\"j\x8a\xb5\x18f\b\x03\x10\x01\x18\x01B\x051.3.0JWTakes over the live session of a Change for the caller; the caller becomes a co-author.\x12\xbc\x01\n" +
+	"\tInterrupt\x12+.numinance.controlplane.v1.InterruptRequest\x1a,.numinance.controlplane.v1.InterruptResponse\"T\x8a\xb5\x18P\b\x02\x10\x01\x18\x01B\x051.3.0JAAsks the live session of a Change to stop at its next safe point.\x12\xc8\x01\n" +
+	"\x06Answer\x12(.numinance.controlplane.v1.AnswerRequest\x1a).numinance.controlplane.v1.AnswerResponse\"i\x8a\xb5\x18e\b\x03\x10\x01\x18\x01B\x051.3.0JVAnswers a question the live session of a Change asked; the caller becomes a co-author.2\xe5\x04\n" +
+	"\rIntakeService\x12\xd5\x01\n" +
+	"\vAcknowledge\x12-.numinance.controlplane.v1.AcknowledgeRequest\x1a..numinance.controlplane.v1.AcknowledgeResponse\"g\x8a\xb5\x18c\b\x02\x10\x01\x18\x01B\x051.3.0JTAsks the runtime to post the intake acknowledgement of a Change in its conversation.\x12\xb8\x01\n" +
+	"\x03Ask\x12%.numinance.controlplane.v1.AskRequest\x1a&.numinance.controlplane.v1.AskResponse\"b\x8a\xb5\x18^\b\x02\x10\x01\x18\x01B\x051.3.0JOForwards the one clarifying question about a Change to its intake conversation.\x12\xc0\x01\n" +
+	"\x06Status\x12(.numinance.controlplane.v1.StatusRequest\x1a).numinance.controlplane.v1.StatusResponse\"a\x8a\xb5\x18]\b\x01\x10\x01\x18\x01B\x051.3.0JNReturns the intake state of a Change: acknowledgement and clarifying question.B\x91\x02\n" +
 	"\x1dcom.numinance.controlplane.v1B\x11ControlplaneProtoP\x01ZWgithub.com/numinance/numinance-spec/sdk/go/gen/numinance/controlplane/v1;controlplanev1\xa2\x02\x03NCX\xaa\x02\x19Numinance.Controlplane.V1\xca\x02\x19Numinance\\Controlplane\\V1\xe2\x02%Numinance\\Controlplane\\V1\\GPBMetadata\xea\x02\x1bNuminance::Controlplane::V1b\x06proto3"
 
 var (
@@ -2131,7 +3330,7 @@ func file_numinance_controlplane_v1_controlplane_proto_rawDescGZIP() []byte {
 }
 
 var file_numinance_controlplane_v1_controlplane_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_numinance_controlplane_v1_controlplane_proto_msgTypes = make([]protoimpl.MessageInfo, 29)
+var file_numinance_controlplane_v1_controlplane_proto_msgTypes = make([]protoimpl.MessageInfo, 47)
 var file_numinance_controlplane_v1_controlplane_proto_goTypes = []any{
 	(BreakerState)(0),               // 0: numinance.controlplane.v1.BreakerState
 	(NodeStatus)(0),                 // 1: numinance.controlplane.v1.NodeStatus
@@ -2166,57 +3365,97 @@ var file_numinance_controlplane_v1_controlplane_proto_goTypes = []any{
 	(*PublishBundleResponse)(nil),   // 30: numinance.controlplane.v1.PublishBundleResponse
 	(*IssueLicenceRequest)(nil),     // 31: numinance.controlplane.v1.IssueLicenceRequest
 	(*IssueLicenceResponse)(nil),    // 32: numinance.controlplane.v1.IssueLicenceResponse
-	(*timestamppb.Timestamp)(nil),   // 33: google.protobuf.Timestamp
+	(*AttachRequest)(nil),           // 33: numinance.controlplane.v1.AttachRequest
+	(*SessionLogEntry)(nil),         // 34: numinance.controlplane.v1.SessionLogEntry
+	(*AttachResponse)(nil),          // 35: numinance.controlplane.v1.AttachResponse
+	(*SteerRequest)(nil),            // 36: numinance.controlplane.v1.SteerRequest
+	(*SteerResponse)(nil),           // 37: numinance.controlplane.v1.SteerResponse
+	(*TakeoverRequest)(nil),         // 38: numinance.controlplane.v1.TakeoverRequest
+	(*TakeoverResponse)(nil),        // 39: numinance.controlplane.v1.TakeoverResponse
+	(*InterruptRequest)(nil),        // 40: numinance.controlplane.v1.InterruptRequest
+	(*InterruptResponse)(nil),       // 41: numinance.controlplane.v1.InterruptResponse
+	(*AnswerRequest)(nil),           // 42: numinance.controlplane.v1.AnswerRequest
+	(*AnswerResponse)(nil),          // 43: numinance.controlplane.v1.AnswerResponse
+	(*AcknowledgeRequest)(nil),      // 44: numinance.controlplane.v1.AcknowledgeRequest
+	(*AcknowledgeResponse)(nil),     // 45: numinance.controlplane.v1.AcknowledgeResponse
+	(*AskRequest)(nil),              // 46: numinance.controlplane.v1.AskRequest
+	(*AskResponse)(nil),             // 47: numinance.controlplane.v1.AskResponse
+	(*StatusRequest)(nil),           // 48: numinance.controlplane.v1.StatusRequest
+	(*IntakeStatus)(nil),            // 49: numinance.controlplane.v1.IntakeStatus
+	(*StatusResponse)(nil),          // 50: numinance.controlplane.v1.StatusResponse
+	(*timestamppb.Timestamp)(nil),   // 51: google.protobuf.Timestamp
+	(*durationpb.Duration)(nil),     // 52: google.protobuf.Duration
 }
 var file_numinance_controlplane_v1_controlplane_proto_depIdxs = []int32{
-	33, // 0: numinance.controlplane.v1.ChangeSummary.updated_at:type_name -> google.protobuf.Timestamp
+	51, // 0: numinance.controlplane.v1.ChangeSummary.updated_at:type_name -> google.protobuf.Timestamp
 	4,  // 1: numinance.controlplane.v1.ListChangesResponse.changes:type_name -> numinance.controlplane.v1.ChangeSummary
 	4,  // 2: numinance.controlplane.v1.GetChangeResponse.change:type_name -> numinance.controlplane.v1.ChangeSummary
 	2,  // 3: numinance.controlplane.v1.SandboxOffer.canary:type_name -> numinance.controlplane.v1.CanaryStatus
 	0,  // 4: numinance.controlplane.v1.Runner.breaker:type_name -> numinance.controlplane.v1.BreakerState
 	1,  // 5: numinance.controlplane.v1.Runner.status:type_name -> numinance.controlplane.v1.NodeStatus
-	33, // 6: numinance.controlplane.v1.Runner.registered_at:type_name -> google.protobuf.Timestamp
-	33, // 7: numinance.controlplane.v1.Runner.last_heartbeat_at:type_name -> google.protobuf.Timestamp
+	51, // 6: numinance.controlplane.v1.Runner.registered_at:type_name -> google.protobuf.Timestamp
+	51, // 7: numinance.controlplane.v1.Runner.last_heartbeat_at:type_name -> google.protobuf.Timestamp
 	13, // 8: numinance.controlplane.v1.Runner.offers:type_name -> numinance.controlplane.v1.SandboxOffer
 	14, // 9: numinance.controlplane.v1.ListRunnersResponse.runners:type_name -> numinance.controlplane.v1.Runner
 	14, // 10: numinance.controlplane.v1.GetRunnerResponse.runner:type_name -> numinance.controlplane.v1.Runner
 	0,  // 11: numinance.controlplane.v1.GetBreakerStateResponse.state:type_name -> numinance.controlplane.v1.BreakerState
 	21, // 12: numinance.controlplane.v1.Licence.allowances:type_name -> numinance.controlplane.v1.Allowance
-	33, // 13: numinance.controlplane.v1.Licence.expiry:type_name -> google.protobuf.Timestamp
+	51, // 13: numinance.controlplane.v1.Licence.expiry:type_name -> google.protobuf.Timestamp
 	3,  // 14: numinance.controlplane.v1.Licence.state:type_name -> numinance.controlplane.v1.LicenceState
 	22, // 15: numinance.controlplane.v1.GetLicenceResponse.licence:type_name -> numinance.controlplane.v1.Licence
 	22, // 16: numinance.controlplane.v1.VerifyResponse.licence:type_name -> numinance.controlplane.v1.Licence
-	33, // 17: numinance.controlplane.v1.RegisterTenantResponse.registered_at:type_name -> google.protobuf.Timestamp
-	33, // 18: numinance.controlplane.v1.IssueLicenceResponse.expiry:type_name -> google.protobuf.Timestamp
-	5,  // 19: numinance.controlplane.v1.ChangeService.ListChanges:input_type -> numinance.controlplane.v1.ListChangesRequest
-	7,  // 20: numinance.controlplane.v1.ChangeService.GetChange:input_type -> numinance.controlplane.v1.GetChangeRequest
-	9,  // 21: numinance.controlplane.v1.ChangeService.Approve:input_type -> numinance.controlplane.v1.ApproveRequest
-	11, // 22: numinance.controlplane.v1.ChangeService.Reject:input_type -> numinance.controlplane.v1.RejectRequest
-	15, // 23: numinance.controlplane.v1.FleetService.ListRunners:input_type -> numinance.controlplane.v1.ListRunnersRequest
-	17, // 24: numinance.controlplane.v1.FleetService.GetRunner:input_type -> numinance.controlplane.v1.GetRunnerRequest
-	19, // 25: numinance.controlplane.v1.FleetService.GetBreakerState:input_type -> numinance.controlplane.v1.GetBreakerStateRequest
-	23, // 26: numinance.controlplane.v1.LicenceService.GetLicence:input_type -> numinance.controlplane.v1.GetLicenceRequest
-	25, // 27: numinance.controlplane.v1.LicenceService.Verify:input_type -> numinance.controlplane.v1.VerifyRequest
-	27, // 28: numinance.controlplane.v1.OperatorService.RegisterTenant:input_type -> numinance.controlplane.v1.RegisterTenantRequest
-	29, // 29: numinance.controlplane.v1.OperatorService.PublishBundle:input_type -> numinance.controlplane.v1.PublishBundleRequest
-	31, // 30: numinance.controlplane.v1.OperatorService.IssueLicence:input_type -> numinance.controlplane.v1.IssueLicenceRequest
-	6,  // 31: numinance.controlplane.v1.ChangeService.ListChanges:output_type -> numinance.controlplane.v1.ListChangesResponse
-	8,  // 32: numinance.controlplane.v1.ChangeService.GetChange:output_type -> numinance.controlplane.v1.GetChangeResponse
-	10, // 33: numinance.controlplane.v1.ChangeService.Approve:output_type -> numinance.controlplane.v1.ApproveResponse
-	12, // 34: numinance.controlplane.v1.ChangeService.Reject:output_type -> numinance.controlplane.v1.RejectResponse
-	16, // 35: numinance.controlplane.v1.FleetService.ListRunners:output_type -> numinance.controlplane.v1.ListRunnersResponse
-	18, // 36: numinance.controlplane.v1.FleetService.GetRunner:output_type -> numinance.controlplane.v1.GetRunnerResponse
-	20, // 37: numinance.controlplane.v1.FleetService.GetBreakerState:output_type -> numinance.controlplane.v1.GetBreakerStateResponse
-	24, // 38: numinance.controlplane.v1.LicenceService.GetLicence:output_type -> numinance.controlplane.v1.GetLicenceResponse
-	26, // 39: numinance.controlplane.v1.LicenceService.Verify:output_type -> numinance.controlplane.v1.VerifyResponse
-	28, // 40: numinance.controlplane.v1.OperatorService.RegisterTenant:output_type -> numinance.controlplane.v1.RegisterTenantResponse
-	30, // 41: numinance.controlplane.v1.OperatorService.PublishBundle:output_type -> numinance.controlplane.v1.PublishBundleResponse
-	32, // 42: numinance.controlplane.v1.OperatorService.IssueLicence:output_type -> numinance.controlplane.v1.IssueLicenceResponse
-	31, // [31:43] is the sub-list for method output_type
-	19, // [19:31] is the sub-list for method input_type
-	19, // [19:19] is the sub-list for extension type_name
-	19, // [19:19] is the sub-list for extension extendee
-	0,  // [0:19] is the sub-list for field type_name
+	51, // 17: numinance.controlplane.v1.RegisterTenantResponse.registered_at:type_name -> google.protobuf.Timestamp
+	51, // 18: numinance.controlplane.v1.IssueLicenceResponse.expiry:type_name -> google.protobuf.Timestamp
+	51, // 19: numinance.controlplane.v1.SessionLogEntry.recorded_at:type_name -> google.protobuf.Timestamp
+	52, // 20: numinance.controlplane.v1.SessionLogEntry.elapsed:type_name -> google.protobuf.Duration
+	34, // 21: numinance.controlplane.v1.AttachResponse.entry:type_name -> numinance.controlplane.v1.SessionLogEntry
+	51, // 22: numinance.controlplane.v1.IntakeStatus.acknowledged_at:type_name -> google.protobuf.Timestamp
+	49, // 23: numinance.controlplane.v1.StatusResponse.status:type_name -> numinance.controlplane.v1.IntakeStatus
+	5,  // 24: numinance.controlplane.v1.ChangeService.ListChanges:input_type -> numinance.controlplane.v1.ListChangesRequest
+	7,  // 25: numinance.controlplane.v1.ChangeService.GetChange:input_type -> numinance.controlplane.v1.GetChangeRequest
+	9,  // 26: numinance.controlplane.v1.ChangeService.Approve:input_type -> numinance.controlplane.v1.ApproveRequest
+	11, // 27: numinance.controlplane.v1.ChangeService.Reject:input_type -> numinance.controlplane.v1.RejectRequest
+	15, // 28: numinance.controlplane.v1.FleetService.ListRunners:input_type -> numinance.controlplane.v1.ListRunnersRequest
+	17, // 29: numinance.controlplane.v1.FleetService.GetRunner:input_type -> numinance.controlplane.v1.GetRunnerRequest
+	19, // 30: numinance.controlplane.v1.FleetService.GetBreakerState:input_type -> numinance.controlplane.v1.GetBreakerStateRequest
+	23, // 31: numinance.controlplane.v1.LicenceService.GetLicence:input_type -> numinance.controlplane.v1.GetLicenceRequest
+	25, // 32: numinance.controlplane.v1.LicenceService.Verify:input_type -> numinance.controlplane.v1.VerifyRequest
+	27, // 33: numinance.controlplane.v1.OperatorService.RegisterTenant:input_type -> numinance.controlplane.v1.RegisterTenantRequest
+	29, // 34: numinance.controlplane.v1.OperatorService.PublishBundle:input_type -> numinance.controlplane.v1.PublishBundleRequest
+	31, // 35: numinance.controlplane.v1.OperatorService.IssueLicence:input_type -> numinance.controlplane.v1.IssueLicenceRequest
+	33, // 36: numinance.controlplane.v1.SessionService.Attach:input_type -> numinance.controlplane.v1.AttachRequest
+	36, // 37: numinance.controlplane.v1.SessionService.Steer:input_type -> numinance.controlplane.v1.SteerRequest
+	38, // 38: numinance.controlplane.v1.SessionService.Takeover:input_type -> numinance.controlplane.v1.TakeoverRequest
+	40, // 39: numinance.controlplane.v1.SessionService.Interrupt:input_type -> numinance.controlplane.v1.InterruptRequest
+	42, // 40: numinance.controlplane.v1.SessionService.Answer:input_type -> numinance.controlplane.v1.AnswerRequest
+	44, // 41: numinance.controlplane.v1.IntakeService.Acknowledge:input_type -> numinance.controlplane.v1.AcknowledgeRequest
+	46, // 42: numinance.controlplane.v1.IntakeService.Ask:input_type -> numinance.controlplane.v1.AskRequest
+	48, // 43: numinance.controlplane.v1.IntakeService.Status:input_type -> numinance.controlplane.v1.StatusRequest
+	6,  // 44: numinance.controlplane.v1.ChangeService.ListChanges:output_type -> numinance.controlplane.v1.ListChangesResponse
+	8,  // 45: numinance.controlplane.v1.ChangeService.GetChange:output_type -> numinance.controlplane.v1.GetChangeResponse
+	10, // 46: numinance.controlplane.v1.ChangeService.Approve:output_type -> numinance.controlplane.v1.ApproveResponse
+	12, // 47: numinance.controlplane.v1.ChangeService.Reject:output_type -> numinance.controlplane.v1.RejectResponse
+	16, // 48: numinance.controlplane.v1.FleetService.ListRunners:output_type -> numinance.controlplane.v1.ListRunnersResponse
+	18, // 49: numinance.controlplane.v1.FleetService.GetRunner:output_type -> numinance.controlplane.v1.GetRunnerResponse
+	20, // 50: numinance.controlplane.v1.FleetService.GetBreakerState:output_type -> numinance.controlplane.v1.GetBreakerStateResponse
+	24, // 51: numinance.controlplane.v1.LicenceService.GetLicence:output_type -> numinance.controlplane.v1.GetLicenceResponse
+	26, // 52: numinance.controlplane.v1.LicenceService.Verify:output_type -> numinance.controlplane.v1.VerifyResponse
+	28, // 53: numinance.controlplane.v1.OperatorService.RegisterTenant:output_type -> numinance.controlplane.v1.RegisterTenantResponse
+	30, // 54: numinance.controlplane.v1.OperatorService.PublishBundle:output_type -> numinance.controlplane.v1.PublishBundleResponse
+	32, // 55: numinance.controlplane.v1.OperatorService.IssueLicence:output_type -> numinance.controlplane.v1.IssueLicenceResponse
+	35, // 56: numinance.controlplane.v1.SessionService.Attach:output_type -> numinance.controlplane.v1.AttachResponse
+	37, // 57: numinance.controlplane.v1.SessionService.Steer:output_type -> numinance.controlplane.v1.SteerResponse
+	39, // 58: numinance.controlplane.v1.SessionService.Takeover:output_type -> numinance.controlplane.v1.TakeoverResponse
+	41, // 59: numinance.controlplane.v1.SessionService.Interrupt:output_type -> numinance.controlplane.v1.InterruptResponse
+	43, // 60: numinance.controlplane.v1.SessionService.Answer:output_type -> numinance.controlplane.v1.AnswerResponse
+	45, // 61: numinance.controlplane.v1.IntakeService.Acknowledge:output_type -> numinance.controlplane.v1.AcknowledgeResponse
+	47, // 62: numinance.controlplane.v1.IntakeService.Ask:output_type -> numinance.controlplane.v1.AskResponse
+	50, // 63: numinance.controlplane.v1.IntakeService.Status:output_type -> numinance.controlplane.v1.StatusResponse
+	44, // [44:64] is the sub-list for method output_type
+	24, // [24:44] is the sub-list for method input_type
+	24, // [24:24] is the sub-list for extension type_name
+	24, // [24:24] is the sub-list for extension extendee
+	0,  // [0:24] is the sub-list for field type_name
 }
 
 func init() { file_numinance_controlplane_v1_controlplane_proto_init() }
@@ -2230,9 +3469,9 @@ func file_numinance_controlplane_v1_controlplane_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_numinance_controlplane_v1_controlplane_proto_rawDesc), len(file_numinance_controlplane_v1_controlplane_proto_rawDesc)),
 			NumEnums:      4,
-			NumMessages:   29,
+			NumMessages:   47,
 			NumExtensions: 0,
-			NumServices:   4,
+			NumServices:   6,
 		},
 		GoTypes:           file_numinance_controlplane_v1_controlplane_proto_goTypes,
 		DependencyIndexes: file_numinance_controlplane_v1_controlplane_proto_depIdxs,

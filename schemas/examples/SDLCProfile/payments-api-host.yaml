@@ -1,0 +1,17 @@
+apiVersion: numinance.dev/v1
+kind: SDLCProfile
+metadata: {name: payments-api-host, scope: SCOPE_COMPONENT}
+spec:
+  playbooks: [dependency-upgrade, bugfix-bounded]
+  toolchains: [go-1.27]
+  adapters:
+    scm: {provider: dev.numinance.official/github, instance: main}
+    ciexecutor: {provider: dev.numinance.official/jenkins, instance: ci-prod}
+    messaging: {provider: dev.numinance.official/slack, instance: payments}
+  knowledge: [confluence-eng, jira-pay]
+  execution: {sandbox_profile: SANDBOX_PROFILE_CONTAINER}
+  review:
+    authorized_reviewers: {teams: [payments-maintainers]}
+    allowed_bots: [renovate]
+    max_rounds: 3
+  executors: [claude-sdk]

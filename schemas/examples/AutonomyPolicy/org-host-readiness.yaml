@@ -1,0 +1,13 @@
+apiVersion: numinance.dev/v1
+kind: AutonomyPolicy
+metadata: {name: org-host-readiness, scope: SCOPE_ORG}
+spec:
+  defaults: {level: AUTONOMY_LEVEL_SUGGEST}
+  rules:
+    - {match: {playbook: bugfix-bounded, risk: RISK_CLASS_LOW, sandbox_profile: SANDBOX_PROFILE_CONTAINER}, level: AUTONOMY_LEVEL_PR}
+  floors:
+    rules:
+      - {match: {sandbox_profile: SANDBOX_PROFILE_CONTAINER}, max_level: AUTONOMY_LEVEL_PR}
+  readiness_floors:
+    - {min_score: 40, max_level: AUTONOMY_LEVEL_SUGGEST}
+    - {min_score: 70, max_level: AUTONOMY_LEVEL_PR}

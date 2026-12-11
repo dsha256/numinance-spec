@@ -36,6 +36,20 @@ message PlaybookSpec {
   // rollout is how a released change is staged and canaried. Absent means the playbook defines no rollout: the release
   // stops at Releasing for a human and never promotes on silence. A narrower scope's rollout replaces the wider one whole.
   RolloutPlan rollout = 5 [(merge) = MERGE_DIRECTIVE_REPLACE, (numinance.annotations.v1.field).since = "1.2.0"];
+  // self_heal bounds the self-heal loop of InReview per cause (design section 10): each cause gets at most its bound of
+  // automatic attempts under a re-issued author grant in the same harness session, then the Change escalates. Absent,
+  // or an absent cause, means no automatic attempt for that cause. It merges field by field.
+  SelfHeal self_heal = 6 [json_name = "self_heal", (numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// SelfHeal is the per-cause bound of the self-heal loop; each value is 0 to 10.
+message SelfHeal {
+  // ci_failure is the most attempts to fix a failed CI run of the pull request.
+  optional uint32 ci_failure = 1 [json_name = "ci_failure", (numinance.annotations.v1.field).since = "1.3.0"];
+  // merge_conflict is the most attempts to resolve a merge conflict with the base branch.
+  optional uint32 merge_conflict = 2 [json_name = "merge_conflict", (numinance.annotations.v1.field).since = "1.3.0"];
+  // stale_branch is the most attempts to update a branch that fell behind the base branch.
+  optional uint32 stale_branch = 3 [json_name = "stale_branch", (numinance.annotations.v1.field).since = "1.3.0"];
 }
 
 // RolloutPlan is the staged rollout of a released change: it is verified in the staging environment, then it takes

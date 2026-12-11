@@ -1,0 +1,172 @@
+// The events the execution context publishes (design section 9, row execution; section 11): RunStarted.v1,
+// SessionStarted.v1, PlanArtifactProduced.v1, SessionSteered.v1, CoAuthorAdded.v1, ToolIntentDenied.v1,
+// BudgetExceeded.v1, RunCompleted.v1, RunFailed.v1. Every message is since 1.3.0.
+// Reference-only: ids, digests (numinance.types.v1.Digest), bounded counts, closed tokens and enum codes. No prompt,
+// guidance text, plan text, tool argument or output enters; the canonical ExecutionEvent stream is execution evidence
+// stored as an artifact and referenced by digest. The one person identity carried is CoAuthorAdded.co_author_principal,
+// because the separation-of-duties rule (design section 12) is built from it.
+// Notifications only: a consumer never issues a credential, widens a grant or approves anything on one of these events
+// alone.
+syntax = "proto3";
+
+package numinance.events.v1;
+
+import "numinance/annotations/v1/annotations.proto";
+import "numinance/types/v1/types.proto";
+
+// RunStarted is the payload of RunStarted.v1: one executor run started under one grant.
+message RunStarted {
+  // Change the run belongs to, chg_ prefixed.
+  string change_id = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Work unit the run implements, wu_ prefixed.
+  string work_unit_id = 2 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Run, run_ prefixed.
+  string run_id = 3 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Grant the run holds, grant_ prefixed.
+  string grant_id = 4 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Executor adapter that runs it, a closed token of at most 64 bytes (for example claude-sdk).
+  string executor_id = 5 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Model the route asked for, a closed token of at most 256 bytes; empty when no model is involved.
+  string model_id = 6 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Residency class derived for the executor and model; a consumer rejects RESIDENCY_CLASS_UNSPECIFIED.
+  numinance.types.v1.ResidencyClass residency_class = 7 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// SessionStarted is the payload of SessionStarted.v1: StartSession opened a harness session for a run.
+message SessionStarted {
+  // Change the session belongs to, chg_ prefixed.
+  string change_id = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Run the session serves, run_ prefixed.
+  string run_id = 2 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Session, sess_ prefixed.
+  string session_id = 3 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Mode the session started in; a consumer rejects SESSION_MODE_UNSPECIFIED.
+  numinance.types.v1.SessionMode mode = 4 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// PlanArtifactProduced is the payload of PlanArtifactProduced.v1: a PLAN-mode session produced its plan artifact, which
+// GetPlan returns. It is not PlanProduced.v1, which the change context publishes when it freezes the Change plan.
+message PlanArtifactProduced {
+  // Change the plan is for, chg_ prefixed.
+  string change_id = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Run the session serves, run_ prefixed.
+  string run_id = 2 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Session that produced the plan, sess_ prefixed.
+  string session_id = 3 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Digest of the plan artifact in the artifact store.
+  numinance.types.v1.Digest plan_artifact_digest = 4 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// SessionSteered is the payload of SessionSteered.v1: Steer delivered human guidance into a running session. The human is
+// recorded as a co-author by CoAuthorAdded.v1, not here.
+message SessionSteered {
+  // Change the session belongs to, chg_ prefixed.
+  string change_id = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Run the session serves, run_ prefixed.
+  string run_id = 2 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Session steered, sess_ prefixed.
+  string session_id = 3 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Digest of the guidance message artifact; the text itself never enters the event.
+  numinance.types.v1.Digest message_digest = 4 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// CoAuthorCause is how a human became a co-author of a Change (since 1.3.0; design sections 2 and 12).
+enum CoAuthorCause {
+  // CO_AUTHOR_CAUSE_UNSPECIFIED is the zero value; a consumer rejects it.
+  CO_AUTHOR_CAUSE_UNSPECIFIED = 0;
+  // CO_AUTHOR_CAUSE_STEER is guidance delivered through Steer.
+  CO_AUTHOR_CAUSE_STEER = 1;
+  // CO_AUTHOR_CAUSE_ANSWER is an answer to a harness question delivered through Answer.
+  CO_AUTHOR_CAUSE_ANSWER = 2;
+  // CO_AUTHOR_CAUSE_TAKEOVER is a human taking over the session.
+  CO_AUTHOR_CAUSE_TAKEOVER = 3;
+}
+
+// CoAuthorAdded is the payload of CoAuthorAdded.v1: a human who steered, answered for or took over a run became a
+// co-author of the Change and is excluded from approving it.
+message CoAuthorAdded {
+  // Change co-authored, chg_ prefixed.
+  string change_id = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Run the human acted on, run_ prefixed.
+  string run_id = 2 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Principal of the human, from the verified signal identity, never from a payload: printable ASCII of at most 256
+  // bytes with no leading or trailing space.
+  string co_author_principal = 3 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // How the human became a co-author; a consumer rejects CO_AUTHOR_CAUSE_UNSPECIFIED.
+  CoAuthorCause cause = 4 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// ToolIntentDenied is the payload of ToolIntentDenied.v1: the policy decision point denied a tool intent of a run.
+message ToolIntentDenied {
+  // Change the run belongs to, chg_ prefixed.
+  string change_id = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Run whose intent was denied, run_ prefixed.
+  string run_id = 2 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Capability or tool name the intent asked for (<port>.<verb> or tool.<plugin>.<name>), at most 128 bytes.
+  string capability = 3 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Decision that denied it, dec_ prefixed.
+  string policy_decision_id = 4 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// BudgetDimension is one limit of a BudgetPolicy a run can exhaust (since 1.3.0). This enum may grow.
+enum BudgetDimension {
+  // BUDGET_DIMENSION_UNSPECIFIED is the zero value; a consumer rejects it.
+  BUDGET_DIMENSION_UNSPECIFIED = 0;
+  // BUDGET_DIMENSION_COST_USD is model and gateway spend in US dollars.
+  BUDGET_DIMENSION_COST_USD = 1;
+  // BUDGET_DIMENSION_TOKENS is model spend in tokens.
+  BUDGET_DIMENSION_TOKENS = 2;
+  // BUDGET_DIMENSION_WALL_CLOCK is elapsed time.
+  BUDGET_DIMENSION_WALL_CLOCK = 3;
+  // BUDGET_DIMENSION_GATEWAY_BYTES is bytes through the tool gateway.
+  BUDGET_DIMENSION_GATEWAY_BYTES = 4;
+  // BUDGET_DIMENSION_GATEWAY_BURST is the per-request burst ceiling of the tool gateway (cost, wall clock or bytes).
+  BUDGET_DIMENSION_GATEWAY_BURST = 5;
+  // BUDGET_DIMENSION_FILES_CHANGED is files changed.
+  BUDGET_DIMENSION_FILES_CHANGED = 6;
+  // BUDGET_DIMENSION_LINES_CHANGED is lines changed.
+  BUDGET_DIMENSION_LINES_CHANGED = 7;
+  // BUDGET_DIMENSION_REPOSITORIES is repositories touched.
+  BUDGET_DIMENSION_REPOSITORIES = 8;
+  // BUDGET_DIMENSION_SERVICES is services touched.
+  BUDGET_DIMENSION_SERVICES = 9;
+  // BUDGET_DIMENSION_NETWORK_DESTINATIONS is distinct network destinations.
+  BUDGET_DIMENSION_NETWORK_DESTINATIONS = 10;
+  // BUDGET_DIMENSION_RETRIES is retries.
+  BUDGET_DIMENSION_RETRIES = 11;
+}
+
+// BudgetExceeded is the payload of BudgetExceeded.v1: a run exhausted one or more budget limits; the run pauses and the
+// Change escalates.
+message BudgetExceeded {
+  // Change the run belongs to, chg_ prefixed.
+  string change_id = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Run that exhausted the budget, run_ prefixed.
+  string run_id = 2 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Exhausted dimensions, 1 to 11 entries, unique, in enum order; a consumer rejects BUDGET_DIMENSION_UNSPECIFIED.
+  repeated BudgetDimension dimensions = 3 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// RunCompleted is the payload of RunCompleted.v1: a run ended with EXECUTION_COMPLETED.
+message RunCompleted {
+  // Change the run belongs to, chg_ prefixed.
+  string change_id = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Run completed, run_ prefixed.
+  string run_id = 2 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Number of canonical ExecutionEvents the run produced.
+  uint32 event_count = 3 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Digest of the stored canonical event stream of the run.
+  numinance.types.v1.Digest stream_digest = 4 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// RunFailed is the payload of RunFailed.v1: a run ended with EXECUTION_FAILED or was stopped by the host.
+message RunFailed {
+  // Change the run belongs to, chg_ prefixed.
+  string change_id = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Run failed, run_ prefixed.
+  string run_id = 2 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Number of canonical ExecutionEvents the run produced before it failed.
+  uint32 event_count = 3 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Digest of the stored canonical event stream so far; unset when no event was stored.
+  numinance.types.v1.Digest stream_digest = 4 [(numinance.annotations.v1.field).since = "1.3.0"];
+}

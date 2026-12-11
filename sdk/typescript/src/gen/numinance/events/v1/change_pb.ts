@@ -1,4 +1,4 @@
-// The events the change context publishes: exactly these ten, all .v1.
+// The events the change context publishes: exactly these eleven, all .v1 (ChangeAcknowledged since 1.3.0; received_at and plan_ready_at since 1.4.0).
 // Reference-only: ids, digests (numinance.types.v1.Digest), bounded counts and enum codes. Every message carries change_id, chg_ prefixed.
 // Field names and kinds are those of the change domain payloads, pinned by a test in the reference implementation. The kernel envelope's JSON payload is not the proto3 JSON form of these messages: a digest is its "sha256:<hex>" string and an enum is its kernel name (RiskClass "HIGH", ChangeState "PlanGate", DecisionOutcome "deny"); a relay that fills Any.value maps each field.
 
@@ -6,8 +6,10 @@
 // @generated from file numinance/events/v1/change.proto (package numinance.events.v1, syntax proto3)
 /* eslint-disable */
 
-import type { GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
-import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
+import type { GenEnum, GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
+import { enumDesc, fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
+import type { Duration, Timestamp } from "@bufbuild/protobuf/wkt";
+import { file_google_protobuf_duration, file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
 import type { RiskClass } from "../../annotations/v1/annotations_pb";
 import { file_numinance_annotations_v1_annotations } from "../../annotations/v1/annotations_pb";
 import type { ChangeState, DecisionOutcome, Digest } from "../../types/v1/types_pb";
@@ -18,7 +20,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file numinance/events/v1/change.proto.
  */
 export const file_numinance_events_v1_change: GenFile = /*@__PURE__*/
-  fileDesc("CiBudW1pbmFuY2UvZXZlbnRzL3YxL2NoYW5nZS5wcm90bxITbnVtaW5hbmNlLmV2ZW50cy52MSLzAQoMQ2hhbmdlT3BlbmVkEh4KCWNoYW5nZV9pZBgBIAEoCUILkrUYBwoFMS4wLjASPgoNaW50ZW50X2RpZ2VzdBgCIAEoCzIaLm51bWluYW5jZS50eXBlcy52MS5EaWdlc3RCC5K1GAcKBTEuMC4wEh8KCnRpY2tldF9yZWYYAyABKAlCC5K1GAcKBTEuMS4wEj4KDXRpY2tldF9kaWdlc3QYBCABKAsyGi5udW1pbmFuY2UudHlwZXMudjEuRGlnZXN0QguStRgHCgUxLjEuMBIiCg10aWNrZXRfYWJzZW50GAUgASgIQguStRgHCgUxLjEuMCJ6ChBDaGFuZ2VVbmRlcnN0b29kEh4KCWNoYW5nZV9pZBgBIAEoCUILkrUYBwoFMS4wLjASRgoVY29udGV4dF9idW5kbGVfZGlnZXN0GAIgASgLMhoubnVtaW5hbmNlLnR5cGVzLnYxLkRpZ2VzdEILkrUYBwoFMS4wLjAi2AEKEENoYW5nZUNsYXNzaWZpZWQSHgoJY2hhbmdlX2lkGAEgASgJQguStRgHCgUxLjAuMBI/Cg5wcm9maWxlX2RpZ2VzdBgCIAEoCzIaLm51bWluYW5jZS50eXBlcy52MS5EaWdlc3RCC5K1GAcKBTEuMC4wEkQKCnJpc2tfY2xhc3MYAyABKA4yIy5udW1pbmFuY2UuYW5ub3RhdGlvbnMudjEuUmlza0NsYXNzQguStRgHCgUxLjAuMBIdCghncmFudF9pZBgEIAEoCUILkrUYBwoFMS4wLjAi2AEKDFBsYW5Qcm9kdWNlZBIeCgljaGFuZ2VfaWQYASABKAlCC5K1GAcKBTEuMC4wEjwKC3BsYW5fZGlnZXN0GAIgASgLMhoubnVtaW5hbmNlLnR5cGVzLnYxLkRpZ2VzdEILkrUYBwoFMS4wLjASJAoPd29ya191bml0X2NvdW50GAMgASgNQguStRgHCgUxLjAuMBJECgpyaXNrX2NsYXNzGAQgASgOMiMubnVtaW5hbmNlLmFubm90YXRpb25zLnYxLlJpc2tDbGFzc0ILkrUYBwoFMS4wLjAinQEKD1BsYW5HYXRlRGVjaWRlZBIeCgljaGFuZ2VfaWQYASABKAlCC5K1GAcKBTEuMC4wEicKEnBvbGljeV9kZWNpc2lvbl9pZBgCIAEoCUILkrUYBwoFMS4wLjASQQoHb3V0Y29tZRgDIAEoDjIjLm51bWluYW5jZS50eXBlcy52MS5EZWNpc2lvbk91dGNvbWVCC5K1GAcKBTEuMC4wIp0BChJDYW5kaWRhdGVBc3NlbWJsZWQSHgoJY2hhbmdlX2lkGAEgASgJQguStRgHCgUxLjAuMBJBChBjYW5kaWRhdGVfZGlnZXN0GAIgASgLMhoubnVtaW5hbmNlLnR5cGVzLnYxLkRpZ2VzdEILkrUYBwoFMS4wLjASJAoPd29ya191bml0X2NvdW50GAMgASgNQguStRgHCgUxLjAuMCJzCg9DaGFuZ2VFc2NhbGF0ZWQSHgoJY2hhbmdlX2lkGAEgASgJQguStRgHCgUxLjAuMBJACgpmcm9tX3N0YXRlGAIgASgOMh8ubnVtaW5hbmNlLnR5cGVzLnYxLkNoYW5nZVN0YXRlQguStRgHCgUxLjAuMCJwCgxDaGFuZ2VDbG9zZWQSHgoJY2hhbmdlX2lkGAEgASgJQguStRgHCgUxLjAuMBJACgpmcm9tX3N0YXRlGAIgASgOMh8ubnVtaW5hbmNlLnR5cGVzLnYxLkNoYW5nZVN0YXRlQguStRgHCgUxLjAuMCJzCg9DaGFuZ2VBYmFuZG9uZWQSHgoJY2hhbmdlX2lkGAEgASgJQguStRgHCgUxLjAuMBJACgpmcm9tX3N0YXRlGAIgASgOMh8ubnVtaW5hbmNlLnR5cGVzLnYxLkNoYW5nZVN0YXRlQguStRgHCgUxLjAuMCJ0ChBDaGFuZ2VSb2xsZWRCYWNrEh4KCWNoYW5nZV9pZBgBIAEoCUILkrUYBwoFMS4wLjASQAoKZnJvbV9zdGF0ZRgCIAEoDjIfLm51bWluYW5jZS50eXBlcy52MS5DaGFuZ2VTdGF0ZUILkrUYBwoFMS4wLjBC4QEKF2NvbS5udW1pbmFuY2UuZXZlbnRzLnYxQgtDaGFuZ2VQcm90b1ABWktnaXRodWIuY29tL251bWluYW5jZS9udW1pbmFuY2Utc3BlYy9zZGsvZ28vZ2VuL251bWluYW5jZS9ldmVudHMvdjE7ZXZlbnRzdjGiAgNORViqAhNOdW1pbmFuY2UuRXZlbnRzLlYxygITTnVtaW5hbmNlXEV2ZW50c1xWMeICH051bWluYW5jZVxFdmVudHNcVjFcR1BCTWV0YWRhdGHqAhVOdW1pbmFuY2U6OkV2ZW50czo6VjFiBnByb3RvMw", [file_numinance_annotations_v1_annotations, file_numinance_types_v1_types]);
+  fileDesc("CiBudW1pbmFuY2UvZXZlbnRzL3YxL2NoYW5nZS5wcm90bxITbnVtaW5hbmNlLmV2ZW50cy52MSLzAQoMQ2hhbmdlT3BlbmVkEh4KCWNoYW5nZV9pZBgBIAEoCUILkrUYBwoFMS4wLjASPgoNaW50ZW50X2RpZ2VzdBgCIAEoCzIaLm51bWluYW5jZS50eXBlcy52MS5EaWdlc3RCC5K1GAcKBTEuMC4wEh8KCnRpY2tldF9yZWYYAyABKAlCC5K1GAcKBTEuMS4wEj4KDXRpY2tldF9kaWdlc3QYBCABKAsyGi5udW1pbmFuY2UudHlwZXMudjEuRGlnZXN0QguStRgHCgUxLjEuMBIiCg10aWNrZXRfYWJzZW50GAUgASgIQguStRgHCgUxLjEuMCLrAQoSQ2hhbmdlQWNrbm93bGVkZ2VkEh4KCWNoYW5nZV9pZBgBIAEoCUILkrUYBwoFMS4zLjASNwoHbGF0ZW5jeRgCIAEoCzIZLmdvb2dsZS5wcm90b2J1Zi5EdXJhdGlvbkILkrUYBwoFMS4zLjASPAoLcmVjZWl2ZWRfYXQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQguStRgHCgUxLjQuMBI+Cg1wbGFuX3JlYWR5X2F0GAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEILkrUYBwoFMS40LjAiegoQQ2hhbmdlVW5kZXJzdG9vZBIeCgljaGFuZ2VfaWQYASABKAlCC5K1GAcKBTEuMC4wEkYKFWNvbnRleHRfYnVuZGxlX2RpZ2VzdBgCIAEoCzIaLm51bWluYW5jZS50eXBlcy52MS5EaWdlc3RCC5K1GAcKBTEuMC4wItgBChBDaGFuZ2VDbGFzc2lmaWVkEh4KCWNoYW5nZV9pZBgBIAEoCUILkrUYBwoFMS4wLjASPwoOcHJvZmlsZV9kaWdlc3QYAiABKAsyGi5udW1pbmFuY2UudHlwZXMudjEuRGlnZXN0QguStRgHCgUxLjAuMBJECgpyaXNrX2NsYXNzGAMgASgOMiMubnVtaW5hbmNlLmFubm90YXRpb25zLnYxLlJpc2tDbGFzc0ILkrUYBwoFMS4wLjASHQoIZ3JhbnRfaWQYBCABKAlCC5K1GAcKBTEuMC4wItgBCgxQbGFuUHJvZHVjZWQSHgoJY2hhbmdlX2lkGAEgASgJQguStRgHCgUxLjAuMBI8CgtwbGFuX2RpZ2VzdBgCIAEoCzIaLm51bWluYW5jZS50eXBlcy52MS5EaWdlc3RCC5K1GAcKBTEuMC4wEiQKD3dvcmtfdW5pdF9jb3VudBgDIAEoDUILkrUYBwoFMS4wLjASRAoKcmlza19jbGFzcxgEIAEoDjIjLm51bWluYW5jZS5hbm5vdGF0aW9ucy52MS5SaXNrQ2xhc3NCC5K1GAcKBTEuMC4wIp0BCg9QbGFuR2F0ZURlY2lkZWQSHgoJY2hhbmdlX2lkGAEgASgJQguStRgHCgUxLjAuMBInChJwb2xpY3lfZGVjaXNpb25faWQYAiABKAlCC5K1GAcKBTEuMC4wEkEKB291dGNvbWUYAyABKA4yIy5udW1pbmFuY2UudHlwZXMudjEuRGVjaXNpb25PdXRjb21lQguStRgHCgUxLjAuMCKdAQoSQ2FuZGlkYXRlQXNzZW1ibGVkEh4KCWNoYW5nZV9pZBgBIAEoCUILkrUYBwoFMS4wLjASQQoQY2FuZGlkYXRlX2RpZ2VzdBgCIAEoCzIaLm51bWluYW5jZS50eXBlcy52MS5EaWdlc3RCC5K1GAcKBTEuMC4wEiQKD3dvcmtfdW5pdF9jb3VudBgDIAEoDUILkrUYBwoFMS4wLjAitwEKD0NoYW5nZUVzY2FsYXRlZBIeCgljaGFuZ2VfaWQYASABKAlCC5K1GAcKBTEuMC4wEkAKCmZyb21fc3RhdGUYAiABKA4yHy5udW1pbmFuY2UudHlwZXMudjEuQ2hhbmdlU3RhdGVCC5K1GAcKBTEuMC4wEkIKBnJlYXNvbhgDIAEoDjIlLm51bWluYW5jZS5ldmVudHMudjEuRXNjYWxhdGlvblJlYXNvbkILkrUYBwoFMS4zLjAicAoMQ2hhbmdlQ2xvc2VkEh4KCWNoYW5nZV9pZBgBIAEoCUILkrUYBwoFMS4wLjASQAoKZnJvbV9zdGF0ZRgCIAEoDjIfLm51bWluYW5jZS50eXBlcy52MS5DaGFuZ2VTdGF0ZUILkrUYBwoFMS4wLjAicwoPQ2hhbmdlQWJhbmRvbmVkEh4KCWNoYW5nZV9pZBgBIAEoCUILkrUYBwoFMS4wLjASQAoKZnJvbV9zdGF0ZRgCIAEoDjIfLm51bWluYW5jZS50eXBlcy52MS5DaGFuZ2VTdGF0ZUILkrUYBwoFMS4wLjAidAoQQ2hhbmdlUm9sbGVkQmFjaxIeCgljaGFuZ2VfaWQYASABKAlCC5K1GAcKBTEuMC4wEkAKCmZyb21fc3RhdGUYAiABKA4yHy5udW1pbmFuY2UudHlwZXMudjEuQ2hhbmdlU3RhdGVCC5K1GAcKBTEuMC4wKloKEEVzY2FsYXRpb25SZWFzb24SIQodRVNDQUxBVElPTl9SRUFTT05fVU5TUEVDSUZJRUQQABIjCh9FU0NBTEFUSU9OX1JFQVNPTl9DTEFSSUZJQ0FUSU9OEAFC4QEKF2NvbS5udW1pbmFuY2UuZXZlbnRzLnYxQgtDaGFuZ2VQcm90b1ABWktnaXRodWIuY29tL251bWluYW5jZS9udW1pbmFuY2Utc3BlYy9zZGsvZ28vZ2VuL251bWluYW5jZS9ldmVudHMvdjE7ZXZlbnRzdjGiAgNORViqAhNOdW1pbmFuY2UuRXZlbnRzLlYxygITTnVtaW5hbmNlXEV2ZW50c1xWMeICH051bWluYW5jZVxFdmVudHNcVjFcR1BCTWV0YWRhdGHqAhVOdW1pbmFuY2U6OkV2ZW50czo6VjFiBnByb3RvMw", [file_google_protobuf_duration, file_google_protobuf_timestamp, file_numinance_annotations_v1_annotations, file_numinance_types_v1_types]);
 
 /**
  * ChangeOpened is the payload of ChangeOpened.v1: a Change was opened from an intent.
@@ -70,6 +72,54 @@ export const ChangeOpenedSchema: GenMessage<ChangeOpened> = /*@__PURE__*/
   messageDesc(file_numinance_events_v1_change, 0);
 
 /**
+ * ChangeAcknowledged is the payload of ChangeAcknowledged.v1 (since 1.3.0): the acknowledgement of an opened Change was
+ * posted to the intake channel through the messaging port (target: within 60 seconds of intake, p95).
+ *
+ * @generated from message numinance.events.v1.ChangeAcknowledged
+ */
+export type ChangeAcknowledged = Message<"numinance.events.v1.ChangeAcknowledged"> & {
+  /**
+   * Change acknowledged, chg_ prefixed.
+   *
+   * @generated from field: string change_id = 1;
+   */
+  changeId: string;
+
+  /**
+   * Time from intake acceptance to the posted acknowledgement; non-negative, measured by the Engine clock. It feeds the
+   * acknowledgement latency funnel metric and is never a gate.
+   *
+   * @generated from field: google.protobuf.Duration latency = 2;
+   */
+  latency?: Duration | undefined;
+
+  /**
+   * When intake took the request, by the Engine clock (since 1.4.0). Unset on an event published before 1.4.0. The latency
+   * above runs from here.
+   *
+   * @generated from field: google.protobuf.Timestamp received_at = 3;
+   */
+  receivedAt?: Timestamp | undefined;
+
+  /**
+   * When the frozen plan the acknowledgement links was first seen (since 1.4.0). Unset when not recorded, and on an event
+   * published before 1.4.0. The acknowledgement waits for the plan, so this is at or after received_at; which of the two
+   * instants the 60 second bound runs from is a policy reading: it is held from received_at (latency above) and from plan_ready_at,
+   * and the acknowledgement time is received_at plus latency.
+   *
+   * @generated from field: google.protobuf.Timestamp plan_ready_at = 4;
+   */
+  planReadyAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message numinance.events.v1.ChangeAcknowledged.
+ * Use `create(ChangeAcknowledgedSchema)` to create a new message.
+ */
+export const ChangeAcknowledgedSchema: GenMessage<ChangeAcknowledged> = /*@__PURE__*/
+  messageDesc(file_numinance_events_v1_change, 1);
+
+/**
  * ChangeUnderstood is the payload of ChangeUnderstood.v1: the context bundle was resolved.
  *
  * @generated from message numinance.events.v1.ChangeUnderstood
@@ -95,7 +145,7 @@ export type ChangeUnderstood = Message<"numinance.events.v1.ChangeUnderstood"> &
  * Use `create(ChangeUnderstoodSchema)` to create a new message.
  */
 export const ChangeUnderstoodSchema: GenMessage<ChangeUnderstood> = /*@__PURE__*/
-  messageDesc(file_numinance_events_v1_change, 1);
+  messageDesc(file_numinance_events_v1_change, 2);
 
 /**
  * ChangeClassified is the payload of ChangeClassified.v1: the profile was resolved and the risk class set.
@@ -137,7 +187,7 @@ export type ChangeClassified = Message<"numinance.events.v1.ChangeClassified"> &
  * Use `create(ChangeClassifiedSchema)` to create a new message.
  */
 export const ChangeClassifiedSchema: GenMessage<ChangeClassified> = /*@__PURE__*/
-  messageDesc(file_numinance_events_v1_change, 2);
+  messageDesc(file_numinance_events_v1_change, 3);
 
 /**
  * PlanProduced is the payload of PlanProduced.v1: the plan digest was frozen.
@@ -179,7 +229,7 @@ export type PlanProduced = Message<"numinance.events.v1.PlanProduced"> & {
  * Use `create(PlanProducedSchema)` to create a new message.
  */
 export const PlanProducedSchema: GenMessage<PlanProduced> = /*@__PURE__*/
-  messageDesc(file_numinance_events_v1_change, 3);
+  messageDesc(file_numinance_events_v1_change, 4);
 
 /**
  * PlanGateDecided is the payload of PlanGateDecided.v1, published once per plan gate resolution.
@@ -214,7 +264,7 @@ export type PlanGateDecided = Message<"numinance.events.v1.PlanGateDecided"> & {
  * Use `create(PlanGateDecidedSchema)` to create a new message.
  */
 export const PlanGateDecidedSchema: GenMessage<PlanGateDecided> = /*@__PURE__*/
-  messageDesc(file_numinance_events_v1_change, 4);
+  messageDesc(file_numinance_events_v1_change, 5);
 
 /**
  * CandidateAssembled is the payload of CandidateAssembled.v1: the work units were integrated into one candidate.
@@ -249,7 +299,7 @@ export type CandidateAssembled = Message<"numinance.events.v1.CandidateAssembled
  * Use `create(CandidateAssembledSchema)` to create a new message.
  */
 export const CandidateAssembledSchema: GenMessage<CandidateAssembled> = /*@__PURE__*/
-  messageDesc(file_numinance_events_v1_change, 5);
+  messageDesc(file_numinance_events_v1_change, 6);
 
 /**
  * ChangeEscalated is the payload of ChangeEscalated.v1: the Change moved to CHANGE_STATE_ESCALATED.
@@ -270,6 +320,15 @@ export type ChangeEscalated = Message<"numinance.events.v1.ChangeEscalated"> & {
    * @generated from field: numinance.types.v1.ChangeState from_state = 2;
    */
   fromState: ChangeState;
+
+  /**
+   * Why the Change escalated (since 1.3.0). ESCALATION_REASON_CLARIFICATION is the one precise clarifying question
+   * asked from CHANGE_STATE_OPENED. Unset on an event published before 1.3.0 and on an escalation whose reason has no
+   * value yet; a consumer treats unset as "no reason recorded", never as a clarification.
+   *
+   * @generated from field: numinance.events.v1.EscalationReason reason = 3;
+   */
+  reason: EscalationReason;
 };
 
 /**
@@ -277,7 +336,7 @@ export type ChangeEscalated = Message<"numinance.events.v1.ChangeEscalated"> & {
  * Use `create(ChangeEscalatedSchema)` to create a new message.
  */
 export const ChangeEscalatedSchema: GenMessage<ChangeEscalated> = /*@__PURE__*/
-  messageDesc(file_numinance_events_v1_change, 6);
+  messageDesc(file_numinance_events_v1_change, 7);
 
 /**
  * ChangeClosed is the payload of ChangeClosed.v1: the Change reached CHANGE_STATE_CLOSED.
@@ -305,7 +364,7 @@ export type ChangeClosed = Message<"numinance.events.v1.ChangeClosed"> & {
  * Use `create(ChangeClosedSchema)` to create a new message.
  */
 export const ChangeClosedSchema: GenMessage<ChangeClosed> = /*@__PURE__*/
-  messageDesc(file_numinance_events_v1_change, 7);
+  messageDesc(file_numinance_events_v1_change, 8);
 
 /**
  * ChangeAbandoned is the payload of ChangeAbandoned.v1: the Change reached CHANGE_STATE_ABANDONED.
@@ -333,7 +392,7 @@ export type ChangeAbandoned = Message<"numinance.events.v1.ChangeAbandoned"> & {
  * Use `create(ChangeAbandonedSchema)` to create a new message.
  */
 export const ChangeAbandonedSchema: GenMessage<ChangeAbandoned> = /*@__PURE__*/
-  messageDesc(file_numinance_events_v1_change, 8);
+  messageDesc(file_numinance_events_v1_change, 9);
 
 /**
  * ChangeRolledBack is the payload of ChangeRolledBack.v1: the Change reached CHANGE_STATE_ROLLED_BACK.
@@ -361,5 +420,35 @@ export type ChangeRolledBack = Message<"numinance.events.v1.ChangeRolledBack"> &
  * Use `create(ChangeRolledBackSchema)` to create a new message.
  */
 export const ChangeRolledBackSchema: GenMessage<ChangeRolledBack> = /*@__PURE__*/
-  messageDesc(file_numinance_events_v1_change, 9);
+  messageDesc(file_numinance_events_v1_change, 10);
+
+/**
+ * EscalationReason is why a Change moved to CHANGE_STATE_ESCALATED (since 1.3.0). This enum may grow; a consumer
+ * rejects a number it does not recognise, so a value added in a minor fails closed at older consumers.
+ *
+ * @generated from enum numinance.events.v1.EscalationReason
+ */
+export enum EscalationReason {
+  /**
+   * ESCALATION_REASON_UNSPECIFIED means no reason was recorded; unlike other zero values it is accepted, because
+   * ChangeEscalated.v1 events published before 1.3.0 carry none.
+   *
+   * @generated from enum value: ESCALATION_REASON_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * ESCALATION_REASON_CLARIFICATION is the single precise clarifying question intake may ask, through the messaging port,
+   * from CHANGE_STATE_OPENED (design section 6). At most one per Change.
+   *
+   * @generated from enum value: ESCALATION_REASON_CLARIFICATION = 1;
+   */
+  CLARIFICATION = 1,
+}
+
+/**
+ * Describes the enum numinance.events.v1.EscalationReason.
+ */
+export const EscalationReasonSchema: GenEnum<EscalationReason> = /*@__PURE__*/
+  enumDesc(file_numinance_events_v1_change, 0);
 

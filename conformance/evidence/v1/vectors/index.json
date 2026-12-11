@@ -1709,6 +1709,85 @@
       "covers": [
         "level:failed",
         "exit:3",
+        "finding:record_invalid",
+        "rule:runtime-fields"
+      ],
+      "status": "shipped",
+      "vector": "host-runtime-co-authors-duplicate"
+    },
+    {
+      "covers": [
+        "level:failed",
+        "exit:3",
+        "finding:record_invalid",
+        "rule:runtime-fields"
+      ],
+      "status": "shipped",
+      "vector": "host-runtime-co-authors-unsorted"
+    },
+    {
+      "covers": [
+        "level:verified",
+        "exit:0",
+        "rule:runtime-fields"
+      ],
+      "status": "shipped",
+      "vector": "host-runtime-fields-verified"
+    },
+    {
+      "covers": [
+        "level:failed",
+        "exit:3",
+        "finding:record_invalid",
+        "rule:runtime-fields"
+      ],
+      "status": "shipped",
+      "vector": "host-runtime-image-digest"
+    },
+    {
+      "covers": [
+        "level:failed",
+        "exit:3",
+        "finding:record_invalid",
+        "rule:runtime-fields"
+      ],
+      "status": "shipped",
+      "vector": "host-runtime-kernel-enforcement"
+    },
+    {
+      "covers": [
+        "level:failed",
+        "exit:3",
+        "finding:record_invalid",
+        "rule:runtime-fields"
+      ],
+      "status": "shipped",
+      "vector": "host-runtime-provider-uppercase"
+    },
+    {
+      "covers": [
+        "level:failed",
+        "exit:3",
+        "finding:record_invalid",
+        "rule:runtime-fields"
+      ],
+      "status": "shipped",
+      "vector": "host-runtime-settings-digest-dropped"
+    },
+    {
+      "covers": [
+        "level:failed",
+        "exit:3",
+        "finding:record_invalid",
+        "rule:runtime-fields"
+      ],
+      "status": "shipped",
+      "vector": "host-runtime-unknown-enforcement"
+    },
+    {
+      "covers": [
+        "level:failed",
+        "exit:3",
         "finding:index_invalid",
         "finding:manifest_mismatch",
         "rule:index-decode",

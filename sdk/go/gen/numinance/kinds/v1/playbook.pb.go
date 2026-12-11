@@ -122,7 +122,11 @@ type PlaybookSpec struct {
 	Qualification *Qualification `protobuf:"bytes,4,opt,name=qualification,proto3" json:"qualification,omitempty"`
 	// rollout is how a released change is staged and canaried. Absent means the playbook defines no rollout: the release
 	// stops at Releasing for a human and never promotes on silence. A narrower scope's rollout replaces the wider one whole.
-	Rollout       *RolloutPlan `protobuf:"bytes,5,opt,name=rollout,proto3" json:"rollout,omitempty"`
+	Rollout *RolloutPlan `protobuf:"bytes,5,opt,name=rollout,proto3" json:"rollout,omitempty"`
+	// self_heal bounds the self-heal loop of InReview per cause (design section 10): each cause gets at most its bound of
+	// automatic attempts under a re-issued author grant in the same harness session, then the Change escalates. Absent,
+	// or an absent cause, means no automatic attempt for that cause. It merges field by field.
+	SelfHeal      *SelfHeal `protobuf:"bytes,6,opt,name=self_heal,proto3" json:"self_heal,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -192,6 +196,77 @@ func (x *PlaybookSpec) GetRollout() *RolloutPlan {
 	return nil
 }
 
+func (x *PlaybookSpec) GetSelfHeal() *SelfHeal {
+	if x != nil {
+		return x.SelfHeal
+	}
+	return nil
+}
+
+// SelfHeal is the per-cause bound of the self-heal loop; each value is 0 to 10.
+type SelfHeal struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// ci_failure is the most attempts to fix a failed CI run of the pull request.
+	CiFailure *uint32 `protobuf:"varint,1,opt,name=ci_failure,proto3,oneof" json:"ci_failure,omitempty"`
+	// merge_conflict is the most attempts to resolve a merge conflict with the base branch.
+	MergeConflict *uint32 `protobuf:"varint,2,opt,name=merge_conflict,proto3,oneof" json:"merge_conflict,omitempty"`
+	// stale_branch is the most attempts to update a branch that fell behind the base branch.
+	StaleBranch   *uint32 `protobuf:"varint,3,opt,name=stale_branch,proto3,oneof" json:"stale_branch,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SelfHeal) Reset() {
+	*x = SelfHeal{}
+	mi := &file_numinance_kinds_v1_playbook_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SelfHeal) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SelfHeal) ProtoMessage() {}
+
+func (x *SelfHeal) ProtoReflect() protoreflect.Message {
+	mi := &file_numinance_kinds_v1_playbook_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SelfHeal.ProtoReflect.Descriptor instead.
+func (*SelfHeal) Descriptor() ([]byte, []int) {
+	return file_numinance_kinds_v1_playbook_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *SelfHeal) GetCiFailure() uint32 {
+	if x != nil && x.CiFailure != nil {
+		return *x.CiFailure
+	}
+	return 0
+}
+
+func (x *SelfHeal) GetMergeConflict() uint32 {
+	if x != nil && x.MergeConflict != nil {
+		return *x.MergeConflict
+	}
+	return 0
+}
+
+func (x *SelfHeal) GetStaleBranch() uint32 {
+	if x != nil && x.StaleBranch != nil {
+		return *x.StaleBranch
+	}
+	return 0
+}
+
 // RolloutPlan is the staged rollout of a released change: it is verified in the staging environment, then it takes
 // rising shares of production traffic, each observed for the window. The deployment targets (the cdprovider and the
 // observability provider) come from the AdapterSelector binding, never from this message.
@@ -211,7 +286,7 @@ type RolloutPlan struct {
 
 func (x *RolloutPlan) Reset() {
 	*x = RolloutPlan{}
-	mi := &file_numinance_kinds_v1_playbook_proto_msgTypes[2]
+	mi := &file_numinance_kinds_v1_playbook_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -223,7 +298,7 @@ func (x *RolloutPlan) String() string {
 func (*RolloutPlan) ProtoMessage() {}
 
 func (x *RolloutPlan) ProtoReflect() protoreflect.Message {
-	mi := &file_numinance_kinds_v1_playbook_proto_msgTypes[2]
+	mi := &file_numinance_kinds_v1_playbook_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -236,7 +311,7 @@ func (x *RolloutPlan) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RolloutPlan.ProtoReflect.Descriptor instead.
 func (*RolloutPlan) Descriptor() ([]byte, []int) {
-	return file_numinance_kinds_v1_playbook_proto_rawDescGZIP(), []int{2}
+	return file_numinance_kinds_v1_playbook_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *RolloutPlan) GetStaging() string {
@@ -280,7 +355,7 @@ type CanaryStage struct {
 
 func (x *CanaryStage) Reset() {
 	*x = CanaryStage{}
-	mi := &file_numinance_kinds_v1_playbook_proto_msgTypes[3]
+	mi := &file_numinance_kinds_v1_playbook_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -292,7 +367,7 @@ func (x *CanaryStage) String() string {
 func (*CanaryStage) ProtoMessage() {}
 
 func (x *CanaryStage) ProtoReflect() protoreflect.Message {
-	mi := &file_numinance_kinds_v1_playbook_proto_msgTypes[3]
+	mi := &file_numinance_kinds_v1_playbook_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -305,7 +380,7 @@ func (x *CanaryStage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CanaryStage.ProtoReflect.Descriptor instead.
 func (*CanaryStage) Descriptor() ([]byte, []int) {
-	return file_numinance_kinds_v1_playbook_proto_rawDescGZIP(), []int{3}
+	return file_numinance_kinds_v1_playbook_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *CanaryStage) GetName() string {
@@ -344,7 +419,7 @@ type PlaybookStep struct {
 
 func (x *PlaybookStep) Reset() {
 	*x = PlaybookStep{}
-	mi := &file_numinance_kinds_v1_playbook_proto_msgTypes[4]
+	mi := &file_numinance_kinds_v1_playbook_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -356,7 +431,7 @@ func (x *PlaybookStep) String() string {
 func (*PlaybookStep) ProtoMessage() {}
 
 func (x *PlaybookStep) ProtoReflect() protoreflect.Message {
-	mi := &file_numinance_kinds_v1_playbook_proto_msgTypes[4]
+	mi := &file_numinance_kinds_v1_playbook_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -369,7 +444,7 @@ func (x *PlaybookStep) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlaybookStep.ProtoReflect.Descriptor instead.
 func (*PlaybookStep) Descriptor() ([]byte, []int) {
-	return file_numinance_kinds_v1_playbook_proto_rawDescGZIP(), []int{4}
+	return file_numinance_kinds_v1_playbook_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *PlaybookStep) GetName() string {
@@ -437,7 +512,7 @@ type Qualification struct {
 
 func (x *Qualification) Reset() {
 	*x = Qualification{}
-	mi := &file_numinance_kinds_v1_playbook_proto_msgTypes[5]
+	mi := &file_numinance_kinds_v1_playbook_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -449,7 +524,7 @@ func (x *Qualification) String() string {
 func (*Qualification) ProtoMessage() {}
 
 func (x *Qualification) ProtoReflect() protoreflect.Message {
-	mi := &file_numinance_kinds_v1_playbook_proto_msgTypes[5]
+	mi := &file_numinance_kinds_v1_playbook_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -462,7 +537,7 @@ func (x *Qualification) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Qualification.ProtoReflect.Descriptor instead.
 func (*Qualification) Descriptor() ([]byte, []int) {
-	return file_numinance_kinds_v1_playbook_proto_rawDescGZIP(), []int{5}
+	return file_numinance_kinds_v1_playbook_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *Qualification) GetMinRuns() uint32 {
@@ -521,7 +596,7 @@ const file_numinance_kinds_v1_playbook_proto_rawDesc = "" +
 	"extensions\x1aU\n" +
 	"\x0fExtensionsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12,\n" +
-	"\x05value\x18\x02 \x01(\v2\x16.google.protobuf.ValueR\x05value:\x028\x01\"\x80\x03\n" +
+	"\x05value\x18\x02 \x01(\v2\x16.google.protobuf.ValueR\x05value:\x028\x01\"\xc9\x03\n" +
 	"\fPlaybookSpec\x12-\n" +
 	"\vchange_type\x18\x01 \x01(\tB\v\x92\xb5\x18\a\n" +
 	"\x051.0.0R\vchange_type\x12C\n" +
@@ -532,8 +607,22 @@ const file_numinance_kinds_v1_playbook_proto_rawDesc = "" +
 	"\rqualification\x18\x04 \x01(\v2!.numinance.kinds.v1.QualificationB\v\x92\xb5\x18\a\n" +
 	"\x051.0.0R\rqualification\x12J\n" +
 	"\arollout\x18\x05 \x01(\v2\x1f.numinance.kinds.v1.RolloutPlanB\x0f\x92\xb5\x18\a\n" +
-	"\x051.2.0\x98\xb5\x18\x01R\arolloutB\x16\n" +
-	"\x14_max_repair_attempts\"\xe7\x01\n" +
+	"\x051.2.0\x98\xb5\x18\x01R\arollout\x12G\n" +
+	"\tself_heal\x18\x06 \x01(\v2\x1c.numinance.kinds.v1.SelfHealB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\tself_healB\x16\n" +
+	"\x14_max_repair_attempts\"\xdf\x01\n" +
+	"\bSelfHeal\x120\n" +
+	"\n" +
+	"ci_failure\x18\x01 \x01(\rB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0H\x00R\n" +
+	"ci_failure\x88\x01\x01\x128\n" +
+	"\x0emerge_conflict\x18\x02 \x01(\rB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0H\x01R\x0emerge_conflict\x88\x01\x01\x124\n" +
+	"\fstale_branch\x18\x03 \x01(\rB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0H\x02R\fstale_branch\x88\x01\x01B\r\n" +
+	"\v_ci_failureB\x11\n" +
+	"\x0f_merge_conflictB\x0f\n" +
+	"\r_stale_branch\"\xe7\x01\n" +
 	"\vRolloutPlan\x12%\n" +
 	"\astaging\x18\x01 \x01(\tB\v\x92\xb5\x18\a\n" +
 	"\x051.2.0R\astaging\x12+\n" +
@@ -594,36 +683,38 @@ func file_numinance_kinds_v1_playbook_proto_rawDescGZIP() []byte {
 	return file_numinance_kinds_v1_playbook_proto_rawDescData
 }
 
-var file_numinance_kinds_v1_playbook_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_numinance_kinds_v1_playbook_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_numinance_kinds_v1_playbook_proto_goTypes = []any{
 	(*Playbook)(nil),            // 0: numinance.kinds.v1.Playbook
 	(*PlaybookSpec)(nil),        // 1: numinance.kinds.v1.PlaybookSpec
-	(*RolloutPlan)(nil),         // 2: numinance.kinds.v1.RolloutPlan
-	(*CanaryStage)(nil),         // 3: numinance.kinds.v1.CanaryStage
-	(*PlaybookStep)(nil),        // 4: numinance.kinds.v1.PlaybookStep
-	(*Qualification)(nil),       // 5: numinance.kinds.v1.Qualification
-	nil,                         // 6: numinance.kinds.v1.Playbook.ExtensionsEntry
-	(*Metadata)(nil),            // 7: numinance.kinds.v1.Metadata
-	(*durationpb.Duration)(nil), // 8: google.protobuf.Duration
-	(v1.RiskClass)(0),           // 9: numinance.annotations.v1.RiskClass
-	(*structpb.Value)(nil),      // 10: google.protobuf.Value
+	(*SelfHeal)(nil),            // 2: numinance.kinds.v1.SelfHeal
+	(*RolloutPlan)(nil),         // 3: numinance.kinds.v1.RolloutPlan
+	(*CanaryStage)(nil),         // 4: numinance.kinds.v1.CanaryStage
+	(*PlaybookStep)(nil),        // 5: numinance.kinds.v1.PlaybookStep
+	(*Qualification)(nil),       // 6: numinance.kinds.v1.Qualification
+	nil,                         // 7: numinance.kinds.v1.Playbook.ExtensionsEntry
+	(*Metadata)(nil),            // 8: numinance.kinds.v1.Metadata
+	(*durationpb.Duration)(nil), // 9: google.protobuf.Duration
+	(v1.RiskClass)(0),           // 10: numinance.annotations.v1.RiskClass
+	(*structpb.Value)(nil),      // 11: google.protobuf.Value
 }
 var file_numinance_kinds_v1_playbook_proto_depIdxs = []int32{
-	7,  // 0: numinance.kinds.v1.Playbook.metadata:type_name -> numinance.kinds.v1.Metadata
+	8,  // 0: numinance.kinds.v1.Playbook.metadata:type_name -> numinance.kinds.v1.Metadata
 	1,  // 1: numinance.kinds.v1.Playbook.spec:type_name -> numinance.kinds.v1.PlaybookSpec
-	6,  // 2: numinance.kinds.v1.Playbook.extensions:type_name -> numinance.kinds.v1.Playbook.ExtensionsEntry
-	4,  // 3: numinance.kinds.v1.PlaybookSpec.steps:type_name -> numinance.kinds.v1.PlaybookStep
-	5,  // 4: numinance.kinds.v1.PlaybookSpec.qualification:type_name -> numinance.kinds.v1.Qualification
-	2,  // 5: numinance.kinds.v1.PlaybookSpec.rollout:type_name -> numinance.kinds.v1.RolloutPlan
-	3,  // 6: numinance.kinds.v1.RolloutPlan.stages:type_name -> numinance.kinds.v1.CanaryStage
-	8,  // 7: numinance.kinds.v1.RolloutPlan.window:type_name -> google.protobuf.Duration
-	9,  // 8: numinance.kinds.v1.PlaybookStep.risk:type_name -> numinance.annotations.v1.RiskClass
-	10, // 9: numinance.kinds.v1.Playbook.ExtensionsEntry.value:type_name -> google.protobuf.Value
-	10, // [10:10] is the sub-list for method output_type
-	10, // [10:10] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	7,  // 2: numinance.kinds.v1.Playbook.extensions:type_name -> numinance.kinds.v1.Playbook.ExtensionsEntry
+	5,  // 3: numinance.kinds.v1.PlaybookSpec.steps:type_name -> numinance.kinds.v1.PlaybookStep
+	6,  // 4: numinance.kinds.v1.PlaybookSpec.qualification:type_name -> numinance.kinds.v1.Qualification
+	3,  // 5: numinance.kinds.v1.PlaybookSpec.rollout:type_name -> numinance.kinds.v1.RolloutPlan
+	2,  // 6: numinance.kinds.v1.PlaybookSpec.self_heal:type_name -> numinance.kinds.v1.SelfHeal
+	4,  // 7: numinance.kinds.v1.RolloutPlan.stages:type_name -> numinance.kinds.v1.CanaryStage
+	9,  // 8: numinance.kinds.v1.RolloutPlan.window:type_name -> google.protobuf.Duration
+	10, // 9: numinance.kinds.v1.PlaybookStep.risk:type_name -> numinance.annotations.v1.RiskClass
+	11, // 10: numinance.kinds.v1.Playbook.ExtensionsEntry.value:type_name -> google.protobuf.Value
+	11, // [11:11] is the sub-list for method output_type
+	11, // [11:11] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_numinance_kinds_v1_playbook_proto_init() }
@@ -633,15 +724,16 @@ func file_numinance_kinds_v1_playbook_proto_init() {
 	}
 	file_numinance_kinds_v1_meta_proto_init()
 	file_numinance_kinds_v1_playbook_proto_msgTypes[1].OneofWrappers = []any{}
-	file_numinance_kinds_v1_playbook_proto_msgTypes[4].OneofWrappers = []any{}
+	file_numinance_kinds_v1_playbook_proto_msgTypes[2].OneofWrappers = []any{}
 	file_numinance_kinds_v1_playbook_proto_msgTypes[5].OneofWrappers = []any{}
+	file_numinance_kinds_v1_playbook_proto_msgTypes[6].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_numinance_kinds_v1_playbook_proto_rawDesc), len(file_numinance_kinds_v1_playbook_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   7,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

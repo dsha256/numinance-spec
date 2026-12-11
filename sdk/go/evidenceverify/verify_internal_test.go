@@ -501,3 +501,25 @@ func TestFallbacks_ValidRecordNeedsDecisionGrantAndAFreshRun(t *testing.T) {
 		})
 	}
 }
+
+// TestVerifier_PRClosedAtPR pins derivations.md section 4: the last ChangeClosed.v1 leaving in_review (CR-002) or merging (a
+// chain recorded before 1.3.0) is a close at PR level; one leaving observing, or with no lifecycle object, is not.
+func TestVerifier_PRClosedAtPR(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		lc   *lifecycle
+		want bool
+	}{
+		{name: "closed from in_review", lc: &lifecycle{from: "in_review", to: "closed"}, want: true},
+		{name: "closed from merging before InReview", lc: &lifecycle{from: "merging", to: "closed"}, want: true},
+		{name: "closed from observing", lc: &lifecycle{from: "observing", to: "closed"}, want: false},
+		{name: "no lifecycle object", lc: nil, want: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			v := &verifier{ch: &chain{records: []*record{{action: "ChangeOpened.v1"}, {action: actionClosed, lc: tc.lc}}}}
+			if got := v.prClosedAtPR(); got != tc.want {
+				t.Errorf("prClosedAtPR() = %t, want %t", got, tc.want)
+			}
+		})
+	}
+}

@@ -2,8 +2,8 @@
 //
 // The plugin, evidence and events packages and the ports import these types
 // and must not copy them, so each value has one wire definition. The package
-// has no services. Every element is since 1.0.0; enum values cannot carry the
-// field option. Enum numbers are fixed identifiers of the Numinance runtime.
+// has no services. Every element is since 1.0.0 unless its comment names a later
+// version; enum values cannot carry the field option, so they state it in the comment. Enum numbers are fixed identifiers of the Numinance runtime.
 //
 // Enums are closed: a consumer MUST reject the zero value and any number it
 // does not recognise, before any comparison, exactly as it rejects a missing
@@ -373,7 +373,8 @@ const (
 	ChangeState_CHANGE_STATE_REHEARSING ChangeState = 10
 	// CHANGE_STATE_RELEASE_GATE is entered when policy is evaluated on all evidence.
 	ChangeState_CHANGE_STATE_RELEASE_GATE ChangeState = 11
-	// CHANGE_STATE_MERGING is entered when the PR is opened, or merged when autonomy allows.
+	// CHANGE_STATE_MERGING is entered when the draft PR is marked ready for review, or merged when autonomy allows.
+	// It exits to CHANGE_STATE_IN_REVIEW (PR level) or CHANGE_STATE_RELEASING (if the level allows).
 	ChangeState_CHANGE_STATE_MERGING ChangeState = 12
 	// CHANGE_STATE_RELEASING is entered when the customer pipeline is invoked under the release identity.
 	ChangeState_CHANGE_STATE_RELEASING ChangeState = 13
@@ -391,6 +392,12 @@ const (
 	ChangeState_CHANGE_STATE_ABANDONED ChangeState = 19
 	// CHANGE_STATE_ROLLED_BACK is terminal; the evidence is sealed.
 	ChangeState_CHANGE_STATE_ROLLED_BACK ChangeState = 20
+	// CHANGE_STATE_IN_REVIEW is entered when a ready PR is open (since 1.3.0, added by CR-002). Review comments from
+	// authorised reviewers and allow-listed bots, CI results, merge conflicts and base-branch drift are handled here.
+	// It exits to CHANGE_STATE_IMPLEMENTING (an authorised review comment, a CI failure, a conflict or a stale branch,
+	// within the playbook bounds), CHANGE_STATE_CLOSED (the PR merged or closed by a human) or CHANGE_STATE_ESCALATED
+	// (bounds exhausted). It is an active state, not terminal. A consumer older than 1.3.0 rejects the number as unknown.
+	ChangeState_CHANGE_STATE_IN_REVIEW ChangeState = 21
 )
 
 // Enum value maps for ChangeState.
@@ -417,6 +424,7 @@ var (
 		18: "CHANGE_STATE_CLOSED",
 		19: "CHANGE_STATE_ABANDONED",
 		20: "CHANGE_STATE_ROLLED_BACK",
+		21: "CHANGE_STATE_IN_REVIEW",
 	}
 	ChangeState_value = map[string]int32{
 		"CHANGE_STATE_UNSPECIFIED":  0,
@@ -440,6 +448,7 @@ var (
 		"CHANGE_STATE_CLOSED":       18,
 		"CHANGE_STATE_ABANDONED":    19,
 		"CHANGE_STATE_ROLLED_BACK":  20,
+		"CHANGE_STATE_IN_REVIEW":    21,
 	}
 )
 
@@ -692,6 +701,24 @@ const (
 	ExecutorCapability_EXECUTOR_CAPABILITY_NATIVE_SANDBOX ExecutorCapability = 11
 	// EXECUTOR_CAPABILITY_CONTEXT_PERSISTENCE keeps context across runs.
 	ExecutorCapability_EXECUTOR_CAPABILITY_CONTEXT_PERSISTENCE ExecutorCapability = 12
+	// EXECUTOR_CAPABILITY_SESSION_RESUME continues the same native session under a new grant or mode (Resume; since
+	// 1.3.0). An executor without it is restarted from the last snapshot instead.
+	ExecutorCapability_EXECUTOR_CAPABILITY_SESSION_RESUME ExecutorCapability = 13
+	// EXECUTOR_CAPABILITY_SESSION_FORK starts a new session from the state of an existing one (since 1.3.0).
+	ExecutorCapability_EXECUTOR_CAPABILITY_SESSION_FORK ExecutorCapability = 14
+	// EXECUTOR_CAPABILITY_PLAN_MODE runs a session in PLAN mode, producing a plan artifact without writing (since 1.3.0).
+	ExecutorCapability_EXECUTOR_CAPABILITY_PLAN_MODE ExecutorCapability = 15
+	// EXECUTOR_CAPABILITY_STEER accepts human guidance into a running session (Steer; since 1.3.0).
+	ExecutorCapability_EXECUTOR_CAPABILITY_STEER ExecutorCapability = 16
+	// EXECUTOR_CAPABILITY_INTERRUPT stops a running session at the next safe point (Interrupt; since 1.3.0).
+	ExecutorCapability_EXECUTOR_CAPABILITY_INTERRUPT ExecutorCapability = 17
+	// EXECUTOR_CAPABILITY_SCRIPTED_TOOL_CALLS calls gateway tools from the harness's own scripted or programmatic tool
+	// calling (since 1.3.0). The executor declares it from a runtime probe, never from a hard-coded value; each call
+	// still gets its own decision and receipt.
+	ExecutorCapability_EXECUTOR_CAPABILITY_SCRIPTED_TOOL_CALLS ExecutorCapability = 18
+	// EXECUTOR_CAPABILITY_MANAGED_SETTINGS runs under managed settings the harness user cannot override (since 1.3.0).
+	// On the host sandbox profile the runner refuses to start a run without it.
+	ExecutorCapability_EXECUTOR_CAPABILITY_MANAGED_SETTINGS ExecutorCapability = 19
 )
 
 // Enum value maps for ExecutorCapability.
@@ -710,6 +737,13 @@ var (
 		10: "EXECUTOR_CAPABILITY_APPROVAL_CALLBACKS",
 		11: "EXECUTOR_CAPABILITY_NATIVE_SANDBOX",
 		12: "EXECUTOR_CAPABILITY_CONTEXT_PERSISTENCE",
+		13: "EXECUTOR_CAPABILITY_SESSION_RESUME",
+		14: "EXECUTOR_CAPABILITY_SESSION_FORK",
+		15: "EXECUTOR_CAPABILITY_PLAN_MODE",
+		16: "EXECUTOR_CAPABILITY_STEER",
+		17: "EXECUTOR_CAPABILITY_INTERRUPT",
+		18: "EXECUTOR_CAPABILITY_SCRIPTED_TOOL_CALLS",
+		19: "EXECUTOR_CAPABILITY_MANAGED_SETTINGS",
 	}
 	ExecutorCapability_value = map[string]int32{
 		"EXECUTOR_CAPABILITY_UNSPECIFIED":         0,
@@ -725,6 +759,13 @@ var (
 		"EXECUTOR_CAPABILITY_APPROVAL_CALLBACKS":  10,
 		"EXECUTOR_CAPABILITY_NATIVE_SANDBOX":      11,
 		"EXECUTOR_CAPABILITY_CONTEXT_PERSISTENCE": 12,
+		"EXECUTOR_CAPABILITY_SESSION_RESUME":      13,
+		"EXECUTOR_CAPABILITY_SESSION_FORK":        14,
+		"EXECUTOR_CAPABILITY_PLAN_MODE":           15,
+		"EXECUTOR_CAPABILITY_STEER":               16,
+		"EXECUTOR_CAPABILITY_INTERRUPT":           17,
+		"EXECUTOR_CAPABILITY_SCRIPTED_TOOL_CALLS": 18,
+		"EXECUTOR_CAPABILITY_MANAGED_SETTINGS":    19,
 	}
 )
 
@@ -753,6 +794,60 @@ func (x ExecutorCapability) Number() protoreflect.EnumNumber {
 // Deprecated: Use ExecutorCapability.Descriptor instead.
 func (ExecutorCapability) EnumDescriptor() ([]byte, []int) {
 	return file_numinance_types_v1_types_proto_rawDescGZIP(), []int{8}
+}
+
+// SessionMode is the mode a harness session runs in (since 1.3.0; design section 11, session interface). Planning is
+// StartSession in PLAN mode followed by Resume in EXECUTE mode in the same session.
+type SessionMode int32
+
+const (
+	// SESSION_MODE_UNSPECIFIED is the zero value; it is rejected by the host.
+	SessionMode_SESSION_MODE_UNSPECIFIED SessionMode = 0
+	// SESSION_MODE_PLAN produces a plan artifact and writes nothing.
+	SessionMode_SESSION_MODE_PLAN SessionMode = 1
+	// SESSION_MODE_EXECUTE implements under the session's author grant.
+	SessionMode_SESSION_MODE_EXECUTE SessionMode = 2
+)
+
+// Enum value maps for SessionMode.
+var (
+	SessionMode_name = map[int32]string{
+		0: "SESSION_MODE_UNSPECIFIED",
+		1: "SESSION_MODE_PLAN",
+		2: "SESSION_MODE_EXECUTE",
+	}
+	SessionMode_value = map[string]int32{
+		"SESSION_MODE_UNSPECIFIED": 0,
+		"SESSION_MODE_PLAN":        1,
+		"SESSION_MODE_EXECUTE":     2,
+	}
+)
+
+func (x SessionMode) Enum() *SessionMode {
+	p := new(SessionMode)
+	*p = x
+	return p
+}
+
+func (x SessionMode) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (SessionMode) Descriptor() protoreflect.EnumDescriptor {
+	return file_numinance_types_v1_types_proto_enumTypes[9].Descriptor()
+}
+
+func (SessionMode) Type() protoreflect.EnumType {
+	return &file_numinance_types_v1_types_proto_enumTypes[9]
+}
+
+func (x SessionMode) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use SessionMode.Descriptor instead.
+func (SessionMode) EnumDescriptor() ([]byte, []int) {
+	return file_numinance_types_v1_types_proto_rawDescGZIP(), []int{9}
 }
 
 // Digest is a sha256 content digest as "sha256:" plus 64 lowercase hex characters.
@@ -922,7 +1017,7 @@ const file_numinance_types_v1_types_proto_rawDesc = "" +
 	"\x14AUTONOMY_LEVEL_MERGE\x10\x05\x12\x18\n" +
 	"\x14AUTONOMY_LEVEL_STAGE\x10\x06\x12\x1a\n" +
 	"\x16AUTONOMY_LEVEL_RELEASE\x10\a\x12\x1a\n" +
-	"\x16AUTONOMY_LEVEL_OPERATE\x10\b*\xdb\x04\n" +
+	"\x16AUTONOMY_LEVEL_OPERATE\x10\b*\xf7\x04\n" +
 	"\vChangeState\x12\x1c\n" +
 	"\x18CHANGE_STATE_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13CHANGE_STATE_OPENED\x10\x01\x12\x1b\n" +
@@ -945,7 +1040,8 @@ const file_numinance_types_v1_types_proto_rawDesc = "" +
 	"\x13CHANGE_STATE_PAUSED\x10\x11\x12\x17\n" +
 	"\x13CHANGE_STATE_CLOSED\x10\x12\x12\x1a\n" +
 	"\x16CHANGE_STATE_ABANDONED\x10\x13\x12\x1c\n" +
-	"\x18CHANGE_STATE_ROLLED_BACK\x10\x14*\xbf\x01\n" +
+	"\x18CHANGE_STATE_ROLLED_BACK\x10\x14\x12\x1a\n" +
+	"\x16CHANGE_STATE_IN_REVIEW\x10\x15*\xbf\x01\n" +
 	"\x0fFindingSeverity\x12 \n" +
 	"\x1cFINDING_SEVERITY_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15FINDING_SEVERITY_INFO\x10\x01\x12\x18\n" +
@@ -963,7 +1059,7 @@ const file_numinance_types_v1_types_proto_rawDesc = "" +
 	"\x1aBREAKER_POSITION_FULL_AUTO\x10\x01\x12\x1c\n" +
 	"\x18BREAKER_POSITION_PR_ONLY\x10\x02\x12\x1e\n" +
 	"\x1aBREAKER_POSITION_READ_ONLY\x10\x03\x12\x1c\n" +
-	"\x18BREAKER_POSITION_STOPPED\x10\x04*\xfb\x03\n" +
+	"\x18BREAKER_POSITION_STOPPED\x10\x04*\x85\x06\n" +
 	"\x12ExecutorCapability\x12#\n" +
 	"\x1fEXECUTOR_CAPABILITY_UNSPECIFIED\x10\x00\x12'\n" +
 	"#EXECUTOR_CAPABILITY_FILESYSTEM_READ\x10\x01\x12(\n" +
@@ -978,7 +1074,18 @@ const file_numinance_types_v1_types_proto_rawDesc = "" +
 	"&EXECUTOR_CAPABILITY_APPROVAL_CALLBACKS\x10\n" +
 	"\x12&\n" +
 	"\"EXECUTOR_CAPABILITY_NATIVE_SANDBOX\x10\v\x12+\n" +
-	"'EXECUTOR_CAPABILITY_CONTEXT_PERSISTENCE\x10\fB\xd9\x01\n" +
+	"'EXECUTOR_CAPABILITY_CONTEXT_PERSISTENCE\x10\f\x12&\n" +
+	"\"EXECUTOR_CAPABILITY_SESSION_RESUME\x10\r\x12$\n" +
+	" EXECUTOR_CAPABILITY_SESSION_FORK\x10\x0e\x12!\n" +
+	"\x1dEXECUTOR_CAPABILITY_PLAN_MODE\x10\x0f\x12\x1d\n" +
+	"\x19EXECUTOR_CAPABILITY_STEER\x10\x10\x12!\n" +
+	"\x1dEXECUTOR_CAPABILITY_INTERRUPT\x10\x11\x12+\n" +
+	"'EXECUTOR_CAPABILITY_SCRIPTED_TOOL_CALLS\x10\x12\x12(\n" +
+	"$EXECUTOR_CAPABILITY_MANAGED_SETTINGS\x10\x13*\\\n" +
+	"\vSessionMode\x12\x1c\n" +
+	"\x18SESSION_MODE_UNSPECIFIED\x10\x00\x12\x15\n" +
+	"\x11SESSION_MODE_PLAN\x10\x01\x12\x18\n" +
+	"\x14SESSION_MODE_EXECUTE\x10\x02B\xd9\x01\n" +
 	"\x16com.numinance.types.v1B\n" +
 	"TypesProtoP\x01ZIgithub.com/numinance/numinance-spec/sdk/go/gen/numinance/types/v1;typesv1\xa2\x02\x03NTX\xaa\x02\x12Numinance.Types.V1\xca\x02\x12Numinance\\Types\\V1\xe2\x02\x1eNuminance\\Types\\V1\\GPBMetadata\xea\x02\x14Numinance::Types::V1b\x06proto3"
 
@@ -994,7 +1101,7 @@ func file_numinance_types_v1_types_proto_rawDescGZIP() []byte {
 	return file_numinance_types_v1_types_proto_rawDescData
 }
 
-var file_numinance_types_v1_types_proto_enumTypes = make([]protoimpl.EnumInfo, 9)
+var file_numinance_types_v1_types_proto_enumTypes = make([]protoimpl.EnumInfo, 10)
 var file_numinance_types_v1_types_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
 var file_numinance_types_v1_types_proto_goTypes = []any{
 	(PrincipalKind)(0),      // 0: numinance.types.v1.PrincipalKind
@@ -1006,16 +1113,17 @@ var file_numinance_types_v1_types_proto_goTypes = []any{
 	(DecisionOutcome)(0),    // 6: numinance.types.v1.DecisionOutcome
 	(BreakerPosition)(0),    // 7: numinance.types.v1.BreakerPosition
 	(ExecutorCapability)(0), // 8: numinance.types.v1.ExecutorCapability
-	(*Digest)(nil),          // 9: numinance.types.v1.Digest
-	(*Reference)(nil),       // 10: numinance.types.v1.Reference
+	(SessionMode)(0),        // 9: numinance.types.v1.SessionMode
+	(*Digest)(nil),          // 10: numinance.types.v1.Digest
+	(*Reference)(nil),       // 11: numinance.types.v1.Reference
 }
 var file_numinance_types_v1_types_proto_depIdxs = []int32{
-	9, // 0: numinance.types.v1.Reference.sha256:type_name -> numinance.types.v1.Digest
-	1, // [1:1] is the sub-list for method output_type
-	1, // [1:1] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	10, // 0: numinance.types.v1.Reference.sha256:type_name -> numinance.types.v1.Digest
+	1,  // [1:1] is the sub-list for method output_type
+	1,  // [1:1] is the sub-list for method input_type
+	1,  // [1:1] is the sub-list for extension type_name
+	1,  // [1:1] is the sub-list for extension extendee
+	0,  // [0:1] is the sub-list for field type_name
 }
 
 func init() { file_numinance_types_v1_types_proto_init() }
@@ -1028,7 +1136,7 @@ func file_numinance_types_v1_types_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_numinance_types_v1_types_proto_rawDesc), len(file_numinance_types_v1_types_proto_rawDesc)),
-			NumEnums:      9,
+			NumEnums:      10,
 			NumMessages:   2,
 			NumExtensions: 0,
 			NumServices:   0,

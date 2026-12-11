@@ -29,7 +29,7 @@
       "properties": {
         "executor_id": { "type": "string", "description": "Executor identity; free text of at most 256 bytes." },
         "model_id": { "type": "string", "description": "Model identity; free text of at most 256 bytes; absent when none." },
-        "sandbox_profile": { "type": "string", "enum": ["process", "container", "gvisor", "microvm"] },
+        "sandbox_profile": { "type": "string", "enum": ["process", "container", "gvisor", "microvm", "host"] },
         "sandbox_image_digest": { "$ref": "#/$defs/digest" }
       }
     },

@@ -5,6 +5,7 @@ package numinance.kinds.v1;
 
 import "google/protobuf/struct.proto";
 import "numinance/annotations/v1/annotations.proto";
+import "numinance/evidence/v1/record.proto";
 import "numinance/kinds/v1/meta.proto";
 import "numinance/types/v1/types.proto";
 
@@ -34,6 +35,20 @@ message AutonomyPolicySpec {
   // floors cap the level; only an org-scoped kind or a control pack may set them. Absent in the org means the shipped
   // floor (Suggest for HIGH and PRIVILEGED, PR for the rest); only org floors displace it, pack floors only add caps.
   AutonomyFloors floors = 3 [(merge) = MERGE_DIRECTIVE_FORBID, (numinance.annotations.v1.field).since = "1.0.0"];
+  // readiness_floors bind the readiness score of numi discover to the autonomy ceiling (design sections 8 and 12, ADR
+  // 0078): when the repository's score is below a floor's min_score, no change resolves above that floor's max_level;
+  // when several match, the lowest max_level holds. They can only lower the ceiling and never raise it; a repository
+  // with no score yet counts as score 0. Only an org-scoped kind or a control pack sets them: the loader refuses them
+  // below org scope (a list cannot carry MERGE_DIRECTIVE_FORBID).
+  repeated ReadinessFloor readiness_floors = 4 [json_name = "readiness_floors", (numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// ReadinessFloor caps the autonomy level of a repository whose readiness score is below min_score.
+message ReadinessFloor {
+  // min_score is required: the readiness score, 0 to 100, a repository needs to escape this cap.
+  optional uint32 min_score = 1 [json_name = "min_score", (numinance.annotations.v1.field).since = "1.3.0"];
+  // max_level is required: the highest level a change of a repository below min_score resolves to.
+  numinance.types.v1.AutonomyLevel max_level = 2 [json_name = "max_level", (numinance.annotations.v1.field).since = "1.3.0"];
 }
 
 // AutonomyDefaults is the level used when no rule matches.
@@ -52,6 +67,9 @@ message AutonomyMatch {
   optional numinance.annotations.v1.RiskClass risk = 2 [(numinance.annotations.v1.field).since = "1.0.0"];
   // environment is the name of the environment the change acts in.
   optional string environment = 3 [(numinance.annotations.v1.field).since = "1.0.0"];
+  // sandbox_profile is the sandbox profile the work unit runs under, a policy input (design section 13). In a floor it
+  // matches exactly.
+  optional numinance.evidence.v1.SandboxProfile sandbox_profile = 4 [json_name = "sandbox_profile", (numinance.annotations.v1.field).since = "1.3.0"];
 }
 
 // AutonomyRule sets the level of the changes it matches.

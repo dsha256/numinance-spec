@@ -96,7 +96,8 @@
             "CHANGE_STATE_PAUSED",
             "CHANGE_STATE_CLOSED",
             "CHANGE_STATE_ABANDONED",
-            "CHANGE_STATE_ROLLED_BACK"
+            "CHANGE_STATE_ROLLED_BACK",
+            "CHANGE_STATE_IN_REVIEW"
           ],
           "title": "Change State",
           "type": "string"

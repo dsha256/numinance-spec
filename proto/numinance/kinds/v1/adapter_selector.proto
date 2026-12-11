@@ -64,6 +64,9 @@ message AdapterPorts {
   // knowledge names the KnowledgeConnection objects the scope may read; a narrower scope's list replaces the wider one.
   // Deprecated in 1.3.0: a knowledge source is an MCP-backed plugin named in AdapterSelectorSpec.tools (design sections 14 and 17).
   repeated string knowledge = 8 [(numinance.annotations.v1.field) = {since: "1.0.0", deprecated_in: "1.3.0", replaced_by: "numinance.kinds.v1.AdapterSelectorSpec.tools"}];
+  // messaging binds the messaging port: intake acknowledgement, the one clarifying question, status and replies
+  // (design section 7).
+  AdapterBinding messaging = 9 [(merge) = MERGE_DIRECTIVE_REPLACE, (numinance.annotations.v1.field).since = "1.3.0"];
 }
 
 // AdapterBinding is one provider installation serving a port.

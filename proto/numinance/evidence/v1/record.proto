@@ -5,7 +5,7 @@
 // Signing (Record, Attestation, BundleManifest): signature = Ed25519(runner_key, context || sha256(canonical message with signature empty)), where context is the message's fully qualified name, here "numinance.evidence.v1.Record". signing_key_id is inside the hash and set before hashing.
 // Every hash and digest is a numinance.types.v1.Digest, "sha256:" plus 64 lowercase hex characters. signing_key_id is the Digest of the runner public key; public keys travel in the bundle's provenance/ directory.
 // Corrections are new records that set corrects_record_hash; nothing is updated or deleted. Denied actions are recorded with the same schema and ACTION_OUTCOME_DENIED. Large artifacts are referenced, never embedded. Only the evidence context under the runner identity appends.
-// Bounds a decoder enforces: lifecycle.from and to are 1 to 32 bytes of [a-z_]; row_version is 1 to 2^53-1; ids and actor_principal are printable ASCII of at most 256 bytes with no leading or trailing space; action is at most 128 bytes; executor_id and model_id are at most 256 bytes of printable UTF-8 (no control, format or non-ASCII space characters) with no leading or trailing space; inputs and outputs hold at most 1024 entries each; signature is empty or 64 bytes.
+// Bounds a decoder enforces: lifecycle.from and to are 1 to 32 bytes of [a-z_]; row_version is 1 to 2^53-1; ids and actor_principal are printable ASCII of at most 256 bytes with no leading or trailing space; action is at most 128 bytes; executor_id and model_id are at most 256 bytes of printable UTF-8 (no control, format or non-ASCII space characters) with no leading or trailing space; inputs and outputs hold at most 1024 entries each; signature is empty or 64 bytes; model_provider, inference_geo and retention_mode are empty or 1 to 64 bytes of [a-z0-9._-]; co_author_principals holds at most 64 entries (since 1.3.0).
 syntax = "proto3";
 
 package numinance.evidence.v1;
@@ -18,7 +18,10 @@ import "numinance/types/v1/types.proto";
 enum SandboxProfile {
   // Zero value; it has no meaning and is rejected.
   SANDBOX_PROFILE_UNSPECIFIED = 0;
-  // Process-level isolation only; capped at Implement and LOW.
+  // Process-level isolation only; capped at Implement and LOW. Deprecated in 1.3.0, replaced by SANDBOX_PROFILE_HOST
+  // (design section 13): the number stays readable so earlier records verify, and no producer emits it for a run
+  // started on spec 1.3.0 or later. Enum values cannot carry the field option, so deprecated_in 1.3.0 and
+  // replaced_by SANDBOX_PROFILE_HOST are stated here rather than through the proto deprecated option.
   SANDBOX_PROFILE_PROCESS = 1;
   // Container isolation; capped at PR and MEDIUM.
   SANDBOX_PROFILE_CONTAINER = 2;
@@ -26,6 +29,25 @@ enum SandboxProfile {
   SANDBOX_PROFILE_GVISOR = 3;
   // Reserved for a later microVM adapter (ADR 0033). No adapter emits it and the sandbox provider and the policy decision point refuse it; evidence readers accept the number so later records stay readable. It satisfies no floor and carries no ceiling until the microVM ADR lands; floors compare profiles through an explicit table, never by number.
   SANDBOX_PROFILE_MICROVM = 4;
+  // Native process, no container, a dedicated git worktree per run (since 1.3.0; design section 13). The harness's
+  // native sandbox and managed settings are mandatory and filesystem and network control are harness-enforced, so a
+  // record with this profile carries native_sandbox_settings_digest, managed_settings_digest and
+  // NETWORK_ENFORCEMENT_HARNESS, and no sandbox_image_digest (there is no image). Ceiling Observe to PR, never above
+  // PR. It replaces SANDBOX_PROFILE_PROCESS.
+  SANDBOX_PROFILE_HOST = 5;
+}
+
+// NetworkEnforcement says which component enforced the network and filesystem limits of the action (since 1.3.0;
+// design sections 12, 13 and 16). This enum may grow.
+enum NetworkEnforcement {
+  // Zero value; it has no meaning and is rejected when the field is present.
+  NETWORK_ENFORCEMENT_UNSPECIFIED = 0;
+  // The kernel enforced them: a network namespace routed only to the egress proxy, on a sandbox profile
+  // (container, gvisor, microvm).
+  NETWORK_ENFORCEMENT_KERNEL = 1;
+  // The harness's native sandbox enforced them, routing traffic to the egress proxy, on the host profile. Read-only
+  // rootfs, network namespace and host-canary guarantees are not claimed.
+  NETWORK_ENFORCEMENT_HARNESS = 2;
 }
 
 // ActionOutcome is how the recorded action ended.
@@ -100,6 +122,33 @@ message Record {
   uint32 canon_version = 27 [(numinance.annotations.v1.field).since = "1.0.0"];
   // The lifecycle edge this record receipts; unset on every other record. Accepted only when action is a lifecycle event (ADR 0042). Inside record_hash.
   Lifecycle lifecycle = 28 [(numinance.annotations.v1.field).since = "1.0.0"];
+  // Fields 29 to 36 are the CR-002 fields of design section 16 (since 1.3.0). They are absent keys in the canonical
+  // form when empty, so a record that sets none of them hashes exactly as before and canon_version stays 2
+  // (records-and-chain.md section 1, canonical-form.md). A verifier older than 1.3.0 refuses a record that sets one of
+  // them as an unknown field, so it fails closed rather than verifying a hash it cannot re-derive.
+  //
+  // Model provider profile the executor used (for example anthropic-api), a closed token of 1 to 64 bytes of
+  // [a-z0-9._-]; empty when no model was involved.
+  string model_provider = 29 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Inference geography the provider reported for the call, a closed token of 1 to 64 bytes of [a-z0-9._-]; empty when
+  // no model was involved.
+  string inference_geo = 30 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Retention mode of the model provider in force (a residency dimension, design section 11), a closed token of 1 to 64
+  // bytes of [a-z0-9._-]; empty when no model was involved.
+  string retention_mode = 31 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Digest of the harness's native sandbox settings in force; required with SANDBOX_PROFILE_HOST, inside record_hash.
+  numinance.types.v1.Digest native_sandbox_settings_digest = 32 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Digest of the harness's managed settings in force; required with SANDBOX_PROFILE_HOST, inside record_hash.
+  numinance.types.v1.Digest managed_settings_digest = 33 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Which component enforced network and filesystem limits; set with sandbox_profile, HARNESS exactly with
+  // SANDBOX_PROFILE_HOST.
+  NetworkEnforcement network_enforcement = 34 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Humans who steered, answered for or took over a run of this Change before the action (co-authors, excluded from
+  // approving it); at most 64, unique, sorted bytewise, each a principal under the actor_principal rule.
+  repeated string co_author_principals = 35 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Principal whose ticket, comment or signal triggered the action (the requester or an authorised reviewer), under the
+  // actor_principal rule; empty when the action had no external trigger. A trigger principal is never the author.
+  string trigger_principal = 36 [(numinance.annotations.v1.field).since = "1.3.0"];
 }
 
 // Lifecycle is the lifecycle edge a record receipts (ADR 0042). States are opaque lowercase tokens, so evidence never imports the states of a producer.

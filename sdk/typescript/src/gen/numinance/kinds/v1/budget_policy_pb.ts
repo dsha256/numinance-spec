@@ -18,7 +18,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file numinance/kinds/v1/budget_policy.proto.
  */
 export const file_numinance_kinds_v1_budget_policy: GenFile = /*@__PURE__*/
-  fileDesc("CiZudW1pbmFuY2Uva2luZHMvdjEvYnVkZ2V0X3BvbGljeS5wcm90bxISbnVtaW5hbmNlLmtpbmRzLnYxIucCCgxCdWRnZXRQb2xpY3kSIAoLYXBpX3ZlcnNpb24YASABKAlCC5K1GAcKBTEuMC4wEhkKBGtpbmQYAiABKAlCC5K1GAcKBTEuMC4wEjsKCG1ldGFkYXRhGAMgASgLMhwubnVtaW5hbmNlLmtpbmRzLnYxLk1ldGFkYXRhQguStRgHCgUxLjAuMBI/CgRzcGVjGAQgASgLMiQubnVtaW5hbmNlLmtpbmRzLnYxLkJ1ZGdldFBvbGljeVNwZWNCC5K1GAcKBTEuMC4wElEKCmV4dGVuc2lvbnMYBSADKAsyMC5udW1pbmFuY2Uua2luZHMudjEuQnVkZ2V0UG9saWN5LkV4dGVuc2lvbnNFbnRyeUILkrUYBwoFMS4wLjAaSQoPRXh0ZW5zaW9uc0VudHJ5EgsKA2tleRgBIAEoCRIlCgV2YWx1ZRgCIAEoCzIWLmdvb2dsZS5wcm90b2J1Zi5WYWx1ZToCOAEi1QUKEEJ1ZGdldFBvbGljeVNwZWMSIAoGdG9rZW5zGAEgASgNQguStRgHCgUxLjAuMEgAiAEBEkYKCndhbGxfY2xvY2sYAiABKAsyGS5nb29nbGUucHJvdG9idWYuRHVyYXRpb25CC5K1GAcKBTEuMC4wUgp3YWxsX2Nsb2NrEjAKCnRvb2xfY2FsbHMYAyABKA1CC5K1GAcKBTEuMC4wSAFSCnRvb2xfY2FsbHOIAQESNgoNZmlsZXNfY2hhbmdlZBgEIAEoDUILkrUYBwoFMS4wLjBIAlINZmlsZXNfY2hhbmdlZIgBARI2Cg1saW5lc19jaGFuZ2VkGAUgASgNQguStRgHCgUxLjAuMEgDUg1saW5lc19jaGFuZ2VkiAEBEiYKDHJlcG9zaXRvcmllcxgGIAEoDUILkrUYBwoFMS4wLjBIBIgBARIiCghzZXJ2aWNlcxgHIAEoDUILkrUYBwoFMS4wLjBIBYgBARJEChRuZXR3b3JrX2Rlc3RpbmF0aW9ucxgIIAEoDUILkrUYBwoFMS4wLjBIBlIUbmV0d29ya19kZXN0aW5hdGlvbnOIAQESIQoHcmV0cmllcxgJIAEoDUILkrUYBwoFMS4wLjBIB4gBARJnChNtYXhfcmlza19lc2NhbGF0aW9uGAogASgOMiMubnVtaW5hbmNlLmFubm90YXRpb25zLnYxLlJpc2tDbGFzc0ILkrUYBwoFMS4wLjBICFITbWF4X3Jpc2tfZXNjYWxhdGlvbogBAUIJCgdfdG9rZW5zQg0KC190b29sX2NhbGxzQhAKDl9maWxlc19jaGFuZ2VkQhAKDl9saW5lc19jaGFuZ2VkQg8KDV9yZXBvc2l0b3JpZXNCCwoJX3NlcnZpY2VzQhcKFV9uZXR3b3JrX2Rlc3RpbmF0aW9uc0IKCghfcmV0cmllc0IWChRfbWF4X3Jpc2tfZXNjYWxhdGlvbkLgAQoWY29tLm51bWluYW5jZS5raW5kcy52MUIRQnVkZ2V0UG9saWN5UHJvdG9QAVpJZ2l0aHViLmNvbS9udW1pbmFuY2UvbnVtaW5hbmNlLXNwZWMvc2RrL2dvL2dlbi9udW1pbmFuY2Uva2luZHMvdjE7a2luZHN2MaICA05LWKoCEk51bWluYW5jZS5LaW5kcy5WMcoCEk51bWluYW5jZVxLaW5kc1xWMeICHk51bWluYW5jZVxLaW5kc1xWMVxHUEJNZXRhZGF0YeoCFE51bWluYW5jZTo6S2luZHM6OlYxYgZwcm90bzM", [file_google_protobuf_duration, file_google_protobuf_struct, file_numinance_annotations_v1_annotations, file_numinance_kinds_v1_meta]);
+  fileDesc("CiZudW1pbmFuY2Uva2luZHMvdjEvYnVkZ2V0X3BvbGljeS5wcm90bxISbnVtaW5hbmNlLmtpbmRzLnYxIucCCgxCdWRnZXRQb2xpY3kSIAoLYXBpX3ZlcnNpb24YASABKAlCC5K1GAcKBTEuMC4wEhkKBGtpbmQYAiABKAlCC5K1GAcKBTEuMC4wEjsKCG1ldGFkYXRhGAMgASgLMhwubnVtaW5hbmNlLmtpbmRzLnYxLk1ldGFkYXRhQguStRgHCgUxLjAuMBI/CgRzcGVjGAQgASgLMiQubnVtaW5hbmNlLmtpbmRzLnYxLkJ1ZGdldFBvbGljeVNwZWNCC5K1GAcKBTEuMC4wElEKCmV4dGVuc2lvbnMYBSADKAsyMC5udW1pbmFuY2Uua2luZHMudjEuQnVkZ2V0UG9saWN5LkV4dGVuc2lvbnNFbnRyeUILkrUYBwoFMS4wLjAaSQoPRXh0ZW5zaW9uc0VudHJ5EgsKA2tleRgBIAEoCRIlCgV2YWx1ZRgCIAEoCzIWLmdvb2dsZS5wcm90b2J1Zi5WYWx1ZToCOAEihQcKEEJ1ZGdldFBvbGljeVNwZWMSIAoGdG9rZW5zGAEgASgNQguStRgHCgUxLjAuMEgAiAEBEkYKCndhbGxfY2xvY2sYAiABKAsyGS5nb29nbGUucHJvdG9idWYuRHVyYXRpb25CC5K1GAcKBTEuMC4wUgp3YWxsX2Nsb2NrEmQKCnRvb2xfY2FsbHMYAyABKA1CP5K1GDsKBTEuMC4wEgUxLjMuMBorbnVtaW5hbmNlLmtpbmRzLnYxLkJ1ZGdldFBvbGljeVNwZWMuZ2F0ZXdheUgBUgp0b29sX2NhbGxziAEBEjYKDWZpbGVzX2NoYW5nZWQYBCABKA1CC5K1GAcKBTEuMC4wSAJSDWZpbGVzX2NoYW5nZWSIAQESNgoNbGluZXNfY2hhbmdlZBgFIAEoDUILkrUYBwoFMS4wLjBIA1INbGluZXNfY2hhbmdlZIgBARImCgxyZXBvc2l0b3JpZXMYBiABKA1CC5K1GAcKBTEuMC4wSASIAQESIgoIc2VydmljZXMYByABKA1CC5K1GAcKBTEuMC4wSAWIAQESRAoUbmV0d29ya19kZXN0aW5hdGlvbnMYCCABKA1CC5K1GAcKBTEuMC4wSAZSFG5ldHdvcmtfZGVzdGluYXRpb25ziAEBEiEKB3JldHJpZXMYCSABKA1CC5K1GAcKBTEuMC4wSAeIAQESZwoTbWF4X3Jpc2tfZXNjYWxhdGlvbhgKIAEoDjIjLm51bWluYW5jZS5hbm5vdGF0aW9ucy52MS5SaXNrQ2xhc3NCC5K1GAcKBTEuMC4wSAhSE21heF9yaXNrX2VzY2FsYXRpb26IAQESLAoIY29zdF91c2QYCyABKAFCC5K1GAcKBTEuMy4wSAlSCGNvc3RfdXNkiAEBEj8KB2dhdGV3YXkYDCABKAsyIS5udW1pbmFuY2Uua2luZHMudjEuR2F0ZXdheUJ1ZGdldEILkrUYBwoFMS4zLjBCCQoHX3Rva2Vuc0INCgtfdG9vbF9jYWxsc0IQCg5fZmlsZXNfY2hhbmdlZEIQCg5fbGluZXNfY2hhbmdlZEIPCg1fcmVwb3NpdG9yaWVzQgsKCV9zZXJ2aWNlc0IXChVfbmV0d29ya19kZXN0aW5hdGlvbnNCCgoIX3JldHJpZXNCFgoUX21heF9yaXNrX2VzY2FsYXRpb25CCwoJX2Nvc3RfdXNkIngKDUdhdGV3YXlCdWRnZXQSHwoFYnl0ZXMYASABKA1CC5K1GAcKBTEuMy4wSACIAQESPAoFYnVyc3QYAiABKAsyIC5udW1pbmFuY2Uua2luZHMudjEuR2F0ZXdheUJ1cnN0QguStRgHCgUxLjMuMEIICgZfYnl0ZXMivAEKDEdhdGV3YXlCdXJzdBIsCghjb3N0X3VzZBgBIAEoAUILkrUYBwoFMS4zLjBIAFIIY29zdF91c2SIAQESRgoKd2FsbF9jbG9jaxgCIAEoCzIZLmdvb2dsZS5wcm90b2J1Zi5EdXJhdGlvbkILkrUYBwoFMS4zLjBSCndhbGxfY2xvY2sSHwoFYnl0ZXMYAyABKA1CC5K1GAcKBTEuMy4wSAGIAQFCCwoJX2Nvc3RfdXNkQggKBl9ieXRlc0LgAQoWY29tLm51bWluYW5jZS5raW5kcy52MUIRQnVkZ2V0UG9saWN5UHJvdG9QAVpJZ2l0aHViLmNvbS9udW1pbmFuY2UvbnVtaW5hbmNlLXNwZWMvc2RrL2dvL2dlbi9udW1pbmFuY2Uva2luZHMvdjE7a2luZHN2MaICA05LWKoCEk51bWluYW5jZS5LaW5kcy5WMcoCEk51bWluYW5jZVxLaW5kc1xWMeICHk51bWluYW5jZVxLaW5kc1xWMVxHUEJNZXRhZGF0YeoCFE51bWluYW5jZTo6S2luZHM6OlYxYgZwcm90bzM", [file_google_protobuf_duration, file_google_protobuf_struct, file_numinance_annotations_v1_annotations, file_numinance_kinds_v1_meta]);
 
 /**
  * BudgetPolicy sets the per-Change and per-run limits; exhaustion pauses and escalates.
@@ -90,7 +90,9 @@ export type BudgetPolicySpec = Message<"numinance.kinds.v1.BudgetPolicySpec"> & 
   wallClock?: Duration | undefined;
 
   /**
-   * tool_calls is the maximum number of tool calls.
+   * tool_calls is the maximum number of tool calls. Deprecated in 1.3.0: budgets never count calls (design sections 8 and
+   * 12); gateway tool calls are budgeted by cost, wall clock and bytes in gateway. The loader reports a DEPRECATED
+   * diagnostic when it is set.
    *
    * @generated from field: optional uint32 tool_calls = 3 [json_name = "tool_calls"];
    */
@@ -144,6 +146,21 @@ export type BudgetPolicySpec = Message<"numinance.kinds.v1.BudgetPolicySpec"> & 
    * @generated from field: optional numinance.annotations.v1.RiskClass max_risk_escalation = 10 [json_name = "max_risk_escalation"];
    */
   maxRiskEscalation?: RiskClass | undefined;
+
+  /**
+   * cost_usd is the maximum model and gateway spend in US dollars, a finite number of at least 0.
+   *
+   * @generated from field: optional double cost_usd = 11 [json_name = "cost_usd"];
+   */
+  costUsd?: number | undefined;
+
+  /**
+   * gateway bounds the tool gateway by bytes and a per-request burst ceiling; absent means no gateway limit beyond
+   * cost_usd and wall_clock. It merges field by field.
+   *
+   * @generated from field: numinance.kinds.v1.GatewayBudget gateway = 12;
+   */
+  gateway?: GatewayBudget | undefined;
 };
 
 /**
@@ -152,4 +169,68 @@ export type BudgetPolicySpec = Message<"numinance.kinds.v1.BudgetPolicySpec"> & 
  */
 export const BudgetPolicySpecSchema: GenMessage<BudgetPolicySpec> = /*@__PURE__*/
   messageDesc(file_numinance_kinds_v1_budget_policy, 1);
+
+/**
+ * GatewayBudget bounds the tool calls of a run through the gateway by bytes, with a per-request burst ceiling; never by
+ * call count (design section 12, ADR 0076). Vendor-quota rate limits are per connection, not here.
+ *
+ * @generated from message numinance.kinds.v1.GatewayBudget
+ */
+export type GatewayBudget = Message<"numinance.kinds.v1.GatewayBudget"> & {
+  /**
+   * bytes is the maximum number of request and response bytes through the gateway, at most 4294967295.
+   *
+   * @generated from field: optional uint32 bytes = 1;
+   */
+  bytes?: number | undefined;
+
+  /**
+   * burst is the ceiling of one gateway request; a request above any of its limits is refused.
+   *
+   * @generated from field: numinance.kinds.v1.GatewayBurst burst = 2;
+   */
+  burst?: GatewayBurst | undefined;
+};
+
+/**
+ * Describes the message numinance.kinds.v1.GatewayBudget.
+ * Use `create(GatewayBudgetSchema)` to create a new message.
+ */
+export const GatewayBudgetSchema: GenMessage<GatewayBudget> = /*@__PURE__*/
+  messageDesc(file_numinance_kinds_v1_budget_policy, 2);
+
+/**
+ * GatewayBurst is the per-request ceiling of a gateway tool call.
+ *
+ * @generated from message numinance.kinds.v1.GatewayBurst
+ */
+export type GatewayBurst = Message<"numinance.kinds.v1.GatewayBurst"> & {
+  /**
+   * cost_usd is the maximum spend of one request in US dollars, a finite number of at least 0.
+   *
+   * @generated from field: optional double cost_usd = 1 [json_name = "cost_usd"];
+   */
+  costUsd?: number | undefined;
+
+  /**
+   * wall_clock is the maximum elapsed time of one request.
+   *
+   * @generated from field: google.protobuf.Duration wall_clock = 2 [json_name = "wall_clock"];
+   */
+  wallClock?: Duration | undefined;
+
+  /**
+   * bytes is the maximum request and response bytes of one request.
+   *
+   * @generated from field: optional uint32 bytes = 3;
+   */
+  bytes?: number | undefined;
+};
+
+/**
+ * Describes the message numinance.kinds.v1.GatewayBurst.
+ * Use `create(GatewayBurstSchema)` to create a new message.
+ */
+export const GatewayBurstSchema: GenMessage<GatewayBurst> = /*@__PURE__*/
+  messageDesc(file_numinance_kinds_v1_budget_policy, 3);
 

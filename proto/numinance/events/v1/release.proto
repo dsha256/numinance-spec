@@ -1,0 +1,84 @@
+// The events the release context publishes (design section 9, row release; section 10): PullRequestOpened.v1,
+// Merged.v1, ReleaseStarted.v1, CanaryPassed.v1, CanaryFailed.v1, RolledBack.v1. Every message is since 1.3.0. Event
+// names are <Fact>.v1 with no context prefix.
+// Reference-only: ids, repository and pipeline identifiers, commit ids, bounded numbers and enum codes. No PR title,
+// description, review comment, log or diff enters.
+// Notifications only: a consumer never merges, releases or rolls back on one of these events alone.
+syntax = "proto3";
+
+package numinance.events.v1;
+
+import "numinance/annotations/v1/annotations.proto";
+
+// PullRequestOpened is the payload of PullRequestOpened.v1: the author opened the pull request of the Change, as a draft
+// at the first CHECKPOINT of Implementing.
+message PullRequestOpened {
+  // Change the pull request is for, chg_ prefixed.
+  string change_id = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Repository identifier as the scm provider names it (owner/name or project/name), printable ASCII of at most 256 bytes.
+  string repository = 2 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Pull request number in the repository, 1 to 2^53-1.
+  uint64 number = 3 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Head commit id, 40 or 64 lowercase hex characters.
+  string head_commit = 4 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // True when the pull request was opened as a draft.
+  bool draft = 5 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// Merged is the payload of Merged.v1: the release identity merged the pull request.
+message Merged {
+  // Change merged, chg_ prefixed.
+  string change_id = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Repository identifier, as in PullRequestOpened.
+  string repository = 2 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Pull request number, 1 to 2^53-1.
+  uint64 number = 3 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Merge commit id, 40 or 64 lowercase hex characters.
+  string merge_commit = 4 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// ReleaseStarted is the payload of ReleaseStarted.v1: the customer release pipeline was started under the release identity.
+message ReleaseStarted {
+  // Change released, chg_ prefixed.
+  string change_id = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Pipeline identifier as the ciexecutor or cdprovider names it, printable ASCII of at most 256 bytes.
+  string pipeline = 2 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Operation id of the started pipeline run, printable ASCII of at most 256 bytes.
+  string operation_id = 3 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Commit id released, 40 or 64 lowercase hex characters.
+  string commit = 4 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// CanaryPassed is the payload of CanaryPassed.v1: the canary window passed against SLOs and invariants.
+message CanaryPassed {
+  // Change observed, chg_ prefixed.
+  string change_id = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// CanaryFailed is the payload of CanaryFailed.v1: the canary window failed; the Change moves to Recovering.
+message CanaryFailed {
+  // Change observed, chg_ prefixed.
+  string change_id = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// RollbackReason is why a production deployment was rolled back (since 1.3.0). This enum may grow.
+enum RollbackReason {
+  // ROLLBACK_REASON_UNSPECIFIED is the zero value; a consumer rejects it.
+  ROLLBACK_REASON_UNSPECIFIED = 0;
+  // ROLLBACK_REASON_CANARY_REGRESSION is a regression observed in a canary stage.
+  ROLLBACK_REASON_CANARY_REGRESSION = 1;
+  // ROLLBACK_REASON_INCIDENT is an admitted incident.
+  ROLLBACK_REASON_INCIDENT = 2;
+}
+
+// RolledBack is the payload of RolledBack.v1: the release identity rolled the production deployment of the Change back
+// through the cdprovider port. It is not ChangeRolledBack.v1, which the change context publishes when the Change reaches
+// its terminal state.
+message RolledBack {
+  // Change rolled back, chg_ prefixed.
+  string change_id = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Deployment id as the cdprovider names it, printable ASCII of at most 256 bytes.
+  string deployment_id = 2 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Why; a consumer rejects ROLLBACK_REASON_UNSPECIFIED.
+  RollbackReason reason = 3 [(numinance.annotations.v1.field).since = "1.3.0"];
+}

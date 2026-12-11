@@ -2,8 +2,8 @@
 //
 // The plugin, evidence and events packages and the ports import these types
 // and must not copy them, so each value has one wire definition. The package
-// has no services. Every element is since 1.0.0; enum values cannot carry the
-// field option. Enum numbers are fixed identifiers of the Numinance runtime.
+// has no services. Every element is since 1.0.0 unless its comment names a later
+// version; enum values cannot carry the field option, so they state it in the comment. Enum numbers are fixed identifiers of the Numinance runtime.
 //
 // Enums are closed: a consumer MUST reject the zero value and any number it
 // does not recognise, before any comparison, exactly as it rejects a missing
@@ -142,7 +142,8 @@ enum ChangeState {
   CHANGE_STATE_REHEARSING = 10;
   // CHANGE_STATE_RELEASE_GATE is entered when policy is evaluated on all evidence.
   CHANGE_STATE_RELEASE_GATE = 11;
-  // CHANGE_STATE_MERGING is entered when the PR is opened, or merged when autonomy allows.
+  // CHANGE_STATE_MERGING is entered when the draft PR is marked ready for review, or merged when autonomy allows.
+  // It exits to CHANGE_STATE_IN_REVIEW (PR level) or CHANGE_STATE_RELEASING (if the level allows).
   CHANGE_STATE_MERGING = 12;
   // CHANGE_STATE_RELEASING is entered when the customer pipeline is invoked under the release identity.
   CHANGE_STATE_RELEASING = 13;
@@ -160,6 +161,12 @@ enum ChangeState {
   CHANGE_STATE_ABANDONED = 19;
   // CHANGE_STATE_ROLLED_BACK is terminal; the evidence is sealed.
   CHANGE_STATE_ROLLED_BACK = 20;
+  // CHANGE_STATE_IN_REVIEW is entered when a ready PR is open (since 1.3.0, added by CR-002). Review comments from
+  // authorised reviewers and allow-listed bots, CI results, merge conflicts and base-branch drift are handled here.
+  // It exits to CHANGE_STATE_IMPLEMENTING (an authorised review comment, a CI failure, a conflict or a stale branch,
+  // within the playbook bounds), CHANGE_STATE_CLOSED (the PR merged or closed by a human) or CHANGE_STATE_ESCALATED
+  // (bounds exhausted). It is an active state, not terminal. A consumer older than 1.3.0 rejects the number as unknown.
+  CHANGE_STATE_IN_REVIEW = 21;
 }
 
 // FindingSeverity is the severity of a verifier finding and of the rule that
@@ -241,6 +248,35 @@ enum ExecutorCapability {
   EXECUTOR_CAPABILITY_NATIVE_SANDBOX = 11;
   // EXECUTOR_CAPABILITY_CONTEXT_PERSISTENCE keeps context across runs.
   EXECUTOR_CAPABILITY_CONTEXT_PERSISTENCE = 12;
+  // EXECUTOR_CAPABILITY_SESSION_RESUME continues the same native session under a new grant or mode (Resume; since
+  // 1.3.0). An executor without it is restarted from the last snapshot instead.
+  EXECUTOR_CAPABILITY_SESSION_RESUME = 13;
+  // EXECUTOR_CAPABILITY_SESSION_FORK starts a new session from the state of an existing one (since 1.3.0).
+  EXECUTOR_CAPABILITY_SESSION_FORK = 14;
+  // EXECUTOR_CAPABILITY_PLAN_MODE runs a session in PLAN mode, producing a plan artifact without writing (since 1.3.0).
+  EXECUTOR_CAPABILITY_PLAN_MODE = 15;
+  // EXECUTOR_CAPABILITY_STEER accepts human guidance into a running session (Steer; since 1.3.0).
+  EXECUTOR_CAPABILITY_STEER = 16;
+  // EXECUTOR_CAPABILITY_INTERRUPT stops a running session at the next safe point (Interrupt; since 1.3.0).
+  EXECUTOR_CAPABILITY_INTERRUPT = 17;
+  // EXECUTOR_CAPABILITY_SCRIPTED_TOOL_CALLS calls gateway tools from the harness's own scripted or programmatic tool
+  // calling (since 1.3.0). The executor declares it from a runtime probe, never from a hard-coded value; each call
+  // still gets its own decision and receipt.
+  EXECUTOR_CAPABILITY_SCRIPTED_TOOL_CALLS = 18;
+  // EXECUTOR_CAPABILITY_MANAGED_SETTINGS runs under managed settings the harness user cannot override (since 1.3.0).
+  // On the host sandbox profile the runner refuses to start a run without it.
+  EXECUTOR_CAPABILITY_MANAGED_SETTINGS = 19;
+}
+
+// SessionMode is the mode a harness session runs in (since 1.3.0; design section 11, session interface). Planning is
+// StartSession in PLAN mode followed by Resume in EXECUTE mode in the same session.
+enum SessionMode {
+  // SESSION_MODE_UNSPECIFIED is the zero value; it is rejected by the host.
+  SESSION_MODE_UNSPECIFIED = 0;
+  // SESSION_MODE_PLAN produces a plan artifact and writes nothing.
+  SESSION_MODE_PLAN = 1;
+  // SESSION_MODE_EXECUTE implements under the session's author grant.
+  SESSION_MODE_EXECUTE = 2;
 }
 
 // Digest is a sha256 content digest as "sha256:" plus 64 lowercase hex characters.

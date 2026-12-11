@@ -57,6 +57,19 @@
           ],
           "title": "Risk Class",
           "type": "string"
+        },
+        "sandbox_profile": {
+          "description": "sandbox_profile is the sandbox profile the work unit runs under, a policy input (design section 13). In a floor it\n matches exactly.",
+          "enum": [
+            "SANDBOX_PROFILE_UNSPECIFIED",
+            "SANDBOX_PROFILE_PROCESS",
+            "SANDBOX_PROFILE_CONTAINER",
+            "SANDBOX_PROFILE_GVISOR",
+            "SANDBOX_PROFILE_MICROVM",
+            "SANDBOX_PROFILE_HOST"
+          ],
+          "title": "Sandbox Profile",
+          "type": "string"
         }
       },
       "title": "Autonomy Match",

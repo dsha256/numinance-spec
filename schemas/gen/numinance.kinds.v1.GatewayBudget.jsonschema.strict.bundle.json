@@ -1,0 +1,67 @@
+{
+  "$defs": {
+    "google.protobuf.Duration.jsonschema.strict.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "format": "duration",
+      "title": "Duration",
+      "type": "string"
+    },
+    "numinance.kinds.v1.GatewayBudget.jsonschema.strict.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "GatewayBudget bounds the tool calls of a run through the gateway by bytes, with a per-request burst ceiling; never by\n call count (design section 12, ADR 0076). Vendor-quota rate limits are per connection, not here.",
+      "properties": {
+        "burst": {
+          "$ref": "#/$defs/numinance.kinds.v1.GatewayBurst.jsonschema.strict.json",
+          "description": "burst is the ceiling of one gateway request; a request above any of its limits is refused."
+        },
+        "bytes": {
+          "description": "bytes is the maximum number of request and response bytes through the gateway, at most 4294967295.",
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "title": "Gateway Budget",
+      "type": "object"
+    },
+    "numinance.kinds.v1.GatewayBurst.jsonschema.strict.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "GatewayBurst is the per-request ceiling of a gateway tool call.",
+      "properties": {
+        "bytes": {
+          "description": "bytes is the maximum request and response bytes of one request.",
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "cost_usd": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "enum": [
+                "Infinity",
+                "-Infinity",
+                "NaN"
+              ],
+              "type": "string"
+            }
+          ],
+          "description": "cost_usd is the maximum spend of one request in US dollars, a finite number of at least 0."
+        },
+        "wall_clock": {
+          "$ref": "#/$defs/google.protobuf.Duration.jsonschema.strict.json",
+          "description": "wall_clock is the maximum elapsed time of one request."
+        }
+      },
+      "title": "Gateway Burst",
+      "type": "object"
+    }
+  },
+  "$id": "numinance.kinds.v1.GatewayBudget.jsonschema.strict.bundle.json",
+  "$ref": "#/$defs/numinance.kinds.v1.GatewayBudget.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

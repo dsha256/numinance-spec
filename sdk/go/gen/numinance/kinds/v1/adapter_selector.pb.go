@@ -251,7 +251,10 @@ type AdapterPorts struct {
 	Observability *AdapterBinding `protobuf:"bytes,7,opt,name=observability,proto3" json:"observability,omitempty"`
 	// knowledge names the KnowledgeConnection objects the scope may read; a narrower scope's list replaces the wider one.
 	// Deprecated in 1.3.0: a knowledge source is an MCP-backed plugin named in AdapterSelectorSpec.tools (design sections 14 and 17).
-	Knowledge     []string `protobuf:"bytes,8,rep,name=knowledge,proto3" json:"knowledge,omitempty"`
+	Knowledge []string `protobuf:"bytes,8,rep,name=knowledge,proto3" json:"knowledge,omitempty"`
+	// messaging binds the messaging port: intake acknowledgement, the one clarifying question, status and replies
+	// (design section 7).
+	Messaging     *AdapterBinding `protobuf:"bytes,9,opt,name=messaging,proto3" json:"messaging,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -338,6 +341,13 @@ func (x *AdapterPorts) GetObservability() *AdapterBinding {
 func (x *AdapterPorts) GetKnowledge() []string {
 	if x != nil {
 		return x.Knowledge
+	}
+	return nil
+}
+
+func (x *AdapterPorts) GetMessaging() *AdapterBinding {
+	if x != nil {
+		return x.Messaging
 	}
 	return nil
 }
@@ -433,7 +443,7 @@ const file_numinance_kinds_v1_adapter_selector_proto_rawDesc = "" +
 	"\x06plugin\x18\x01 \x01(\tB\v\x92\xb5\x18\a\n" +
 	"\x051.3.0R\x06plugin\x12'\n" +
 	"\binstance\x18\x02 \x01(\tB\v\x92\xb5\x18\a\n" +
-	"\x051.3.0R\binstance\"\xa9\x05\n" +
+	"\x051.3.0R\binstance\"\xfc\x05\n" +
 	"\fAdapterPorts\x12E\n" +
 	"\x03scm\x18\x01 \x01(\v2\".numinance.kinds.v1.AdapterBindingB\x0f\x92\xb5\x18\a\n" +
 	"\x051.0.0\x98\xb5\x18\x01R\x03scm\x12Q\n" +
@@ -454,7 +464,9 @@ const file_numinance_kinds_v1_adapter_selector_proto_rawDesc = "" +
 	"\robservability\x18\a \x01(\v2\".numinance.kinds.v1.AdapterBindingB\x0f\x92\xb5\x18\a\n" +
 	"\x051.0.0\x98\xb5\x18\x01R\robservability\x12^\n" +
 	"\tknowledge\x18\b \x03(\tB@\x92\xb5\x18<\n" +
-	"\x051.0.0\x12\x051.3.0\x1a,numinance.kinds.v1.AdapterSelectorSpec.toolsR\tknowledge\"b\n" +
+	"\x051.0.0\x12\x051.3.0\x1a,numinance.kinds.v1.AdapterSelectorSpec.toolsR\tknowledge\x12Q\n" +
+	"\tmessaging\x18\t \x01(\v2\".numinance.kinds.v1.AdapterBindingB\x0f\x92\xb5\x18\a\n" +
+	"\x051.3.0\x98\xb5\x18\x01R\tmessaging\"b\n" +
 	"\x0eAdapterBinding\x12'\n" +
 	"\bprovider\x18\x01 \x01(\tB\v\x92\xb5\x18\a\n" +
 	"\x051.0.0R\bprovider\x12'\n" +
@@ -500,13 +512,14 @@ var file_numinance_kinds_v1_adapter_selector_proto_depIdxs = []int32{
 	4,  // 10: numinance.kinds.v1.AdapterPorts.cloud:type_name -> numinance.kinds.v1.AdapterBinding
 	4,  // 11: numinance.kinds.v1.AdapterPorts.database:type_name -> numinance.kinds.v1.AdapterBinding
 	4,  // 12: numinance.kinds.v1.AdapterPorts.observability:type_name -> numinance.kinds.v1.AdapterBinding
-	8,  // 13: numinance.kinds.v1.AdapterSelector.ExtensionsEntry.value:type_name -> google.protobuf.Value
-	4,  // 14: numinance.kinds.v1.AdapterSelectorSpec.OverridesEntry.value:type_name -> numinance.kinds.v1.AdapterBinding
-	15, // [15:15] is the sub-list for method output_type
-	15, // [15:15] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	4,  // 13: numinance.kinds.v1.AdapterPorts.messaging:type_name -> numinance.kinds.v1.AdapterBinding
+	8,  // 14: numinance.kinds.v1.AdapterSelector.ExtensionsEntry.value:type_name -> google.protobuf.Value
+	4,  // 15: numinance.kinds.v1.AdapterSelectorSpec.OverridesEntry.value:type_name -> numinance.kinds.v1.AdapterBinding
+	16, // [16:16] is the sub-list for method output_type
+	16, // [16:16] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_numinance_kinds_v1_adapter_selector_proto_init() }

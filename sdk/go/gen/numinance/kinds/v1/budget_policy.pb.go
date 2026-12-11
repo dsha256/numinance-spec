@@ -115,7 +115,9 @@ type BudgetPolicySpec struct {
 	Tokens *uint32 `protobuf:"varint,1,opt,name=tokens,proto3,oneof" json:"tokens,omitempty"`
 	// wall_clock is the maximum elapsed time.
 	WallClock *durationpb.Duration `protobuf:"bytes,2,opt,name=wall_clock,proto3" json:"wall_clock,omitempty"`
-	// tool_calls is the maximum number of tool calls.
+	// tool_calls is the maximum number of tool calls. Deprecated in 1.3.0: budgets never count calls (design sections 8 and
+	// 12); gateway tool calls are budgeted by cost, wall clock and bytes in gateway. The loader reports a DEPRECATED
+	// diagnostic when it is set.
 	ToolCalls *uint32 `protobuf:"varint,3,opt,name=tool_calls,proto3,oneof" json:"tool_calls,omitempty"`
 	// files_changed is the maximum number of files changed.
 	FilesChanged *uint32 `protobuf:"varint,4,opt,name=files_changed,proto3,oneof" json:"files_changed,omitempty"`
@@ -131,8 +133,13 @@ type BudgetPolicySpec struct {
 	Retries *uint32 `protobuf:"varint,9,opt,name=retries,proto3,oneof" json:"retries,omitempty"`
 	// max_risk_escalation is the highest risk class a run may escalate to.
 	MaxRiskEscalation *v1.RiskClass `protobuf:"varint,10,opt,name=max_risk_escalation,proto3,enum=numinance.annotations.v1.RiskClass,oneof" json:"max_risk_escalation,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// cost_usd is the maximum model and gateway spend in US dollars, a finite number of at least 0.
+	CostUsd *float64 `protobuf:"fixed64,11,opt,name=cost_usd,proto3,oneof" json:"cost_usd,omitempty"`
+	// gateway bounds the tool gateway by bytes and a per-request burst ceiling; absent means no gateway limit beyond
+	// cost_usd and wall_clock. It merges field by field.
+	Gateway       *GatewayBudget `protobuf:"bytes,12,opt,name=gateway,proto3" json:"gateway,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *BudgetPolicySpec) Reset() {
@@ -235,6 +242,140 @@ func (x *BudgetPolicySpec) GetMaxRiskEscalation() v1.RiskClass {
 	return v1.RiskClass(0)
 }
 
+func (x *BudgetPolicySpec) GetCostUsd() float64 {
+	if x != nil && x.CostUsd != nil {
+		return *x.CostUsd
+	}
+	return 0
+}
+
+func (x *BudgetPolicySpec) GetGateway() *GatewayBudget {
+	if x != nil {
+		return x.Gateway
+	}
+	return nil
+}
+
+// GatewayBudget bounds the tool calls of a run through the gateway by bytes, with a per-request burst ceiling; never by
+// call count (design section 12, ADR 0076). Vendor-quota rate limits are per connection, not here.
+type GatewayBudget struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// bytes is the maximum number of request and response bytes through the gateway, at most 4294967295.
+	Bytes *uint32 `protobuf:"varint,1,opt,name=bytes,proto3,oneof" json:"bytes,omitempty"`
+	// burst is the ceiling of one gateway request; a request above any of its limits is refused.
+	Burst         *GatewayBurst `protobuf:"bytes,2,opt,name=burst,proto3" json:"burst,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GatewayBudget) Reset() {
+	*x = GatewayBudget{}
+	mi := &file_numinance_kinds_v1_budget_policy_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GatewayBudget) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GatewayBudget) ProtoMessage() {}
+
+func (x *GatewayBudget) ProtoReflect() protoreflect.Message {
+	mi := &file_numinance_kinds_v1_budget_policy_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GatewayBudget.ProtoReflect.Descriptor instead.
+func (*GatewayBudget) Descriptor() ([]byte, []int) {
+	return file_numinance_kinds_v1_budget_policy_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *GatewayBudget) GetBytes() uint32 {
+	if x != nil && x.Bytes != nil {
+		return *x.Bytes
+	}
+	return 0
+}
+
+func (x *GatewayBudget) GetBurst() *GatewayBurst {
+	if x != nil {
+		return x.Burst
+	}
+	return nil
+}
+
+// GatewayBurst is the per-request ceiling of a gateway tool call.
+type GatewayBurst struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// cost_usd is the maximum spend of one request in US dollars, a finite number of at least 0.
+	CostUsd *float64 `protobuf:"fixed64,1,opt,name=cost_usd,proto3,oneof" json:"cost_usd,omitempty"`
+	// wall_clock is the maximum elapsed time of one request.
+	WallClock *durationpb.Duration `protobuf:"bytes,2,opt,name=wall_clock,proto3" json:"wall_clock,omitempty"`
+	// bytes is the maximum request and response bytes of one request.
+	Bytes         *uint32 `protobuf:"varint,3,opt,name=bytes,proto3,oneof" json:"bytes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GatewayBurst) Reset() {
+	*x = GatewayBurst{}
+	mi := &file_numinance_kinds_v1_budget_policy_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GatewayBurst) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GatewayBurst) ProtoMessage() {}
+
+func (x *GatewayBurst) ProtoReflect() protoreflect.Message {
+	mi := &file_numinance_kinds_v1_budget_policy_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GatewayBurst.ProtoReflect.Descriptor instead.
+func (*GatewayBurst) Descriptor() ([]byte, []int) {
+	return file_numinance_kinds_v1_budget_policy_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *GatewayBurst) GetCostUsd() float64 {
+	if x != nil && x.CostUsd != nil {
+		return *x.CostUsd
+	}
+	return 0
+}
+
+func (x *GatewayBurst) GetWallClock() *durationpb.Duration {
+	if x != nil {
+		return x.WallClock
+	}
+	return nil
+}
+
+func (x *GatewayBurst) GetBytes() uint32 {
+	if x != nil && x.Bytes != nil {
+		return *x.Bytes
+	}
+	return 0
+}
+
 var File_numinance_kinds_v1_budget_policy_proto protoreflect.FileDescriptor
 
 const file_numinance_kinds_v1_budget_policy_proto_rawDesc = "" +
@@ -256,17 +397,17 @@ const file_numinance_kinds_v1_budget_policy_proto_rawDesc = "" +
 	"extensions\x1aU\n" +
 	"\x0fExtensionsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12,\n" +
-	"\x05value\x18\x02 \x01(\v2\x16.google.protobuf.ValueR\x05value:\x028\x01\"\xfe\x05\n" +
+	"\x05value\x18\x02 \x01(\v2\x16.google.protobuf.ValueR\x05value:\x028\x01\"\xb7\a\n" +
 	"\x10BudgetPolicySpec\x12(\n" +
 	"\x06tokens\x18\x01 \x01(\rB\v\x92\xb5\x18\a\n" +
 	"\x051.0.0H\x00R\x06tokens\x88\x01\x01\x12F\n" +
 	"\n" +
 	"wall_clock\x18\x02 \x01(\v2\x19.google.protobuf.DurationB\v\x92\xb5\x18\a\n" +
 	"\x051.0.0R\n" +
-	"wall_clock\x120\n" +
+	"wall_clock\x12d\n" +
 	"\n" +
-	"tool_calls\x18\x03 \x01(\rB\v\x92\xb5\x18\a\n" +
-	"\x051.0.0H\x01R\n" +
+	"tool_calls\x18\x03 \x01(\rB?\x92\xb5\x18;\n" +
+	"\x051.0.0\x12\x051.3.0\x1a+numinance.kinds.v1.BudgetPolicySpec.gatewayH\x01R\n" +
 	"tool_calls\x88\x01\x01\x126\n" +
 	"\rfiles_changed\x18\x04 \x01(\rB\v\x92\xb5\x18\a\n" +
 	"\x051.0.0H\x02R\rfiles_changed\x88\x01\x01\x126\n" +
@@ -282,7 +423,11 @@ const file_numinance_kinds_v1_budget_policy_proto_rawDesc = "" +
 	"\x051.0.0H\aR\aretries\x88\x01\x01\x12g\n" +
 	"\x13max_risk_escalation\x18\n" +
 	" \x01(\x0e2#.numinance.annotations.v1.RiskClassB\v\x92\xb5\x18\a\n" +
-	"\x051.0.0H\bR\x13max_risk_escalation\x88\x01\x01B\t\n" +
+	"\x051.0.0H\bR\x13max_risk_escalation\x88\x01\x01\x12,\n" +
+	"\bcost_usd\x18\v \x01(\x01B\v\x92\xb5\x18\a\n" +
+	"\x051.3.0H\tR\bcost_usd\x88\x01\x01\x12H\n" +
+	"\agateway\x18\f \x01(\v2!.numinance.kinds.v1.GatewayBudgetB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\agatewayB\t\n" +
 	"\a_tokensB\r\n" +
 	"\v_tool_callsB\x10\n" +
 	"\x0e_files_changedB\x10\n" +
@@ -292,7 +437,25 @@ const file_numinance_kinds_v1_budget_policy_proto_rawDesc = "" +
 	"\x15_network_destinationsB\n" +
 	"\n" +
 	"\b_retriesB\x16\n" +
-	"\x14_max_risk_escalationB\xe0\x01\n" +
+	"\x14_max_risk_escalationB\v\n" +
+	"\t_cost_usd\"\x86\x01\n" +
+	"\rGatewayBudget\x12&\n" +
+	"\x05bytes\x18\x01 \x01(\rB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0H\x00R\x05bytes\x88\x01\x01\x12C\n" +
+	"\x05burst\x18\x02 \x01(\v2 .numinance.kinds.v1.GatewayBurstB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\x05burstB\b\n" +
+	"\x06_bytes\"\xc3\x01\n" +
+	"\fGatewayBurst\x12,\n" +
+	"\bcost_usd\x18\x01 \x01(\x01B\v\x92\xb5\x18\a\n" +
+	"\x051.3.0H\x00R\bcost_usd\x88\x01\x01\x12F\n" +
+	"\n" +
+	"wall_clock\x18\x02 \x01(\v2\x19.google.protobuf.DurationB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\n" +
+	"wall_clock\x12&\n" +
+	"\x05bytes\x18\x03 \x01(\rB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0H\x01R\x05bytes\x88\x01\x01B\v\n" +
+	"\t_cost_usdB\b\n" +
+	"\x06_bytesB\xe0\x01\n" +
 	"\x16com.numinance.kinds.v1B\x11BudgetPolicyProtoP\x01ZIgithub.com/numinance/numinance-spec/sdk/go/gen/numinance/kinds/v1;kindsv1\xa2\x02\x03NKX\xaa\x02\x12Numinance.Kinds.V1\xca\x02\x12Numinance\\Kinds\\V1\xe2\x02\x1eNuminance\\Kinds\\V1\\GPBMetadata\xea\x02\x14Numinance::Kinds::V1b\x06proto3"
 
 var (
@@ -307,28 +470,33 @@ func file_numinance_kinds_v1_budget_policy_proto_rawDescGZIP() []byte {
 	return file_numinance_kinds_v1_budget_policy_proto_rawDescData
 }
 
-var file_numinance_kinds_v1_budget_policy_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_numinance_kinds_v1_budget_policy_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_numinance_kinds_v1_budget_policy_proto_goTypes = []any{
 	(*BudgetPolicy)(nil),        // 0: numinance.kinds.v1.BudgetPolicy
 	(*BudgetPolicySpec)(nil),    // 1: numinance.kinds.v1.BudgetPolicySpec
-	nil,                         // 2: numinance.kinds.v1.BudgetPolicy.ExtensionsEntry
-	(*Metadata)(nil),            // 3: numinance.kinds.v1.Metadata
-	(*durationpb.Duration)(nil), // 4: google.protobuf.Duration
-	(v1.RiskClass)(0),           // 5: numinance.annotations.v1.RiskClass
-	(*structpb.Value)(nil),      // 6: google.protobuf.Value
+	(*GatewayBudget)(nil),       // 2: numinance.kinds.v1.GatewayBudget
+	(*GatewayBurst)(nil),        // 3: numinance.kinds.v1.GatewayBurst
+	nil,                         // 4: numinance.kinds.v1.BudgetPolicy.ExtensionsEntry
+	(*Metadata)(nil),            // 5: numinance.kinds.v1.Metadata
+	(*durationpb.Duration)(nil), // 6: google.protobuf.Duration
+	(v1.RiskClass)(0),           // 7: numinance.annotations.v1.RiskClass
+	(*structpb.Value)(nil),      // 8: google.protobuf.Value
 }
 var file_numinance_kinds_v1_budget_policy_proto_depIdxs = []int32{
-	3, // 0: numinance.kinds.v1.BudgetPolicy.metadata:type_name -> numinance.kinds.v1.Metadata
+	5, // 0: numinance.kinds.v1.BudgetPolicy.metadata:type_name -> numinance.kinds.v1.Metadata
 	1, // 1: numinance.kinds.v1.BudgetPolicy.spec:type_name -> numinance.kinds.v1.BudgetPolicySpec
-	2, // 2: numinance.kinds.v1.BudgetPolicy.extensions:type_name -> numinance.kinds.v1.BudgetPolicy.ExtensionsEntry
-	4, // 3: numinance.kinds.v1.BudgetPolicySpec.wall_clock:type_name -> google.protobuf.Duration
-	5, // 4: numinance.kinds.v1.BudgetPolicySpec.max_risk_escalation:type_name -> numinance.annotations.v1.RiskClass
-	6, // 5: numinance.kinds.v1.BudgetPolicy.ExtensionsEntry.value:type_name -> google.protobuf.Value
-	6, // [6:6] is the sub-list for method output_type
-	6, // [6:6] is the sub-list for method input_type
-	6, // [6:6] is the sub-list for extension type_name
-	6, // [6:6] is the sub-list for extension extendee
-	0, // [0:6] is the sub-list for field type_name
+	4, // 2: numinance.kinds.v1.BudgetPolicy.extensions:type_name -> numinance.kinds.v1.BudgetPolicy.ExtensionsEntry
+	6, // 3: numinance.kinds.v1.BudgetPolicySpec.wall_clock:type_name -> google.protobuf.Duration
+	7, // 4: numinance.kinds.v1.BudgetPolicySpec.max_risk_escalation:type_name -> numinance.annotations.v1.RiskClass
+	2, // 5: numinance.kinds.v1.BudgetPolicySpec.gateway:type_name -> numinance.kinds.v1.GatewayBudget
+	3, // 6: numinance.kinds.v1.GatewayBudget.burst:type_name -> numinance.kinds.v1.GatewayBurst
+	6, // 7: numinance.kinds.v1.GatewayBurst.wall_clock:type_name -> google.protobuf.Duration
+	8, // 8: numinance.kinds.v1.BudgetPolicy.ExtensionsEntry.value:type_name -> google.protobuf.Value
+	9, // [9:9] is the sub-list for method output_type
+	9, // [9:9] is the sub-list for method input_type
+	9, // [9:9] is the sub-list for extension type_name
+	9, // [9:9] is the sub-list for extension extendee
+	0, // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_numinance_kinds_v1_budget_policy_proto_init() }
@@ -338,13 +506,15 @@ func file_numinance_kinds_v1_budget_policy_proto_init() {
 	}
 	file_numinance_kinds_v1_meta_proto_init()
 	file_numinance_kinds_v1_budget_policy_proto_msgTypes[1].OneofWrappers = []any{}
+	file_numinance_kinds_v1_budget_policy_proto_msgTypes[2].OneofWrappers = []any{}
+	file_numinance_kinds_v1_budget_policy_proto_msgTypes[3].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_numinance_kinds_v1_budget_policy_proto_rawDesc), len(file_numinance_kinds_v1_budget_policy_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   3,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

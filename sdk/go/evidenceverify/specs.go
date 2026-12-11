@@ -26,6 +26,7 @@ var (
 	semverRe     = regexp.MustCompile(`^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$`)
 	viewTokenRe  = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,127}$`)
 	stateRe      = regexp.MustCompile(`^[a-z_]{1,32}$`)
+	tokenRe      = regexp.MustCompile(`^[a-z0-9._-]{1,64}$`)
 )
 
 func actorKinds() []string {
@@ -98,7 +99,7 @@ func recordFields() []field {
 		str("executor_id", false, printable256),
 		str("model_id", false, printable256),
 		digest("sandbox_image_digest", false),
-		str("sandbox_profile", false, oneOf("process", "container", "gvisor", "microvm")),
+		str("sandbox_profile", false, oneOf("process", "container", "gvisor", "microvm", "host")),
 		arrf("inputs", 1024, objf("", true, artifactFields())),
 		arrf("outputs", 1024, objf("", true, artifactFields())),
 		str("action_outcome", true, oneOf("succeeded", "partial", "failed", "denied")),
@@ -110,8 +111,20 @@ func recordFields() []field {
 		sigf(false),
 		objf("lifecycle", false, lifecycleFields()),
 		digest("signing_key_id", false),
+		// The CR-002 fields, added in 1.3.0 (records-and-chain.md section 1); absent when empty.
+		str("model_provider", false, isToken64),
+		str("inference_geo", false, isToken64),
+		str("retention_mode", false, isToken64),
+		digest("native_sandbox_settings_digest", false),
+		digest("managed_settings_digest", false),
+		str("network_enforcement", false, oneOf("kernel", "harness")),
+		arrf("co_author_principals", 64, str("", true, isASCIIText)),
+		str("trigger_principal", false, isASCIIText),
 	}
 }
+
+// isToken64 is 1 to 64 bytes of [a-z0-9._-].
+func isToken64(s string) bool { return tokenRe.MatchString(s) }
 
 func proofFields() []field {
 	return []field{

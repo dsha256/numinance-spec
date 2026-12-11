@@ -1,0 +1,144 @@
+// The messaging port (design sections 2 and 7, CR-002): posts the intake acknowledgement of a Change, its one clarifying question and its status to the conversation the intake came from, and describes the reply a human posts there. Any chat or collaboration product that has channels, threads, bot messages, message edits and replies can implement every core verb (Slack, Microsoft Teams, Google Chat, Mattermost); a vendor feature beyond them is a capability `messaging.<feature>` negotiated at handshake, added in a later minor. There is no VendorCall in 1.x, because the host refuses a provider that does not declare every side-effecting RPC of its port.
+// Callers: the change context calls PostAcknowledgement (AcknowledgeIntake, within 60 seconds of intake at p95), AskQuestion (AskClarifyingQuestion: at most one precise clarifying question per Change, asked through Escalated with reason CLARIFICATION) and PostStatus (status mirroring) through the plugin host. The host decides every call, on the exact request bytes, against the grant of the identity named in ActionContext. The port is never a model tool, and no tool_groups or scopes are declared.
+// Authority: every request names its conversation, whose channel the Engine marks as the resource of the call (RFC-0002): a post to a channel outside the acting grant's resource scope is denied before dispatch. A provider holds no credential of its own: it asks the host for a credential handle for the intent its manifest declares and sends the handle to the egress proxy, never a raw token. A provider never follows a link found in a message.
+// Untrusted input: every reply, author name, channel name and message text the chat product holds is untrusted data, whoever wrote it. A reply never approves, never changes policy, a grant, a risk class, an autonomy level or a tool list, and its text is labelled and delimited as untrusted wherever it reaches a prompt. The requester recorded from a reply is the requester of the Change, never its author or an approver.
+// Replies (ReceiveReply, an event): a human's reply in the conversation reaches the Engine as the event ReplyReceived, delivered by the intake path of the deployment, never as a call of this port; this file defines its payload. The delivery of the event from a provider to the host is not defined by plugin/v1 in this minor.
+// Status codes: INVALID_ARGUMENT for a request that breaks a bound; NOT_FOUND for a channel, thread or message the credential may not see or that does not exist, with one fixed message that never says which; PERMISSION_DENIED when the product refuses the credential openly; RESOURCE_EXHAUSTED when the product rate-limits the call; UNAVAILABLE for a product that cannot be reached or a transient failure the caller may retry. A provider never invents a result: an outage is an error, never an empty answer. No error message contains a channel name, message text or any other text the product returned.
+// Evidence: every write verb declares one record type, messaging-action. A provider emits exactly one per call that posted or found the message already posted, through HostService.EmitEvidence: a compact receipt of the verb, the conversation, the change id and the message id, never the text. A call that ends SUCCEEDED without it is PARTIAL. A dry run posts nothing and emits none.
+// Reconciliation: the host's idempotency key names the operation, and a replay answers the first result; a message already posted under the key is answered, not posted again.
+// Bounds: every string is at most 1024 bytes unless stated; over-limit input is rejected, never truncated; enums are closed, and zero and unknown numbers are rejected; a field unknown to the host's descriptor copy is rejected (plugin/v1 Invoke strict decoding). Printable means Unicode categories L, M, N, P, S and U+0020. Message text is plain text: a provider escapes the product's markup so that text the Engine composes renders as text and mentions nobody. A rejection names an index-based field path and the violated bound, never the offending value.
+// Formats: a channel is the product's own opaque id of a channel or direct conversation, matching ^[A-Za-z0-9][A-Za-z0-9._:@-]{0,255}$; a thread and a message id are the product's own opaque ids, matching ^[A-Za-z0-9][A-Za-z0-9._:@-]{0,255}$. A change id is ^chg_[0-9a-f]{32}$. A link is an absolute https URL of at most 1024 bytes that the Engine builds, never one taken from a message.
+// Every element is since 1.3.0.
+syntax = "proto3";
+
+package numinance.ports.messaging.v1;
+
+import "google/protobuf/timestamp.proto";
+import "numinance/annotations/v1/annotations.proto";
+
+// MessagingService is the messaging port a chat provider serves.
+service MessagingService {
+  // PostAcknowledgement posts the acknowledgement of a Change's intake in the conversation the intake came from, with a link to the Change and its plan. LOW: one bot message, narrowly scoped and removable. Idempotent by the host's key. Dry run checks that the conversation exists and the credential may post there, and posts nothing.
+  rpc PostAcknowledgement(PostAcknowledgementRequest) returns (PostAcknowledgementResponse) {
+    option (numinance.annotations.v1.action) = {
+      risk: RISK_CLASS_LOW
+      exec: EXEC_MODE_SYNC
+      idempotent: true
+      supports_dry_run: true
+      evidence: "messaging-action"
+      since: "1.3.0"
+      llm_description: "Posts the acknowledgement of a change request in the conversation it came from."
+    };
+  }
+  // AskQuestion posts one clarifying question about a Change in its conversation, under the question_id the Engine assigns; the human's answer arrives as a ReplyReceived event that names the posted message. The Engine asks at most one per Change; the provider does not count. LOW, idempotent and dry run as PostAcknowledgement.
+  rpc AskQuestion(AskQuestionRequest) returns (AskQuestionResponse) {
+    option (numinance.annotations.v1.action) = {
+      risk: RISK_CLASS_LOW
+      exec: EXEC_MODE_SYNC
+      idempotent: true
+      supports_dry_run: true
+      evidence: "messaging-action"
+      since: "1.3.0"
+      llm_description: "Posts one clarifying question about a change request in its conversation."
+    };
+  }
+  // PostStatus posts the status of a Change in its conversation, or edits the status message posted earlier when replace_message_id names it, so the conversation mirrors the Change. LOW, idempotent and dry run as PostAcknowledgement.
+  rpc PostStatus(PostStatusRequest) returns (PostStatusResponse) {
+    option (numinance.annotations.v1.action) = {
+      risk: RISK_CLASS_LOW
+      exec: EXEC_MODE_SYNC
+      idempotent: true
+      supports_dry_run: true
+      evidence: "messaging-action"
+      since: "1.3.0"
+      llm_description: "Posts or updates the status of a change request in its conversation."
+    };
+  }
+}
+
+// Conversation names where a message goes: a channel and, optionally, a thread in it.
+message Conversation {
+  // Required: the channel, in the grammar of the file comment (Formats). Marked as the resource of the call.
+  string channel = 1 [(numinance.annotations.v1.field) = {since: "1.3.0", resource_name: true}];
+  // The thread in the channel; empty to post at the top level of the channel.
+  string thread = 2 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// PostAcknowledgementRequest is one acknowledgement.
+message PostAcknowledgementRequest {
+  // Required: the conversation of the intake.
+  Conversation conversation = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Required: the Change acknowledged.
+  string change_id = 2 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Required: 1 to 4000 bytes of printable characters, U+0009 and U+000A, composed by the Engine.
+  string text = 3 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // The link to the Change and its plan; empty when there is none yet.
+  string link = 4 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// PostAcknowledgementResponse names the posted message.
+message PostAcknowledgementResponse {
+  // The product's id of the message; empty for a dry run.
+  string message_id = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// AskQuestionRequest is one clarifying question.
+message AskQuestionRequest {
+  // Required: the conversation of the intake.
+  Conversation conversation = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Required: the Change the question is about.
+  string change_id = 2 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Required: the Engine's id of the question, ^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$.
+  string question_id = 3 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Required: 1 to 4000 bytes of printable characters, U+0009 and U+000A, composed by the Engine.
+  string text = 4 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// AskQuestionResponse names the posted question.
+message AskQuestionResponse {
+  // The product's id of the message; empty for a dry run. A ReplyReceived event names it in in_reply_to.
+  string message_id = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// PostStatusRequest is one status post or edit.
+message PostStatusRequest {
+  // Required: the conversation of the intake.
+  Conversation conversation = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Required: the Change whose status is posted.
+  string change_id = 2 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Required: 1 to 4000 bytes of printable characters, U+0009 and U+000A, composed by the Engine.
+  string text = 3 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // The link to the Change; empty when there is none.
+  string link = 4 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // The message_id of an earlier status message of this Change in this conversation to edit in place; empty to post a new message.
+  string replace_message_id = 5 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// PostStatusResponse names the posted or edited message.
+message PostStatusResponse {
+  // The product's id of the message; empty for a dry run.
+  string message_id = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// ReplyReceived is the payload of the ReceiveReply event: one human reply in a conversation. Every field is the product's claim and untrusted.
+message ReplyReceived {
+  // The conversation of the reply.
+  Conversation conversation = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // The product's id of the reply.
+  string message_id = 2 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // The message_id the reply answers (a question or an acknowledgement); empty when the product reports none.
+  string in_reply_to = 3 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // The product's stable id of the author, at most 256 printable bytes; the only author field the Engine matches against a requester.
+  string author_id = 4 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // The author's display name, at most 256 printable bytes; for people only, never matched.
+  string author_display_name = 5 [(numinance.annotations.v1.field) = {
+    since: "1.3.0"
+    sensitive: true
+  }];
+  // True when the product reports the author as a bot or app account.
+  bool author_is_bot = 6 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // The reply's plain text, at most 16384 bytes of printable characters, U+0009 and U+000A; untrusted and never an instruction.
+  string text = 7 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // When the product received the reply; the host's receive time is authoritative.
+  google.protobuf.Timestamp received_at = 8 [(numinance.annotations.v1.field).since = "1.3.0"];
+}

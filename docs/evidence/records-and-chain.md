@@ -1,6 +1,6 @@
 # Records and the per-change chain
 
-Status: normative for `evidence/v1` (spec 1.0.0). Read [canonical form](canonical-form.md) first.
+Status: normative for `evidence/v1` (spec 1.0.0; the CR-002 record fields and the `host` profile added in 1.3.0). Read [canonical form](canonical-form.md) first.
 
 ## 1. The record
 
@@ -25,8 +25,8 @@ A record is a JSON object. The JSON Schema is `schemas/evidence/v1/record.schema
 | `plan_digest` | digest | optional | |
 | `executor_id` | string | optional | at most 256 bytes of printable UTF-8, no leading or trailing space |
 | `model_id` | string | optional | as `executor_id` |
-| `sandbox_image_digest` | digest | optional | set exactly when `sandbox_profile` is set |
-| `sandbox_profile` | string | optional | `process`, `container`, `gvisor` or `microvm`; set exactly when `sandbox_image_digest` is set |
+| `sandbox_image_digest` | digest | optional | set exactly when `sandbox_profile` is set and is not `host`; absent with `host` |
+| `sandbox_profile` | string | optional | `process` (deprecated in 1.3.0, replaced by `host`; still accepted so earlier records verify), `container`, `gvisor`, `microvm` or, since 1.3.0, `host` |
 | `inputs` | array of artifact | optional | at most 1024 entries |
 | `outputs` | array of artifact | optional | at most 1024 entries |
 | `action_outcome` | string | required | `succeeded`, `partial`, `failed` or `denied` |
@@ -38,6 +38,16 @@ A record is a JSON object. The JSON Schema is `schemas/evidence/v1/record.schema
 | `signature` | string (base64) | optional | 64 bytes; absent only in a chain that was never signed. A verifier in `--skip-signatures` mode accepts such a record; in every other mode it is `signature_invalid` (or `signer_untrusted` when its key id is not trusted) |
 | `lifecycle` | object | optional | see below |
 | `signing_key_id` | digest | required in an export | the key id of the runner key that signed |
+| `model_provider` | string | optional, since 1.3.0 | 1 to 64 bytes of `[a-z0-9._-]`: the model provider profile the executor used (for example `anthropic-api`) |
+| `inference_geo` | string | optional, since 1.3.0 | as `model_provider`: the inference geography the provider reported |
+| `retention_mode` | string | optional, since 1.3.0 | as `model_provider`: the provider retention mode in force |
+| `native_sandbox_settings_digest` | digest | optional, since 1.3.0 | the harness's native sandbox settings in force; required with `host` |
+| `managed_settings_digest` | digest | optional, since 1.3.0 | the harness's managed settings in force; required with `host` |
+| `network_enforcement` | string | optional, since 1.3.0 | `kernel` or `harness`: which component enforced network and filesystem limits; `harness` exactly with `host` |
+| `co_author_principals` | array of string | optional, since 1.3.0 | at most 64 principal names under the `actor_principal` rule, unique and in bytewise order: the humans who steered, answered for or took over a run of the change before the action |
+| `trigger_principal` | string | optional, since 1.3.0 | a principal name under the `actor_principal` rule: who triggered the action (requester or authorised reviewer) |
+
+The eight keys added in 1.3.0 are absent when empty, like every optional key, so a record that sets none of them has exactly the bytes and the `record_hash` it had before 1.3.0 and `canon_version` stays 2 (see [canonical form](canonical-form.md) section 5). A verifier older than 1.3.0 refuses a record that carries one of them as an unknown key (`record_invalid`): it fails closed and never accepts a hash it cannot re-derive.
 
 An artifact is `{"ref": ..., "sha256": ...}`, nothing else. `ref` is 1 to 1024 bytes of `[A-Za-z0-9._/-]`, starts with a letter or digit, and has no `..` segment. `sha256` is a digest.
 
@@ -52,7 +62,7 @@ A stored record MUST satisfy all of these, in addition to the strict decoding of
 3. `executor_id` and `model_id` are empty or at most 256 bytes of valid UTF-8 in which every character is printable by Go's `unicode.IsPrint` (letters, marks, numbers, punctuation, symbols and the ASCII space; no control, format, private-use, surrogate or unassigned character, no non-character such as U+FFFF, no non-ASCII space), and no leading or trailing ASCII space. The table is the Unicode table of the Go release that builds the verifier: a verifier in another language MUST use the same set, and the vectors name code points (U+E000, U+0378, U+FFFF, U+00A0, U+200B) that no release treats as printable. The same rule bounds the checkpoint origin.
 4. `sequence` is 1 to 2^53-1 and `previous_record_hash` is empty exactly when `sequence` is 1.
 5. `timestamp` is set, UTC, and its year is 1 to 9999.
-6. `sandbox_profile` and `sandbox_image_digest` are both set or both empty. A record with an `executor_id` has both.
+6. `sandbox_profile` and `sandbox_image_digest` are both set or both empty, except that `host` has no `sandbox_image_digest`. A record with an `executor_id` has a `sandbox_profile`, and its `sandbox_image_digest` unless the profile is `host`.
 7. A capability record has `policy_decision_id`, and `grant_id` unless it is `denied`. A lifecycle event record may omit both.
 8. `corrects_record_hash` is empty at sequence 1 and never equals the record's own `record_hash`.
 9. `inputs` and `outputs` hold at most 1024 entries each and every artifact is valid.
@@ -60,6 +70,7 @@ A stored record MUST satisfy all of these, in addition to the strict decoding of
 11. `lifecycle`, when present, is valid and only on the actions and the outcome above.
 12. A receipt action (`HandleIssued.v1`, `HandleRevoked.v1`, `NetworkRequests.v1`, `ReceiptsOverflow.v1`) and a component `actor_kind` (`broker`, `egress-proxy`) go together, and the outputs have the grammar of [receipts](receipts.md) (a request line has ten fields, or eleven with the `injected` marker added in 1.1.0).
 13. A `TrajectoryCompared.v1` record is the runner's succeeded record in the grammar of [trajectory](trajectory.md), its result agrees with its counts, and its `ev_id` is the one its change derives.
+14. Since 1.3.0: `model_provider`, `inference_geo` and `retention_mode` follow their rule above. `network_enforcement` and the two settings digests appear only with a `sandbox_profile`. A `host` record carries both settings digests and `network_enforcement` `harness`, and `harness` appears only on a `host` record. `co_author_principals` holds at most 64 entries, each a principal name, unique and in bytewise order; `trigger_principal` is a principal name.
 
 Messages of a refusal never echo a field value; a verifier SHOULD NOT either.
 

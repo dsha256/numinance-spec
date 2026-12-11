@@ -9,6 +9,8 @@ import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
 import type { Value } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_struct } from "@bufbuild/protobuf/wkt";
 import { file_numinance_annotations_v1_annotations } from "../../annotations/v1/annotations_pb";
+import type { SandboxProfile } from "../../evidence/v1/record_pb";
+import { file_numinance_evidence_v1_record } from "../../evidence/v1/record_pb";
 import type { AdapterPorts } from "./adapter_selector_pb";
 import { file_numinance_kinds_v1_adapter_selector } from "./adapter_selector_pb";
 import type { AutonomyPolicySpec } from "./autonomy_policy_pb";
@@ -25,7 +27,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file numinance/kinds/v1/sdlc_profile.proto.
  */
 export const file_numinance_kinds_v1_sdlc_profile: GenFile = /*@__PURE__*/
-  fileDesc("CiVudW1pbmFuY2Uva2luZHMvdjEvc2RsY19wcm9maWxlLnByb3RvEhJudW1pbmFuY2Uua2luZHMudjEi5AIKC1NETENQcm9maWxlEiAKC2FwaV92ZXJzaW9uGAEgASgJQguStRgHCgUxLjAuMBIZCgRraW5kGAIgASgJQguStRgHCgUxLjAuMBI7CghtZXRhZGF0YRgDIAEoCzIcLm51bWluYW5jZS5raW5kcy52MS5NZXRhZGF0YUILkrUYBwoFMS4wLjASPgoEc3BlYxgEIAEoCzIjLm51bWluYW5jZS5raW5kcy52MS5TRExDUHJvZmlsZVNwZWNCC5K1GAcKBTEuMC4wElAKCmV4dGVuc2lvbnMYBSADKAsyLy5udW1pbmFuY2Uua2luZHMudjEuU0RMQ1Byb2ZpbGUuRXh0ZW5zaW9uc0VudHJ5QguStRgHCgUxLjAuMBpJCg9FeHRlbnNpb25zRW50cnkSCwoDa2V5GAEgASgJEiUKBXZhbHVlGAIgASgLMhYuZ29vZ2xlLnByb3RvYnVmLlZhbHVlOgI4ASKcBAoPU0RMQ1Byb2ZpbGVTcGVjEiQKBnN0YWdlcxgBIAEoCUIPkrUYBwoFMS4wLjCYtRgDSACIAQESIgoJcGxheWJvb2tzGAIgAygJQg+StRgHCgUxLjAuMJi1GAISNQoNY29udHJvbF9wYWNrcxgDIAMoCUIPkrUYBwoFMS4wLjCYtRgCUg1jb250cm9sX3BhY2tzEj8KEmFyY2hpdGVjdHVyZV9wYWNrcxgEIAMoCUIPkrUYBwoFMS4wLjCYtRgCUhJhcmNoaXRlY3R1cmVfcGFja3MSIwoKdG9vbGNoYWlucxgFIAMoCUIPkrUYBwoFMS4wLjCYtRgCEj8KCGFkYXB0ZXJzGAYgASgLMiAubnVtaW5hbmNlLmtpbmRzLnYxLkFkYXB0ZXJQb3J0c0ILkrUYBwoFMS4wLjASRQoIYXV0b25vbXkYByABKAsyJi5udW1pbmFuY2Uua2luZHMudjEuQXV0b25vbXlQb2xpY3lTcGVjQguStRgHCgUxLjAuMBJHCglyZXNpZGVuY3kYCCABKAsyJy5udW1pbmFuY2Uua2luZHMudjEuUmVzaWRlbmN5UG9saWN5U3BlY0ILkrUYBwoFMS4wLjASRgoHYnVkZ2V0cxgJIAEoCzIkLm51bWluYW5jZS5raW5kcy52MS5CdWRnZXRQb2xpY3lTcGVjQg+StRgHCgUxLjAuMJi1GANCCQoHX3N0YWdlc0LfAQoWY29tLm51bWluYW5jZS5raW5kcy52MUIQU2RsY1Byb2ZpbGVQcm90b1ABWklnaXRodWIuY29tL251bWluYW5jZS9udW1pbmFuY2Utc3BlYy9zZGsvZ28vZ2VuL251bWluYW5jZS9raW5kcy92MTtraW5kc3YxogIDTktYqgISTnVtaW5hbmNlLktpbmRzLlYxygISTnVtaW5hbmNlXEtpbmRzXFYx4gIeTnVtaW5hbmNlXEtpbmRzXFYxXEdQQk1ldGFkYXRh6gIUTnVtaW5hbmNlOjpLaW5kczo6VjFiBnByb3RvMw", [file_google_protobuf_struct, file_numinance_annotations_v1_annotations, file_numinance_kinds_v1_adapter_selector, file_numinance_kinds_v1_autonomy_policy, file_numinance_kinds_v1_budget_policy, file_numinance_kinds_v1_meta, file_numinance_kinds_v1_residency_policy]);
+  fileDesc("CiVudW1pbmFuY2Uva2luZHMvdjEvc2RsY19wcm9maWxlLnByb3RvEhJudW1pbmFuY2Uua2luZHMudjEi5AIKC1NETENQcm9maWxlEiAKC2FwaV92ZXJzaW9uGAEgASgJQguStRgHCgUxLjAuMBIZCgRraW5kGAIgASgJQguStRgHCgUxLjAuMBI7CghtZXRhZGF0YRgDIAEoCzIcLm51bWluYW5jZS5raW5kcy52MS5NZXRhZGF0YUILkrUYBwoFMS4wLjASPgoEc3BlYxgEIAEoCzIjLm51bWluYW5jZS5raW5kcy52MS5TRExDUHJvZmlsZVNwZWNCC5K1GAcKBTEuMC4wElAKCmV4dGVuc2lvbnMYBSADKAsyLy5udW1pbmFuY2Uua2luZHMudjEuU0RMQ1Byb2ZpbGUuRXh0ZW5zaW9uc0VudHJ5QguStRgHCgUxLjAuMBpJCg9FeHRlbnNpb25zRW50cnkSCwoDa2V5GAEgASgJEiUKBXZhbHVlGAIgASgLMhYuZ29vZ2xlLnByb3RvYnVmLlZhbHVlOgI4ASLkBQoPU0RMQ1Byb2ZpbGVTcGVjEiQKBnN0YWdlcxgBIAEoCUIPkrUYBwoFMS4wLjCYtRgDSACIAQESIgoJcGxheWJvb2tzGAIgAygJQg+StRgHCgUxLjAuMJi1GAISNQoNY29udHJvbF9wYWNrcxgDIAMoCUIPkrUYBwoFMS4wLjCYtRgCUg1jb250cm9sX3BhY2tzEj8KEmFyY2hpdGVjdHVyZV9wYWNrcxgEIAMoCUIPkrUYBwoFMS4wLjCYtRgCUhJhcmNoaXRlY3R1cmVfcGFja3MSIwoKdG9vbGNoYWlucxgFIAMoCUIPkrUYBwoFMS4wLjCYtRgCEj8KCGFkYXB0ZXJzGAYgASgLMiAubnVtaW5hbmNlLmtpbmRzLnYxLkFkYXB0ZXJQb3J0c0ILkrUYBwoFMS4wLjASRQoIYXV0b25vbXkYByABKAsyJi5udW1pbmFuY2Uua2luZHMudjEuQXV0b25vbXlQb2xpY3lTcGVjQguStRgHCgUxLjAuMBJHCglyZXNpZGVuY3kYCCABKAsyJy5udW1pbmFuY2Uua2luZHMudjEuUmVzaWRlbmN5UG9saWN5U3BlY0ILkrUYBwoFMS4wLjASRgoHYnVkZ2V0cxgJIAEoCzIkLm51bWluYW5jZS5raW5kcy52MS5CdWRnZXRQb2xpY3lTcGVjQg+StRgHCgUxLjAuMJi1GAMSHgoJa25vd2xlZGdlGAogAygJQguStRgHCgUxLjMuMBJFCglleGVjdXRpb24YCyABKAsyJS5udW1pbmFuY2Uua2luZHMudjEuRXhlY3V0aW9uU2V0dGluZ3NCC5K1GAcKBTEuMy4wEj8KBnJldmlldxgMIAEoCzIiLm51bWluYW5jZS5raW5kcy52MS5SZXZpZXdTZXR0aW5nc0ILkrUYBwoFMS4zLjASHgoJZXhlY3V0b3JzGA0gAygJQguStRgHCgUxLjMuMEIJCgdfc3RhZ2VzIooBChFFeGVjdXRpb25TZXR0aW5ncxJhCg9zYW5kYm94X3Byb2ZpbGUYASABKA4yJS5udW1pbmFuY2UuZXZpZGVuY2UudjEuU2FuZGJveFByb2ZpbGVCC5K1GAcKBTEuMy4wSABSD3NhbmRib3hfcHJvZmlsZYgBAUISChBfc2FuZGJveF9wcm9maWxlIuwBCg5SZXZpZXdTZXR0aW5ncxJoChRhdXRob3JpemVkX3Jldmlld2VycxgBIAEoCzInLm51bWluYW5jZS5raW5kcy52MS5BdXRob3JpemVkUmV2aWV3ZXJzQguStRgHCgUxLjMuMFIUYXV0aG9yaXplZF9yZXZpZXdlcnMSLwoMYWxsb3dlZF9ib3RzGAIgAygJQguStRgHCgUxLjMuMFIMYWxsb3dlZF9ib3RzEjAKCm1heF9yb3VuZHMYAyABKA1CC5K1GAcKBTEuMy4wSABSCm1heF9yb3VuZHOIAQFCDQoLX21heF9yb3VuZHMiMQoTQXV0aG9yaXplZFJldmlld2VycxIaCgV0ZWFtcxgBIAMoCUILkrUYBwoFMS4zLjBC3wEKFmNvbS5udW1pbmFuY2Uua2luZHMudjFCEFNkbGNQcm9maWxlUHJvdG9QAVpJZ2l0aHViLmNvbS9udW1pbmFuY2UvbnVtaW5hbmNlLXNwZWMvc2RrL2dvL2dlbi9udW1pbmFuY2Uva2luZHMvdjE7a2luZHN2MaICA05LWKoCEk51bWluYW5jZS5LaW5kcy5WMcoCEk51bWluYW5jZVxLaW5kc1xWMeICHk51bWluYW5jZVxLaW5kc1xWMVxHUEJNZXRhZGF0YeoCFE51bWluYW5jZTo6S2luZHM6OlYxYgZwcm90bzM", [file_google_protobuf_struct, file_numinance_annotations_v1_annotations, file_numinance_evidence_v1_record, file_numinance_kinds_v1_adapter_selector, file_numinance_kinds_v1_autonomy_policy, file_numinance_kinds_v1_budget_policy, file_numinance_kinds_v1_meta, file_numinance_kinds_v1_residency_policy]);
 
 /**
  * SDLCProfile binds a component to its stages, playbooks, control and architecture packs, toolchains, adapters,
@@ -155,6 +157,36 @@ export type SDLCProfileSpec = Message<"numinance.kinds.v1.SDLCProfileSpec"> & {
    * @generated from field: numinance.kinds.v1.BudgetPolicySpec budgets = 9;
    */
   budgets?: BudgetPolicySpec | undefined;
+
+  /**
+   * knowledge names the knowledge sources the Context Resolver may read for the component (design sections 8 and 14):
+   * plugin installations named in AdapterSelectorSpec.tools, unique; a narrower scope's list replaces the wider one.
+   *
+   * @generated from field: repeated string knowledge = 10;
+   */
+  knowledge: string[];
+
+  /**
+   * execution sets how work units of the component run; it merges field by field.
+   *
+   * @generated from field: numinance.kinds.v1.ExecutionSettings execution = 11;
+   */
+  execution?: ExecutionSettings | undefined;
+
+  /**
+   * review sets who may trigger the review-comment loop of InReview and how often; it merges field by field.
+   *
+   * @generated from field: numinance.kinds.v1.ReviewSettings review = 12;
+   */
+  review?: ReviewSettings | undefined;
+
+  /**
+   * executors names the ExecutorManifest objects the component may run, unique; a narrower scope's list replaces the
+   * wider one. Playbooks still require capabilities by name, never vendors.
+   *
+   * @generated from field: repeated string executors = 13;
+   */
+  executors: string[];
 };
 
 /**
@@ -163,4 +195,84 @@ export type SDLCProfileSpec = Message<"numinance.kinds.v1.SDLCProfileSpec"> & {
  */
 export const SDLCProfileSpecSchema: GenMessage<SDLCProfileSpec> = /*@__PURE__*/
   messageDesc(file_numinance_kinds_v1_sdlc_profile, 1);
+
+/**
+ * ExecutionSettings is how the work units of a component run.
+ *
+ * @generated from message numinance.kinds.v1.ExecutionSettings
+ */
+export type ExecutionSettings = Message<"numinance.kinds.v1.ExecutionSettings"> & {
+  /**
+   * sandbox_profile is the sandbox profile the component's work units request; the runner's offered profile and the
+   * floors decide, and each profile caps the autonomy level (design section 13).
+   *
+   * @generated from field: optional numinance.evidence.v1.SandboxProfile sandbox_profile = 1 [json_name = "sandbox_profile"];
+   */
+  sandboxProfile?: SandboxProfile | undefined;
+};
+
+/**
+ * Describes the message numinance.kinds.v1.ExecutionSettings.
+ * Use `create(ExecutionSettingsSchema)` to create a new message.
+ */
+export const ExecutionSettingsSchema: GenMessage<ExecutionSettings> = /*@__PURE__*/
+  messageDesc(file_numinance_kinds_v1_sdlc_profile, 2);
+
+/**
+ * ReviewSettings bounds the review-comment loop (design sections 10 and 12, ADR 0077). Comment text stays
+ * UntrustedRetrieved whoever writes it; these settings only decide whose comments trigger the loop.
+ *
+ * @generated from message numinance.kinds.v1.ReviewSettings
+ */
+export type ReviewSettings = Message<"numinance.kinds.v1.ReviewSettings"> & {
+  /**
+   * authorized_reviewers names the human reviewers whose comments trigger the loop.
+   *
+   * @generated from field: numinance.kinds.v1.AuthorizedReviewers authorized_reviewers = 1 [json_name = "authorized_reviewers"];
+   */
+  authorizedReviewers?: AuthorizedReviewers | undefined;
+
+  /**
+   * allowed_bots names the bot identities (for example renovate) whose comments trigger the loop, unique.
+   *
+   * @generated from field: repeated string allowed_bots = 2 [json_name = "allowed_bots"];
+   */
+  allowedBots: string[];
+
+  /**
+   * max_rounds is the most review rounds the loop runs before the Change escalates, 0 to 20; absent means 0: no
+   * automatic round.
+   *
+   * @generated from field: optional uint32 max_rounds = 3 [json_name = "max_rounds"];
+   */
+  maxRounds?: number | undefined;
+};
+
+/**
+ * Describes the message numinance.kinds.v1.ReviewSettings.
+ * Use `create(ReviewSettingsSchema)` to create a new message.
+ */
+export const ReviewSettingsSchema: GenMessage<ReviewSettings> = /*@__PURE__*/
+  messageDesc(file_numinance_kinds_v1_sdlc_profile, 3);
+
+/**
+ * AuthorizedReviewers names the reviewers authorised in the profile.
+ *
+ * @generated from message numinance.kinds.v1.AuthorizedReviewers
+ */
+export type AuthorizedReviewers = Message<"numinance.kinds.v1.AuthorizedReviewers"> & {
+  /**
+   * teams names the scm teams whose members are authorised reviewers, unique.
+   *
+   * @generated from field: repeated string teams = 1;
+   */
+  teams: string[];
+};
+
+/**
+ * Describes the message numinance.kinds.v1.AuthorizedReviewers.
+ * Use `create(AuthorizedReviewersSchema)` to create a new message.
+ */
+export const AuthorizedReviewersSchema: GenMessage<AuthorizedReviewers> = /*@__PURE__*/
+  messageDesc(file_numinance_kinds_v1_sdlc_profile, 4);
 

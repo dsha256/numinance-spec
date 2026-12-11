@@ -77,6 +77,8 @@ For an Attestation, a BundleManifest and a Checkpoint the digest is `sha256(cano
 
 A verifier MUST accept only `canon_version` values it knows. In `evidence/v1` a record carries 2 (version 1 plus the optional `lifecycle` object); the other three messages carry 1. Any other value is refused.
 
+The record keys added in 1.3.0 (`model_provider`, `inference_geo`, `retention_mode`, `native_sandbox_settings_digest`, `managed_settings_digest`, `network_enforcement`, `co_author_principals`, `trigger_principal`; [records](records-and-chain.md) section 1) did not change `canon_version`. The encoding rules above are unchanged and every new key is absent when empty, so every record written before 1.3.0 keeps its bytes, its `record_hash` and its signature, and every earlier vector verifies byte for byte. A record that sets a new key is not readable by a verifier older than 1.3.0, which refuses the unknown key as `record_invalid` (section 3): it fails closed, which is what a new version number would have bought. A change to the encoding itself, or a key whose absence a verifier could not tell from its empty value, still requires a new `canon_version`.
+
 ## 6. Key material
 
 - Signatures are Ed25519 (RFC 8032). The public key is 32 bytes, the signature 64 bytes.

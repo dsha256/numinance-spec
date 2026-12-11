@@ -1,9 +1,9 @@
 # scm conformance kit, v1
 
 Skeleton that runs. The acceptance tests for a provider of `numinance.ports.scm.v1.ScmService` (`proto/numinance/ports/scm/v1/scm.proto`).
-The kit version tracks the port minor; this skeleton tracks 1.0.0. The runnable skeleton is the Go package `scmkit` in this
-directory (`kit.go`): it runs CORE-001 to CORE-010 against any `Target` with the fixtures a publisher supplies (`Subject`), and
-`ValidateRepository`, `ValidatePullRequest` and `ValidateStatus` are the port's response rules as functions a host or a test can
+The kit version tracks the port minor; this skeleton tracks 1.0.0 plus the three loop writes of 1.3.0 (CORE-011 to CORE-013) and the 1.3.0 reads of reviews and changed files (CORE-014 and CORE-015); the other 1.3.0 reads (`ListReviewComments`, `ListCheckRuns`, `GetMergeability`) have no case yet. The runnable skeleton is the Go package `scmkit` in this
+directory (`kit.go`): it runs CORE-001 to CORE-015 against any `Target` with the fixtures a publisher supplies (`Subject`), and
+`ValidateRepository`, `ValidatePullRequest`, `ValidateStatus`, `ValidateReview` and `ValidateChangedFile` are the port's response rules as functions a host or a test can
 apply to any provider. `kit_test.go` runs it against the replaying build of `plugins/official/scm-github`; the release context's
 acceptance (the reference implementation's host-level acceptance test) runs the same provider through a real launch and `Invoke`. Modes are those of
 ADR 0015: replay, live publisher-run, live registry-run.
@@ -22,11 +22,17 @@ ADR 0015: replay, live publisher-run, live registry-run.
 | CORE-008 | GetPullRequestStatus | an open pull request with checks and reviews | every field within its bounds (`ValidateStatus`) |
 | CORE-009 | MergePullRequest | a moved head; a closed pull request; the verified head, twice | CONFLICT; CONFLICT; a merge revision, then the same revision with `already_merged` |
 | CORE-010 | CommentOnPullRequest | one key, twice | one comment id |
+| CORE-011 | MarkReadyForReview (1.3.0) | a moved head; a closed draft; a dry run; the verified draft, twice | CONFLICT; CONFLICT; the draft unchanged; ready, then `already_ready` |
+| CORE-012 | ReplyToReviewComment (1.3.0) | one key, twice | one reply id |
+| CORE-013 | UpdateBranch (1.3.0) | a conflicting rebase; an up-to-date head; a stale head by merge, twice | CONFLICT; `already_up_to_date` at the head; a new head, then the same head |
+| CORE-014 | ListReviews (1.3.0) | page size 0 and 101; every page of a pull request with more than one page of reviews | INVALID_ARGUMENT; every review within its bounds (`ValidateReview`), tokens that end, and the fixture's approval of the head found by the reviewer's stable id |
+| CORE-015 | ListChangedFiles (1.3.0) | no page size; a pull request with more files than the host lists; every page of one with more than one page | INVALID_ARGUMENT; LIMIT_EXCEEDED; every page at the fixture's head, every file within its bounds (`ValidateChangedFile`), and exactly the fixture's paths |
 
 Cases the skeleton does not run and the kit must hold: reads of trees, files, branches and search (bounds, truncation, a hit of another
 repository is never reported), CreateBranch (replay at the same commit, ALREADY_EXISTS at another), UpdatePullRequest (a reopen is
-INVALID_ARGUMENT), MergePullRequest dry run, an answer over 4 MiB (LIMIT_EXCEEDED), an answer out of bounds (UPSTREAM_ERROR), and one `pr-ref`
-evidence id per OpenPullRequest that succeeds (PARTIAL without it).
+INVALID_ARGUMENT), MergePullRequest dry run, an answer over 4 MiB (LIMIT_EXCEEDED), an answer out of bounds (UPSTREAM_ERROR), one `pr-ref`
+evidence id per OpenPullRequest that succeeds (PARTIAL without it), and ListChangedFiles of a pull request whose head moves while a page
+is read (CONFLICT; the reference provider's unit tests hold it in replay).
 
 ## Host checks
 

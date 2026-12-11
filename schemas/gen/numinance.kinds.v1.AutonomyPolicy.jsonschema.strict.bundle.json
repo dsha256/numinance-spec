@@ -105,6 +105,19 @@
           ],
           "title": "Risk Class",
           "type": "string"
+        },
+        "sandbox_profile": {
+          "description": "sandbox_profile is the sandbox profile the work unit runs under, a policy input (design section 13). In a floor it\n matches exactly.",
+          "enum": [
+            "SANDBOX_PROFILE_UNSPECIFIED",
+            "SANDBOX_PROFILE_PROCESS",
+            "SANDBOX_PROFILE_CONTAINER",
+            "SANDBOX_PROFILE_GVISOR",
+            "SANDBOX_PROFILE_MICROVM",
+            "SANDBOX_PROFILE_HOST"
+          ],
+          "title": "Sandbox Profile",
+          "type": "string"
         }
       },
       "title": "Autonomy Match",
@@ -161,6 +174,13 @@
         "floors": {
           "$ref": "#/$defs/numinance.kinds.v1.AutonomyFloors.jsonschema.strict.json",
           "description": "floors cap the level; only an org-scoped kind or a control pack may set them. Absent in the org means the shipped\n floor (Suggest for HIGH and PRIVILEGED, PR for the rest); only org floors displace it, pack floors only add caps."
+        },
+        "readiness_floors": {
+          "description": "readiness_floors bind the readiness score of numi discover to the autonomy ceiling (design sections 8 and 12, ADR\n 0078): when the repository's score is below a floor's min_score, no change resolves above that floor's max_level;\n when several match, the lowest max_level holds. They can only lower the ceiling and never raise it; a repository\n with no score yet counts as score 0. Only an org-scoped kind or a control pack sets them: the loader refuses them\n below org scope (a list cannot carry MERGE_DIRECTIVE_FORBID).",
+          "items": {
+            "$ref": "#/$defs/numinance.kinds.v1.ReadinessFloor.jsonschema.strict.json"
+          },
+          "type": "array"
         },
         "rules": {
           "description": "rules set levels for the changes they match; a narrower scope's list replaces the wider one, and no rule of any\n scope resolves a change above any control pack's floors or the org's floors (else the shipped floor).",
@@ -231,6 +251,40 @@
         "scope"
       ],
       "title": "Metadata",
+      "type": "object"
+    },
+    "numinance.kinds.v1.ReadinessFloor.jsonschema.strict.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "ReadinessFloor caps the autonomy level of a repository whose readiness score is below min_score.",
+      "properties": {
+        "max_level": {
+          "description": "max_level is required: the highest level a change of a repository below min_score resolves to.",
+          "enum": [
+            "AUTONOMY_LEVEL_UNSPECIFIED",
+            "AUTONOMY_LEVEL_OBSERVE",
+            "AUTONOMY_LEVEL_SUGGEST",
+            "AUTONOMY_LEVEL_IMPLEMENT",
+            "AUTONOMY_LEVEL_PR",
+            "AUTONOMY_LEVEL_MERGE",
+            "AUTONOMY_LEVEL_STAGE",
+            "AUTONOMY_LEVEL_RELEASE",
+            "AUTONOMY_LEVEL_OPERATE"
+          ],
+          "title": "Autonomy Level",
+          "type": "string"
+        },
+        "min_score": {
+          "description": "min_score is required: the readiness score, 0 to 100, a repository needs to escape this cap.",
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "max_level"
+      ],
+      "title": "Readiness Floor",
       "type": "object"
     }
   },

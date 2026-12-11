@@ -65,6 +65,26 @@ func (d direct) CommentOnPullRequest(ctx context.Context, o scmkit.Options, r *s
 	return call[*scmv1.CommentOnPullRequestResponse](ctx, d, "CommentOnPullRequest", o, r)
 }
 
+func (d direct) MarkReadyForReview(ctx context.Context, o scmkit.Options, r *scmv1.MarkReadyForReviewRequest) (*scmv1.MarkReadyForReviewResponse, error) {
+	return call[*scmv1.MarkReadyForReviewResponse](ctx, d, "MarkReadyForReview", o, r)
+}
+
+func (d direct) ReplyToReviewComment(ctx context.Context, o scmkit.Options, r *scmv1.ReplyToReviewCommentRequest) (*scmv1.ReplyToReviewCommentResponse, error) {
+	return call[*scmv1.ReplyToReviewCommentResponse](ctx, d, "ReplyToReviewComment", o, r)
+}
+
+func (d direct) UpdateBranch(ctx context.Context, o scmkit.Options, r *scmv1.UpdateBranchRequest) (*scmv1.UpdateBranchResponse, error) {
+	return call[*scmv1.UpdateBranchResponse](ctx, d, "UpdateBranch", o, r)
+}
+
+func (d direct) ListReviews(ctx context.Context, o scmkit.Options, r *scmv1.ListReviewsRequest) (*scmv1.ListReviewsResponse, error) {
+	return call[*scmv1.ListReviewsResponse](ctx, d, "ListReviews", o, r)
+}
+
+func (d direct) ListChangedFiles(ctx context.Context, o scmkit.Options, r *scmv1.ListChangedFilesRequest) (*scmv1.ListChangedFilesResponse, error) {
+	return call[*scmv1.ListChangedFilesResponse](ctx, d, "ListChangedFiles", o, r)
+}
+
 // TestKit_ReplayingGitHubProvider runs the kit against the replaying build of scm-github.
 func TestKit_ReplayingGitHubProvider(t *testing.T) {
 	t.Parallel()
@@ -80,5 +100,19 @@ func TestKit_ReplayingGitHubProvider(t *testing.T) {
 		Moved:      scmkit.Candidate{Branch: "numinance/chg-0003", Revision: replay.Candidate, Base: "main", Title: "Moved"},
 		Status:     7, Merge: scmkit.MergeFixture{Number: 8, Head: replay.Candidate, Base: "main"}, MovedHead: scmkit.MergeFixture{Number: 9, Head: replay.Candidate, Base: "main"},
 		Closed: scmkit.MergeFixture{Number: 10, Head: replay.Candidate, Base: "main"}, CommentTarget: 7, CommentKey: "chg_0001/comment/1", CommentContent: "Checks passed.",
+		Loop: scmkit.LoopFixtures{
+			Draft: pr(21, replay.Candidate), MovedDraft: pr(22, replay.Candidate), ClosedDraft: pr(23, replay.Candidate), DryRunDraft: pr(24, replay.Candidate),
+			ReplyPull: 21, ReplyComment: "9001", ReplyKey: "chg_0001/reply/9001", ReplyBody: "Addressed at the new head. Written by Numinance.",
+			Behind: pr(25, replay.Candidate), UpToDate: pr(26, replay.UpdatedHead), Conflicting: pr(27, replay.MovedHead),
+		},
+		Reads: scmkit.ReadFixtures{
+			Reviews: 31, ReviewsPageSize: 3, ApprovedBy: "1001", ApprovedHead: replay.Candidate,
+			Files: 32, FilesPageSize: 2, FilesHead: replay.Candidate, TooManyFiles: 33,
+			FilePaths: []string{".numinance/memory/build.md", ".numinance/memory/review.md", ".numinance/memory/tests.md"},
+		},
 	})
+}
+
+func pr(n uint64, head string) scmkit.MergeFixture {
+	return scmkit.MergeFixture{Number: n, Head: head}
 }

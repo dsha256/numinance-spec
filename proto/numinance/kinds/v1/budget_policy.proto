@@ -28,8 +28,10 @@ message BudgetPolicySpec {
   optional uint32 tokens = 1 [(numinance.annotations.v1.field).since = "1.0.0"];
   // wall_clock is the maximum elapsed time.
   google.protobuf.Duration wall_clock = 2 [json_name = "wall_clock", (numinance.annotations.v1.field).since = "1.0.0"];
-  // tool_calls is the maximum number of tool calls.
-  optional uint32 tool_calls = 3 [json_name = "tool_calls", (numinance.annotations.v1.field).since = "1.0.0"];
+  // tool_calls is the maximum number of tool calls. Deprecated in 1.3.0: budgets never count calls (design sections 8 and
+  // 12); gateway tool calls are budgeted by cost, wall clock and bytes in gateway. The loader reports a DEPRECATED
+  // diagnostic when it is set.
+  optional uint32 tool_calls = 3 [json_name = "tool_calls", (numinance.annotations.v1.field) = {since: "1.0.0", deprecated_in: "1.3.0", replaced_by: "numinance.kinds.v1.BudgetPolicySpec.gateway"}];
   // files_changed is the maximum number of files changed.
   optional uint32 files_changed = 4 [json_name = "files_changed", (numinance.annotations.v1.field).since = "1.0.0"];
   // lines_changed is the maximum number of lines changed.
@@ -44,4 +46,28 @@ message BudgetPolicySpec {
   optional uint32 retries = 9 [(numinance.annotations.v1.field).since = "1.0.0"];
   // max_risk_escalation is the highest risk class a run may escalate to.
   optional numinance.annotations.v1.RiskClass max_risk_escalation = 10 [json_name = "max_risk_escalation", (numinance.annotations.v1.field).since = "1.0.0"];
+  // cost_usd is the maximum model and gateway spend in US dollars, a finite number of at least 0.
+  optional double cost_usd = 11 [json_name = "cost_usd", (numinance.annotations.v1.field).since = "1.3.0"];
+  // gateway bounds the tool gateway by bytes and a per-request burst ceiling; absent means no gateway limit beyond
+  // cost_usd and wall_clock. It merges field by field.
+  GatewayBudget gateway = 12 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// GatewayBudget bounds the tool calls of a run through the gateway by bytes, with a per-request burst ceiling; never by
+// call count (design section 12, ADR 0076). Vendor-quota rate limits are per connection, not here.
+message GatewayBudget {
+  // bytes is the maximum number of request and response bytes through the gateway, at most 4294967295.
+  optional uint32 bytes = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // burst is the ceiling of one gateway request; a request above any of its limits is refused.
+  GatewayBurst burst = 2 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// GatewayBurst is the per-request ceiling of a gateway tool call.
+message GatewayBurst {
+  // cost_usd is the maximum spend of one request in US dollars, a finite number of at least 0.
+  optional double cost_usd = 1 [json_name = "cost_usd", (numinance.annotations.v1.field).since = "1.3.0"];
+  // wall_clock is the maximum elapsed time of one request.
+  google.protobuf.Duration wall_clock = 2 [json_name = "wall_clock", (numinance.annotations.v1.field).since = "1.3.0"];
+  // bytes is the maximum request and response bytes of one request.
+  optional uint32 bytes = 3 [(numinance.annotations.v1.field).since = "1.3.0"];
 }

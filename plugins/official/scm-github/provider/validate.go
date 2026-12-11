@@ -21,6 +21,7 @@ var (
 const (
 	maxString = 1024
 	maxTitle  = 256
+	maxName   = 256
 	maxBody   = 16384
 )
 
@@ -109,10 +110,10 @@ func text(s string, hi int, multiline bool) error {
 	return nil
 }
 
-// clean checks that s, an answer of the code host, is a printable string of at most hi bytes: it is untrusted and never repaired
-// or truncated.
-func clean(s string, hi int) error {
-	if len(s) > hi || !printable(s, false) {
+// clean checks that s, an answer of the code host, is a printable name of at most 256 bytes (a check name, a login): it is
+// untrusted and never repaired or truncated.
+func clean(s string) error {
+	if len(s) > maxName || !printable(s, false) {
 		return upstream()
 	}
 	return nil

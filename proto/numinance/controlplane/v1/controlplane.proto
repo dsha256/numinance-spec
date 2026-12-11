@@ -1,14 +1,17 @@
-// The control plane Connect API for the dashboard and the CLI (design section 20, "Connect API"). The control plane holds metadata only and the product works without it in sovereign mode. This file carries the part of section 20 that the control plane context implements: ChangeService (ListChanges, GetChange, Approve, Reject), FleetService (ListRunners, GetRunner, GetBreakerState) and LicenceService (GetLicence, Verify). BreakerService, RegistryService, KnowledgeService and the Escalate and GetEvidenceSummary verbs of ChangeService follow in later minors.
+// The control plane Connect API for the dashboard and the CLI (design section 20, "Connect API"). The control plane holds metadata only and the product works without it in sovereign mode. This file carries the part of section 20 that the control plane context implements: ChangeService (ListChanges, GetChange, Approve, Reject), FleetService (ListRunners, GetRunner, GetBreakerState) and LicenceService (GetLicence, Verify). SessionService (Attach, Steer, Takeover, Interrupt) and IntakeService (Acknowledge, Ask, Status) are since 1.3.0. BreakerService, RegistryService, KnowledgeService and the Escalate and GetEvidenceSummary verbs of ChangeService follow in later minors.
 // Identity: no request carries a tenant or a principal. The server derives both from the verified credential of the call (WorkOS or the customer OIDC provider for a human, the runner credential for a runner) and scopes every read and write to that tenant, so a caller can never name another tenant's data. A change, a host or a bundle of another tenant is NOT_FOUND, exactly as one that does not exist.
 // Mutations: Approve and Reject require a human principal. The server checks the decision against the author of the Change before it forwards it (the decider is not the author, and not in the author's run) and refuses with PERMISSION_DENIED otherwise. This is an early refusal: the runtime's verified-signal handler and policy decide again, and the control plane is never the authority for an approval.
 // Licensing: expiry stops upgrades, new packs, the hosted dashboard and support. It never stops an installed runtime from completing authorised work, applying policy or exporting evidence, and there is no remote kill switch (ADR 0017). LicenceState reports it; it is not an instruction to any runtime.
 // Untrusted text: titles and names come from the customer's own runtime and tickets, and are data. A client renders them as text, never as markup or instructions.
 // Operator verbs: OperatorService (RegisterTenant, PublishBundle, IssueLicence) is served only by cmd/controlplane, never by the engine, and only for a human of the Numinance operator organisation holding the role operator, whose session the credential verifier has checked for MFA (ADR 0064). The operator role is read from the verified credential, never from a message. Every other caller, a customer human, an agent, a runner or break glass, is refused with PERMISSION_DENIED, and an operator credential is refused by every tenant-scoped verb above. The control plane signs nothing: a licence is signed offline by a founder key and the control plane stores what the pinned public keys vouch for.
-// Every element of ChangeService, FleetService and LicenceService is since 1.2.0; every element of OperatorService is since 1.3.0.
+// Sessions: SessionService reaches the live harness session of a Change (design sections 11, 12 and 20). It is served by the engine for the runtime-local session and by cmd/controlplane as a relay of metadata only. The mutations require a human principal; the human who steers or takes over a run is recorded by the runtime as a co-author of the Change and is refused as its approver (design section 12, invariant 4). Steering text is human guidance delivered as guidance, never as authority: it cannot widen the grant, change the boundary of the run or approve anything. Attach streams references, names and numbers, never file contents, prompt text or credential material.
+// Intake: IntakeService shows and drives the intake step of a Change (design sections 6 and 20): the acknowledgement posted to the conversation the intake came from, the one clarifying question, and the intake state. The runtime posts through the messaging port, records the messaging-action evidence and keeps the rule of at most one clarifying question per Change; the control plane forwards and never posts. The shapes are the smallest the master's verb names need (the master names Acknowledge, Ask and Status only) and grow additively. Channel, thread and message ids are the chat product's opaque ids as the messaging port defines them; question text and the requester name are untrusted and rendered as text.
+// Every element of ChangeService, FleetService and LicenceService is since 1.2.0; every element of OperatorService is since 1.3.0; every element of SessionService, IntakeService and their messages is since 1.3.0.
 syntax = "proto3";
 
 package numinance.controlplane.v1;
 
+import "google/protobuf/duration.proto";
 import "google/protobuf/timestamp.proto";
 import "numinance/annotations/v1/annotations.proto";
 
@@ -159,6 +162,102 @@ service OperatorService {
       evidence: "licence-issued"
       since: "1.3.0"
       llm_description: "Stores an offline-signed licence file for the tenant it names. Operator only; the control plane never signs."
+    };
+  }
+}
+
+// SessionService attaches to, steers, takes over, interrupts and answers the live harness session of a Change of the caller's tenant.
+service SessionService {
+  // Attach streams the live session log of the Change: one entry per execution event as the runtime records it, with the running cost and elapsed time, from the start of the current run, until the run ends or the caller cancels. A Change with no live session is FAILED_PRECONDITION. READ: it changes nothing and records no co-author.
+  rpc Attach(AttachRequest) returns (stream AttachResponse) {
+    option (numinance.annotations.v1.action) = {
+      risk: RISK_CLASS_READ
+      exec: EXEC_MODE_OPERATION
+      idempotent: true
+      supports_dry_run: false
+      since: "1.3.0"
+      llm_description: "Streams the live session log of a Change with its running cost and elapsed time."
+    };
+  }
+  // Steer forwards human guidance to the live session of the Change, which the runtime delivers through the authorexecutor Steer verb; the caller becomes a co-author of the Change. MEDIUM: guidance can redirect the whole run inside its grant. A replay with the same idempotency key forwards one message. No dry run: forwarding is the whole effect; a refused call changes nothing.
+  rpc Steer(SteerRequest) returns (SteerResponse) {
+    option (numinance.annotations.v1.action) = {
+      risk: RISK_CLASS_MEDIUM
+      exec: EXEC_MODE_SYNC
+      idempotent: true
+      supports_dry_run: false
+      since: "1.3.0"
+      llm_description: "Forwards human guidance to the live session of a Change; the caller becomes a co-author."
+    };
+  }
+  // Takeover asks the runtime to stop the live session of the Change at its next safe point and hand the work unit to the caller, who becomes a co-author of the Change; the session log records HUMAN_TAKEOVER. MEDIUM: it stops the agent's run and changes who authors the rest of the work unit; the work is resumable. A replay with the same idempotency key forwards one request. No dry run: forwarding is the whole effect.
+  rpc Takeover(TakeoverRequest) returns (TakeoverResponse) {
+    option (numinance.annotations.v1.action) = {
+      risk: RISK_CLASS_MEDIUM
+      exec: EXEC_MODE_SYNC
+      idempotent: true
+      supports_dry_run: false
+      since: "1.3.0"
+      llm_description: "Takes over the live session of a Change for the caller; the caller becomes a co-author."
+    };
+  }
+  // Interrupt asks the runtime to stop the live session of the Change at its next safe point, which the runtime delivers through the authorexecutor Interrupt verb; the session can be resumed. It records no co-author. LOW: stopping is narrowly scoped and undone by a resume. Idempotent: an interrupt of a session that is stopping or stopped forwards nothing new. No dry run: forwarding is the whole effect.
+  rpc Interrupt(InterruptRequest) returns (InterruptResponse) {
+    option (numinance.annotations.v1.action) = {
+      risk: RISK_CLASS_LOW
+      exec: EXEC_MODE_SYNC
+      idempotent: true
+      supports_dry_run: false
+      since: "1.3.0"
+      llm_description: "Asks the live session of a Change to stop at its next safe point."
+    };
+  }
+  // Answer delivers a human's answer to a question the live session of the Change asked (the session log names the question id on QUESTION_ASKED), which the runtime delivers through the authorexecutor Answer verb; the caller becomes a co-author of the Change. MEDIUM: an answer can redirect the run inside its grant, as a steer can. A replay with the same idempotency key forwards one answer. No dry run: forwarding is the whole effect; a refused call changes nothing.
+  rpc Answer(AnswerRequest) returns (AnswerResponse) {
+    option (numinance.annotations.v1.action) = {
+      risk: RISK_CLASS_MEDIUM
+      exec: EXEC_MODE_SYNC
+      idempotent: true
+      supports_dry_run: false
+      since: "1.3.0"
+      llm_description: "Answers a question the live session of a Change asked; the caller becomes a co-author."
+    };
+  }
+}
+
+// IntakeService acknowledges intake, asks the one clarifying question and reports the intake state of a Change of the caller's tenant.
+service IntakeService {
+  // Acknowledge asks the runtime to post the intake acknowledgement of the Change, with its plan link, to the conversation the intake came from, through the messaging port PostAcknowledgement. A Change whose acknowledgement is already posted answers that post and posts nothing. LOW: one bot message, narrowly scoped and removable. A replay with the same idempotency key forwards one request. No dry run: forwarding is the whole effect; a refused call changes nothing.
+  rpc Acknowledge(AcknowledgeRequest) returns (AcknowledgeResponse) {
+    option (numinance.annotations.v1.action) = {
+      risk: RISK_CLASS_LOW
+      exec: EXEC_MODE_SYNC
+      idempotent: true
+      supports_dry_run: false
+      since: "1.3.0"
+      llm_description: "Asks the runtime to post the intake acknowledgement of a Change in its conversation."
+    };
+  }
+  // Ask forwards one clarifying question a human wrote about the Change; the runtime asks it through Escalated with reason CLARIFICATION and the messaging port AskQuestion. A Change that already has its clarifying question is FAILED_PRECONDITION: at most one per Change. LOW: one bot message. A replay with the same idempotency key forwards one question. No dry run: forwarding is the whole effect.
+  rpc Ask(AskRequest) returns (AskResponse) {
+    option (numinance.annotations.v1.action) = {
+      risk: RISK_CLASS_LOW
+      exec: EXEC_MODE_SYNC
+      idempotent: true
+      supports_dry_run: false
+      since: "1.3.0"
+      llm_description: "Forwards the one clarifying question about a Change to its intake conversation."
+    };
+  }
+  // Status returns the intake state of the Change: where it came from, whether the acknowledgement was posted, and whether the clarifying question was asked and answered.
+  rpc Status(StatusRequest) returns (StatusResponse) {
+    option (numinance.annotations.v1.action) = {
+      risk: RISK_CLASS_READ
+      exec: EXEC_MODE_SYNC
+      idempotent: true
+      supports_dry_run: false
+      since: "1.3.0"
+      llm_description: "Returns the intake state of a Change: acknowledgement and clarifying question."
     };
   }
 }
@@ -448,4 +547,166 @@ message IssueLicenceResponse {
   string plan = 3 [(numinance.annotations.v1.field).since = "1.3.0"];
   // The expiry.
   google.protobuf.Timestamp expiry = 4 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// AttachRequest names a Change.
+message AttachRequest {
+  // Required: the change identifier.
+  string change_id = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// SessionLogEntry is one entry of the live session log.
+message SessionLogEntry {
+  // The session identifier, sess_ plus 32 lowercase hex characters.
+  string session_id = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // The run identifier, run_ plus 32 lowercase hex characters.
+  string run_id = 2 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // The 1-based position of the event in its run's stream.
+  uint64 sequence = 3 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // The execution event type name of the authorexecutor port without its prefix, for example TOOL_INTENT.
+  string event_type = 4 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // When the runtime received the event.
+  google.protobuf.Timestamp recorded_at = 5 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // The event's subject (a tool name, a path or a question id) as the runtime validated and redacted it, at most 1024 bytes; untrusted, rendered as text.
+  string subject = 6 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // The Change's cost so far as the runtime measured it, in millionths of a US dollar.
+  uint64 cost_usd_micros = 7 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // The Change's elapsed time so far.
+  google.protobuf.Duration elapsed = 8 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// AttachResponse carries one entry of the live session log.
+message AttachResponse {
+  // The entry.
+  SessionLogEntry entry = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// SteerRequest is one piece of human guidance for the live session of a Change.
+message SteerRequest {
+  // Required: the change identifier.
+  string change_id = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Required: 1 to 8192 bytes of printable characters, U+0009 and U+000A; the guidance text.
+  string message = 2 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Required, 1 to 128 printable bytes: the idempotency key; the same key forwards one message.
+  string idempotency_key = 3 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// SteerResponse acknowledges that the guidance passed the checks and was handed to the runtime.
+message SteerResponse {
+  // True when the guidance was forwarded; the session log shows STEER_RECEIVED when the harness takes it.
+  bool forwarded = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// TakeoverRequest names the Change whose live session the caller takes over.
+message TakeoverRequest {
+  // Required: the change identifier.
+  string change_id = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Required, 1 to 128 printable bytes: the idempotency key; the same key forwards one request.
+  string idempotency_key = 2 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// TakeoverResponse acknowledges that the request passed the checks and was handed to the runtime.
+message TakeoverResponse {
+  // True when the request was forwarded.
+  bool forwarded = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// InterruptRequest names the Change whose live session is to stop.
+message InterruptRequest {
+  // Required: the change identifier.
+  string change_id = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Required, 1 to 128 printable bytes: the idempotency key.
+  string idempotency_key = 2 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// InterruptResponse acknowledges that the request passed the checks and was handed to the runtime.
+message InterruptResponse {
+  // True when the request was forwarded.
+  bool forwarded = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// AnswerRequest is a human's answer to one question the live session of a Change asked.
+message AnswerRequest {
+  // Required: the change identifier.
+  string change_id = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Required: the question id the session log named on QUESTION_ASKED; 1 to 128 bytes, a letter or digit first, then letters, digits, '.', '_', ':' and '-'.
+  string question_id = 2 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Required: 1 to 8192 bytes of printable characters, U+0009 and U+000A; the answer text, untrusted content for the session.
+  string answer = 3 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Required, 1 to 128 printable bytes: the idempotency key; the same key forwards one answer.
+  string idempotency_key = 4 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// AnswerResponse acknowledges that the answer passed the checks and was handed to the runtime.
+message AnswerResponse {
+  // True when the answer was forwarded.
+  bool forwarded = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// AcknowledgeRequest names the Change whose intake acknowledgement is posted.
+message AcknowledgeRequest {
+  // Required: the change identifier.
+  string change_id = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Required, 1 to 128 printable bytes: the idempotency key; the same key forwards one request.
+  string idempotency_key = 2 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// AcknowledgeResponse acknowledges that the request passed the checks and was handed to the runtime.
+message AcknowledgeResponse {
+  // True when the request was forwarded.
+  bool forwarded = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// AskRequest is the one clarifying question for a Change.
+message AskRequest {
+  // Required: the change identifier.
+  string change_id = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Required: 1 to 4096 bytes of printable characters, U+0009 and U+000A; the question text, posted as plain text.
+  string text = 2 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Required, 1 to 128 printable bytes: the idempotency key; the same key forwards one question.
+  string idempotency_key = 3 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// AskResponse acknowledges that the question passed the checks and was handed to the runtime.
+message AskResponse {
+  // True when the question was forwarded.
+  bool forwarded = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// StatusRequest names a Change.
+message StatusRequest {
+  // Required: the change identifier.
+  string change_id = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// IntakeStatus is the intake state of one Change.
+message IntakeStatus {
+  // The change identifier.
+  string change_id = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // The section 6 state name of the Change.
+  string state = 2 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // The intake source kind, for example jira, github-issue or slack.
+  string source = 3 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // The requester principal name, recorded as requester, never as author or approver; untrusted.
+  string requester = 4 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // The messaging channel of the intake conversation; empty when the intake did not come from a chat.
+  string channel = 5 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // The messaging thread of the intake conversation; empty for none.
+  string thread = 6 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // The message id of the posted acknowledgement; empty until it is posted.
+  string acknowledgement_message_id = 7 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // When the acknowledgement was posted; unset until it is posted.
+  google.protobuf.Timestamp acknowledged_at = 8 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // The question id of the clarifying question; empty when none was asked.
+  string question_id = 9 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // The message id of the posted clarifying question; empty when none was posted.
+  string question_message_id = 10 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // True once a reply to the clarifying question was received.
+  bool answered = 11 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// StatusResponse carries the intake state.
+message StatusResponse {
+  // The intake state.
+  IntakeStatus status = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
 }

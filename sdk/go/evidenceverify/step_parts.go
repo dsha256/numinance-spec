@@ -59,12 +59,13 @@ func (v *verifier) absent(d Part) {
 }
 
 // prClosedAtPR reports whether the last ChangeClosed.v1 record carries a
-// lifecycle whose from is merging (derivations.md section 4).
+// lifecycle whose from is in_review, or merging for a chain recorded before
+// InReview existed (derivations.md section 4).
 func (v *verifier) prClosedAtPR() bool {
 	for i := len(v.ch.records) - 1; i >= 0; i-- {
 		r := v.ch.records[i]
 		if r.action == actionClosed {
-			return r.lc != nil && r.lc.from == "merging"
+			return r.lc != nil && (r.lc.from == "in_review" || r.lc.from == "merging")
 		}
 	}
 	return false

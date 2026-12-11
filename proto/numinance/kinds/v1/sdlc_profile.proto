@@ -5,6 +5,7 @@ package numinance.kinds.v1;
 
 import "google/protobuf/struct.proto";
 import "numinance/annotations/v1/annotations.proto";
+import "numinance/evidence/v1/record.proto";
 import "numinance/kinds/v1/adapter_selector.proto";
 import "numinance/kinds/v1/autonomy_policy.proto";
 import "numinance/kinds/v1/budget_policy.proto";
@@ -56,4 +57,39 @@ message SDLCProfileSpec {
   // budgets sets limits as BudgetPolicy does, in its units; only an org-scoped profile sets it until a tighten-only
   // directive exists, since a narrower scope could otherwise raise a count or max_risk_escalation.
   BudgetPolicySpec budgets = 9 [(merge) = MERGE_DIRECTIVE_FORBID, (numinance.annotations.v1.field).since = "1.0.0"];
+  // knowledge names the knowledge sources the Context Resolver may read for the component (design sections 8 and 14):
+  // plugin installations named in AdapterSelectorSpec.tools, unique; a narrower scope's list replaces the wider one.
+  repeated string knowledge = 10 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // execution sets how work units of the component run; it merges field by field.
+  ExecutionSettings execution = 11 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // review sets who may trigger the review-comment loop of InReview and how often; it merges field by field.
+  ReviewSettings review = 12 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // executors names the ExecutorManifest objects the component may run, unique; a narrower scope's list replaces the
+  // wider one. Playbooks still require capabilities by name, never vendors.
+  repeated string executors = 13 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// ExecutionSettings is how the work units of a component run.
+message ExecutionSettings {
+  // sandbox_profile is the sandbox profile the component's work units request; the runner's offered profile and the
+  // floors decide, and each profile caps the autonomy level (design section 13).
+  optional numinance.evidence.v1.SandboxProfile sandbox_profile = 1 [json_name = "sandbox_profile", (numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// ReviewSettings bounds the review-comment loop (design sections 10 and 12, ADR 0077). Comment text stays
+// UntrustedRetrieved whoever writes it; these settings only decide whose comments trigger the loop.
+message ReviewSettings {
+  // authorized_reviewers names the human reviewers whose comments trigger the loop.
+  AuthorizedReviewers authorized_reviewers = 1 [json_name = "authorized_reviewers", (numinance.annotations.v1.field).since = "1.3.0"];
+  // allowed_bots names the bot identities (for example renovate) whose comments trigger the loop, unique.
+  repeated string allowed_bots = 2 [json_name = "allowed_bots", (numinance.annotations.v1.field).since = "1.3.0"];
+  // max_rounds is the most review rounds the loop runs before the Change escalates, 0 to 20; absent means 0: no
+  // automatic round.
+  optional uint32 max_rounds = 3 [json_name = "max_rounds", (numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// AuthorizedReviewers names the reviewers authorised in the profile.
+message AuthorizedReviewers {
+  // teams names the scm teams whose members are authorised reviewers, unique.
+  repeated string teams = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
 }

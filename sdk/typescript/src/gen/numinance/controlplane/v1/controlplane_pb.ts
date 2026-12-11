@@ -1,10 +1,12 @@
-// The control plane Connect API for the dashboard and the CLI (design section 20, "Connect API"). The control plane holds metadata only and the product works without it in sovereign mode. This file carries the part of section 20 that the control plane context implements: ChangeService (ListChanges, GetChange, Approve, Reject), FleetService (ListRunners, GetRunner, GetBreakerState) and LicenceService (GetLicence, Verify). BreakerService, RegistryService, KnowledgeService and the Escalate and GetEvidenceSummary verbs of ChangeService follow in later minors.
+// The control plane Connect API for the dashboard and the CLI (design section 20, "Connect API"). The control plane holds metadata only and the product works without it in sovereign mode. This file carries the part of section 20 that the control plane context implements: ChangeService (ListChanges, GetChange, Approve, Reject), FleetService (ListRunners, GetRunner, GetBreakerState) and LicenceService (GetLicence, Verify). SessionService (Attach, Steer, Takeover, Interrupt) and IntakeService (Acknowledge, Ask, Status) are since 1.3.0. BreakerService, RegistryService, KnowledgeService and the Escalate and GetEvidenceSummary verbs of ChangeService follow in later minors.
 // Identity: no request carries a tenant or a principal. The server derives both from the verified credential of the call (WorkOS or the customer OIDC provider for a human, the runner credential for a runner) and scopes every read and write to that tenant, so a caller can never name another tenant's data. A change, a host or a bundle of another tenant is NOT_FOUND, exactly as one that does not exist.
 // Mutations: Approve and Reject require a human principal. The server checks the decision against the author of the Change before it forwards it (the decider is not the author, and not in the author's run) and refuses with PERMISSION_DENIED otherwise. This is an early refusal: the runtime's verified-signal handler and policy decide again, and the control plane is never the authority for an approval.
 // Licensing: expiry stops upgrades, new packs, the hosted dashboard and support. It never stops an installed runtime from completing authorised work, applying policy or exporting evidence, and there is no remote kill switch (ADR 0017). LicenceState reports it; it is not an instruction to any runtime.
 // Untrusted text: titles and names come from the customer's own runtime and tickets, and are data. A client renders them as text, never as markup or instructions.
 // Operator verbs: OperatorService (RegisterTenant, PublishBundle, IssueLicence) is served only by cmd/controlplane, never by the engine, and only for a human of the Numinance operator organisation holding the role operator, whose session the credential verifier has checked for MFA (ADR 0064). The operator role is read from the verified credential, never from a message. Every other caller, a customer human, an agent, a runner or break glass, is refused with PERMISSION_DENIED, and an operator credential is refused by every tenant-scoped verb above. The control plane signs nothing: a licence is signed offline by a founder key and the control plane stores what the pinned public keys vouch for.
-// Every element of ChangeService, FleetService and LicenceService is since 1.2.0; every element of OperatorService is since 1.3.0.
+// Sessions: SessionService reaches the live harness session of a Change (design sections 11, 12 and 20). It is served by the engine for the runtime-local session and by cmd/controlplane as a relay of metadata only. The mutations require a human principal; the human who steers or takes over a run is recorded by the runtime as a co-author of the Change and is refused as its approver (design section 12, invariant 4). Steering text is human guidance delivered as guidance, never as authority: it cannot widen the grant, change the boundary of the run or approve anything. Attach streams references, names and numbers, never file contents, prompt text or credential material.
+// Intake: IntakeService shows and drives the intake step of a Change (design sections 6 and 20): the acknowledgement posted to the conversation the intake came from, the one clarifying question, and the intake state. The runtime posts through the messaging port, records the messaging-action evidence and keeps the rule of at most one clarifying question per Change; the control plane forwards and never posts. The shapes are the smallest the master's verb names need (the master names Acknowledge, Ask and Status only) and grow additively. Channel, thread and message ids are the chat product's opaque ids as the messaging port defines them; question text and the requester name are untrusted and rendered as text.
+// Every element of ChangeService, FleetService and LicenceService is since 1.2.0; every element of OperatorService is since 1.3.0; every element of SessionService, IntakeService and their messages is since 1.3.0.
 
 // @generated by protoc-gen-es v2.16.0 with parameter "target=ts"
 // @generated from file numinance/controlplane/v1/controlplane.proto (package numinance.controlplane.v1, syntax proto3)
@@ -12,8 +14,8 @@
 
 import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
 import { enumDesc, fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
-import type { Timestamp } from "@bufbuild/protobuf/wkt";
-import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
+import type { Duration, Timestamp } from "@bufbuild/protobuf/wkt";
+import { file_google_protobuf_duration, file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
 import { file_numinance_annotations_v1_annotations } from "../../annotations/v1/annotations_pb";
 import type { Message } from "@bufbuild/protobuf";
 
@@ -21,7 +23,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file numinance/controlplane/v1/controlplane.proto.
  */
 export const file_numinance_controlplane_v1_controlplane: GenFile = /*@__PURE__*/
-  fileDesc("CixudW1pbmFuY2UvY29udHJvbHBsYW5lL3YxL2NvbnRyb2xwbGFuZS5wcm90bxIZbnVtaW5hbmNlLmNvbnRyb2xwbGFuZS52MSLBAQoNQ2hhbmdlU3VtbWFyeRIeCgljaGFuZ2VfaWQYASABKAlCC5K1GAcKBTEuMi4wEhoKBXN0YXRlGAIgASgJQguStRgHCgUxLjIuMBIaCgV0aXRsZRgDIAEoCUILkrUYBwoFMS4yLjASGwoGYXV0aG9yGAQgASgJQguStRgHCgUxLjIuMBI7Cgp1cGRhdGVkX2F0GAUgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEILkrUYBwoFMS4yLjAiNAoSTGlzdENoYW5nZXNSZXF1ZXN0Eh4KCXBhZ2Vfc2l6ZRgBIAEoDUILkrUYBwoFMS4yLjAiXQoTTGlzdENoYW5nZXNSZXNwb25zZRJGCgdjaGFuZ2VzGAEgAygLMigubnVtaW5hbmNlLmNvbnRyb2xwbGFuZS52MS5DaGFuZ2VTdW1tYXJ5QguStRgHCgUxLjIuMCIyChBHZXRDaGFuZ2VSZXF1ZXN0Eh4KCWNoYW5nZV9pZBgBIAEoCUILkrUYBwoFMS4yLjAiWgoRR2V0Q2hhbmdlUmVzcG9uc2USRQoGY2hhbmdlGAEgASgLMigubnVtaW5hbmNlLmNvbnRyb2xwbGFuZS52MS5DaGFuZ2VTdW1tYXJ5QguStRgHCgUxLjIuMCJWCg5BcHByb3ZlUmVxdWVzdBIeCgljaGFuZ2VfaWQYASABKAlCC5K1GAcKBTEuMi4wEiQKD2lkZW1wb3RlbmN5X2tleRgCIAEoCUILkrUYBwoFMS4yLjAiMQoPQXBwcm92ZVJlc3BvbnNlEh4KCWZvcndhcmRlZBgBIAEoCEILkrUYBwoFMS4yLjAiVQoNUmVqZWN0UmVxdWVzdBIeCgljaGFuZ2VfaWQYASABKAlCC5K1GAcKBTEuMi4wEiQKD2lkZW1wb3RlbmN5X2tleRgCIAEoCUILkrUYBwoFMS4yLjAiMAoOUmVqZWN0UmVzcG9uc2USHgoJZm9yd2FyZGVkGAEgASgIQguStRgHCgUxLjIuMCK6AQoMU2FuZGJveE9mZmVyEhwKB3Byb2ZpbGUYASABKAlCC5K1GAcKBTEuMi4wEiQKD3J1bnRpbWVfdmVyc2lvbhgCIAEoCUILkrUYBwoFMS4yLjASRAoGY2FuYXJ5GAMgASgOMicubnVtaW5hbmNlLmNvbnRyb2xwbGFuZS52MS5DYW5hcnlTdGF0dXNCC5K1GAcKBTEuMi4wEiAKC3NoYXJlZF91c2VyGAQgASgIQguStRgHCgUxLjIuMCKEBAoGUnVubmVyEhwKB2hvc3RfaWQYASABKAlCC5K1GAcKBTEuMi4wEhwKB3ZlcnNpb24YAiABKAlCC5K1GAcKBTEuMi4wEhwKB3Byb2ZpbGUYAyABKAlCC5K1GAcKBTEuMi4wEkUKB2JyZWFrZXIYBCABKA4yJy5udW1pbmFuY2UuY29udHJvbHBsYW5lLnYxLkJyZWFrZXJTdGF0ZUILkrUYBwoFMS4yLjASIgoNdXBkYXRlX3dpbmRvdxgFIAEoCUILkrUYBwoFMS4yLjASQgoGc3RhdHVzGAYgASgOMiUubnVtaW5hbmNlLmNvbnRyb2xwbGFuZS52MS5Ob2RlU3RhdHVzQguStRgHCgUxLjIuMBI+Cg1yZWdpc3RlcmVkX2F0GAcgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEILkrUYBwoFMS4yLjASQgoRbGFzdF9oZWFydGJlYXRfYXQYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQguStRgHCgUxLjIuMBInChJhdHRlc3RhdGlvbl9kaWdlc3QYCSABKAlCC5K1GAcKBTEuMi4wEkQKBm9mZmVycxgKIAMoCzInLm51bWluYW5jZS5jb250cm9scGxhbmUudjEuU2FuZGJveE9mZmVyQguStRgHCgUxLjIuMCIUChJMaXN0UnVubmVyc1JlcXVlc3QiVgoTTGlzdFJ1bm5lcnNSZXNwb25zZRI/CgdydW5uZXJzGAEgAygLMiEubnVtaW5hbmNlLmNvbnRyb2xwbGFuZS52MS5SdW5uZXJCC5K1GAcKBTEuMi4wIjAKEEdldFJ1bm5lclJlcXVlc3QSHAoHaG9zdF9pZBgBIAEoCUILkrUYBwoFMS4yLjAiUwoRR2V0UnVubmVyUmVzcG9uc2USPgoGcnVubmVyGAEgASgLMiEubnVtaW5hbmNlLmNvbnRyb2xwbGFuZS52MS5SdW5uZXJCC5K1GAcKBTEuMi4wIjYKFkdldEJyZWFrZXJTdGF0ZVJlcXVlc3QSHAoHaG9zdF9pZBgBIAEoCUILkrUYBwoFMS4yLjAimAEKF0dldEJyZWFrZXJTdGF0ZVJlc3BvbnNlEhwKB2hvc3RfaWQYASABKAlCC5K1GAcKBTEuMi4wEkMKBXN0YXRlGAIgASgOMicubnVtaW5hbmNlLmNvbnRyb2xwbGFuZS52MS5CcmVha2VyU3RhdGVCC5K1GAcKBTEuMi4wEhoKBXN0YWxlGAMgASgIQguStRgHCgUxLjIuMCJCCglBbGxvd2FuY2USGQoEbmFtZRgBIAEoCUILkrUYBwoFMS4yLjASGgoFbGltaXQYAiABKANCC5K1GAcKBTEuMi4wIq8DCgdMaWNlbmNlEhkKBHBsYW4YASABKAlCC5K1GAcKBTEuMi4wEkUKCmFsbG93YW5jZXMYAiADKAsyJC5udW1pbmFuY2UuY29udHJvbHBsYW5lLnYxLkFsbG93YW5jZUILkrUYBwoFMS4yLjASNwoGZXhwaXJ5GAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEILkrUYBwoFMS4yLjASIgoNZ3JhY2Vfc2Vjb25kcxgEIAEoA0ILkrUYBwoFMS4yLjASQwoFc3RhdGUYBSABKA4yJy5udW1pbmFuY2UuY29udHJvbHBsYW5lLnYxLkxpY2VuY2VTdGF0ZUILkrUYBwoFMS4yLjASHQoIdXBncmFkZXMYBiABKAhCC5K1GAcKBTEuMi4wEh4KCW5ld19wYWNrcxgHIAEoCEILkrUYBwoFMS4yLjASJQoQaG9zdGVkX2Rhc2hib2FyZBgIIAEoCEILkrUYBwoFMS4yLjASHAoHc3VwcG9ydBgJIAEoCEILkrUYBwoFMS4yLjASHAoHcnVudGltZRgKIAEoCEILkrUYBwoFMS4yLjAiEwoRR2V0TGljZW5jZVJlcXVlc3QiVgoSR2V0TGljZW5jZVJlc3BvbnNlEkAKB2xpY2VuY2UYASABKAsyIi5udW1pbmFuY2UuY29udHJvbHBsYW5lLnYxLkxpY2VuY2VCC5K1GAcKBTEuMi4wIioKDVZlcmlmeVJlcXVlc3QSGQoEZmlsZRgBIAEoDEILkrUYBwoFMS4yLjAiUgoOVmVyaWZ5UmVzcG9uc2USQAoHbGljZW5jZRgBIAEoCzIiLm51bWluYW5jZS5jb250cm9scGxhbmUudjEuTGljZW5jZUILkrUYBwoFMS4yLjAidQoVUmVnaXN0ZXJUZW5hbnRSZXF1ZXN0Eh4KCXRlbmFudF9pZBgBIAEoCUILkrUYBwoFMS4zLjASGQoEbmFtZRgCIAEoCUILkrUYBwoFMS4zLjASIQoMb3JnYW5pc2F0aW9uGAMgASgJQguStRgHCgUxLjMuMCJ4ChZSZWdpc3RlclRlbmFudFJlc3BvbnNlEh4KCXRlbmFudF9pZBgBIAEoCUILkrUYBwoFMS4zLjASPgoNcmVnaXN0ZXJlZF9hdBgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCC5K1GAcKBTEuMy4wIpMBChRQdWJsaXNoQnVuZGxlUmVxdWVzdBIeCgl0ZW5hbnRfaWQYASABKAlCC5K1GAcKBTEuMy4wEiAKC2FydGlmYWN0X2lkGAIgASgJQguStRgHCgUxLjMuMBIcCgd2ZXJzaW9uGAMgASgJQguStRgHCgUxLjMuMBIbCgZkaWdlc3QYBCABKAlCC5K1GAcKBTEuMy4wIhcKFVB1Ymxpc2hCdW5kbGVSZXNwb25zZSIwChNJc3N1ZUxpY2VuY2VSZXF1ZXN0EhkKBGZpbGUYASABKAxCC5K1GAcKBTEuMy4wIqcBChRJc3N1ZUxpY2VuY2VSZXNwb25zZRIeCgl0ZW5hbnRfaWQYASABKAlCC5K1GAcKBTEuMy4wEhsKBnNlcmlhbBgCIAEoA0ILkrUYBwoFMS4zLjASGQoEcGxhbhgDIAEoCUILkrUYBwoFMS4zLjASNwoGZXhwaXJ5GAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEILkrUYBwoFMS4zLjAqYgoMQnJlYWtlclN0YXRlEh0KGUJSRUFLRVJfU1RBVEVfVU5TUEVDSUZJRUQQABIYChRCUkVBS0VSX1NUQVRFX0NMT1NFRBABEhkKFUJSRUFLRVJfU1RBVEVfVFJJUFBFRBACKlgKCk5vZGVTdGF0dXMSGwoXTk9ERV9TVEFUVVNfVU5TUEVDSUZJRUQQABIWChJOT0RFX1NUQVRVU19PTkxJTkUQARIVChFOT0RFX1NUQVRVU19TVEFMRRACKnwKDENhbmFyeVN0YXR1cxIdChlDQU5BUllfU1RBVFVTX1VOU1BFQ0lGSUVEEAASGQoVQ0FOQVJZX1NUQVRVU19OT1RfUlVOEAESGAoUQ0FOQVJZX1NUQVRVU19QQVNTRUQQAhIYChRDQU5BUllfU1RBVFVTX0ZBSUxFRBADKnsKDExpY2VuY2VTdGF0ZRIdChlMSUNFTkNFX1NUQVRFX1VOU1BFQ0lGSUVEEAASGAoUTElDRU5DRV9TVEFURV9BQ1RJVkUQARIXChNMSUNFTkNFX1NUQVRFX0dSQUNFEAISGQoVTElDRU5DRV9TVEFURV9FWFBJUkVEEAMyuAYKDUNoYW5nZVNlcnZpY2USwQEKC0xpc3RDaGFuZ2VzEi0ubnVtaW5hbmNlLmNvbnRyb2xwbGFuZS52MS5MaXN0Q2hhbmdlc1JlcXVlc3QaLi5udW1pbmFuY2UuY29udHJvbHBsYW5lLnYxLkxpc3RDaGFuZ2VzUmVzcG9uc2UiU4q1GE8IARABGAFCBTEuMi4wSkBMaXN0cyB0aGUgY2hhbmdlIHN1bW1hcmllcyBvZiB0aGUgY2FsbGVyJ3MgdGVuYW50LCBuZXdlc3QgZmlyc3QuEq0BCglHZXRDaGFuZ2USKy5udW1pbmFuY2UuY29udHJvbHBsYW5lLnYxLkdldENoYW5nZVJlcXVlc3QaLC5udW1pbmFuY2UuY29udHJvbHBsYW5lLnYxLkdldENoYW5nZVJlc3BvbnNlIkWKtRhBCAEQARgBQgUxLjIuMEoyUmV0dXJucyBvbmUgY2hhbmdlIHN1bW1hcnkgb2YgdGhlIGNhbGxlcidzIHRlbmFudC4S2QEKB0FwcHJvdmUSKS5udW1pbmFuY2UuY29udHJvbHBsYW5lLnYxLkFwcHJvdmVSZXF1ZXN0GioubnVtaW5hbmNlLmNvbnRyb2xwbGFuZS52MS5BcHByb3ZlUmVzcG9uc2Uid4q1GHMIBBABGAFCBTEuMi4wSmRGb3J3YXJkcyBhIGh1bWFuIGFwcHJvdmFsIG9mIGEgQ2hhbmdlIHRvIHRoZSBydW50aW1lIGFmdGVyIGNoZWNraW5nIHRoZSBhcHByb3ZlciBhZ2FpbnN0IHRoZSBhdXRob3IuEtYBCgZSZWplY3QSKC5udW1pbmFuY2UuY29udHJvbHBsYW5lLnYxLlJlamVjdFJlcXVlc3QaKS5udW1pbmFuY2UuY29udHJvbHBsYW5lLnYxLlJlamVjdFJlc3BvbnNlIneKtRhzCAQQARgBQgUxLjIuMEpkRm9yd2FyZHMgYSBodW1hbiByZWplY3Rpb24gb2YgYSBDaGFuZ2UgdG8gdGhlIHJ1bnRpbWUgYWZ0ZXIgY2hlY2tpbmcgdGhlIGRlY2lkZXIgYWdhaW5zdCB0aGUgYXV0aG9yLjKpBQoMRmxlZXRTZXJ2aWNlEtsBCgtMaXN0UnVubmVycxItLm51bWluYW5jZS5jb250cm9scGxhbmUudjEuTGlzdFJ1bm5lcnNSZXF1ZXN0Gi4ubnVtaW5hbmNlLmNvbnRyb2xwbGFuZS52MS5MaXN0UnVubmVyc1Jlc3BvbnNlIm2KtRhpCAEQARgBQgUxLjIuMEpaTGlzdHMgdGhlIHJ1bm5lciBob3N0cyBvZiB0aGUgY2FsbGVyJ3MgdGVuYW50IHdpdGggdmVyc2lvbiwgcHJvZmlsZSwgYnJlYWtlciBhbmQgbGl2ZW5lc3MuEssBCglHZXRSdW5uZXISKy5udW1pbmFuY2UuY29udHJvbHBsYW5lLnYxLkdldFJ1bm5lclJlcXVlc3QaLC5udW1pbmFuY2UuY29udHJvbHBsYW5lLnYxLkdldFJ1bm5lclJlc3BvbnNlImOKtRhfCAEQARgBQgUxLjIuMEpQUmV0dXJucyBvbmUgcnVubmVyIGhvc3Qgb2YgdGhlIGNhbGxlcidzIHRlbmFudCB3aXRoIGl0cyBhdHRlc3RlZCBzYW5kYm94IG9mZmVycy4S7AEKD0dldEJyZWFrZXJTdGF0ZRIxLm51bWluYW5jZS5jb250cm9scGxhbmUudjEuR2V0QnJlYWtlclN0YXRlUmVxdWVzdBoyLm51bWluYW5jZS5jb250cm9scGxhbmUudjEuR2V0QnJlYWtlclN0YXRlUmVzcG9uc2Uicoq1GG4IARABGAFCBTEuMi4wSl9SZXR1cm5zIHRoZSBjaXJjdWl0IGJyZWFrZXIgc3RhdGUgYSBydW5uZXIgaG9zdCBsYXN0IHJlcG9ydGVkLCBhbmQgd2hldGhlciB0aGUgcmVwb3J0IGlzIHN0YWxlLjKjAwoOTGljZW5jZVNlcnZpY2US0gEKCkdldExpY2VuY2USLC5udW1pbmFuY2UuY29udHJvbHBsYW5lLnYxLkdldExpY2VuY2VSZXF1ZXN0Gi0ubnVtaW5hbmNlLmNvbnRyb2xwbGFuZS52MS5HZXRMaWNlbmNlUmVzcG9uc2UiZ4q1GGMIARABGAFCBTEuMi4wSlRSZXR1cm5zIHRoZSB2ZXJpZmllZCBsaWNlbmNlIG9mIHRoZSBjYWxsZXIncyB0ZW5hbnQsIGl0cyBzdGF0ZSBhbmQgaXRzIGVudGl0bGVtZW50cy4SuwEKBlZlcmlmeRIoLm51bWluYW5jZS5jb250cm9scGxhbmUudjEuVmVyaWZ5UmVxdWVzdBopLm51bWluYW5jZS5jb250cm9scGxhbmUudjEuVmVyaWZ5UmVzcG9uc2UiXIq1GFgIARABGAFCBTEuMi4wSklWZXJpZmllcyBhIGxpY2VuY2UgZmlsZSBhZ2FpbnN0IHRoZSBwaW5uZWQgcHVibGljIGtleSB3aXRob3V0IHN0b3JpbmcgaXQuMogGCg9PcGVyYXRvclNlcnZpY2USgAIKDlJlZ2lzdGVyVGVuYW50EjAubnVtaW5hbmNlLmNvbnRyb2xwbGFuZS52MS5SZWdpc3RlclRlbmFudFJlcXVlc3QaMS5udW1pbmFuY2UuY29udHJvbHBsYW5lLnYxLlJlZ2lzdGVyVGVuYW50UmVzcG9uc2UiiAGKtRiDAQgEEAEYATIRdGVuYW50LXJlZ2lzdGVyZWRCBTEuMy4wSmFSZWdpc3RlcnMgYSBjdXN0b21lciB0ZW5hbnQgdW5kZXIgYSBrZXJuZWwtbWludGVkIGlkZW50aWZpZXIgYW5kIGl0cyBvcmdhbmlzYXRpb24uIE9wZXJhdG9yIG9ubHkuEuwBCg1QdWJsaXNoQnVuZGxlEi8ubnVtaW5hbmNlLmNvbnRyb2xwbGFuZS52MS5QdWJsaXNoQnVuZGxlUmVxdWVzdBowLm51bWluYW5jZS5jb250cm9scGxhbmUudjEuUHVibGlzaEJ1bmRsZVJlc3BvbnNlIniKtRh0CAQQARgBMg5idW5kbGUtb2ZmZXJlZEIFMS4zLjBKVU9mZmVycyBhIHJlZ2lzdHJ5LXB1Ymxpc2hlZCBOdW1pbmFuY2UgYXJ0aWZhY3QgdG8gYSByZWdpc3RlcmVkIHRlbmFudC4gT3BlcmF0b3Igb25seS4SggIKDElzc3VlTGljZW5jZRIuLm51bWluYW5jZS5jb250cm9scGxhbmUudjEuSXNzdWVMaWNlbmNlUmVxdWVzdBovLm51bWluYW5jZS5jb250cm9scGxhbmUudjEuSXNzdWVMaWNlbmNlUmVzcG9uc2UikAGKtRiLAQgEEAEYATIObGljZW5jZS1pc3N1ZWRCBTEuMy4wSmxTdG9yZXMgYW4gb2ZmbGluZS1zaWduZWQgbGljZW5jZSBmaWxlIGZvciB0aGUgdGVuYW50IGl0IG5hbWVzLiBPcGVyYXRvciBvbmx5OyB0aGUgY29udHJvbCBwbGFuZSBuZXZlciBzaWducy5CkQIKHWNvbS5udW1pbmFuY2UuY29udHJvbHBsYW5lLnYxQhFDb250cm9scGxhbmVQcm90b1ABWldnaXRodWIuY29tL251bWluYW5jZS9udW1pbmFuY2Utc3BlYy9zZGsvZ28vZ2VuL251bWluYW5jZS9jb250cm9scGxhbmUvdjE7Y29udHJvbHBsYW5ldjGiAgNOQ1iqAhlOdW1pbmFuY2UuQ29udHJvbHBsYW5lLlYxygIZTnVtaW5hbmNlXENvbnRyb2xwbGFuZVxWMeICJU51bWluYW5jZVxDb250cm9scGxhbmVcVjFcR1BCTWV0YWRhdGHqAhtOdW1pbmFuY2U6OkNvbnRyb2xwbGFuZTo6VjFiBnByb3RvMw", [file_google_protobuf_timestamp, file_numinance_annotations_v1_annotations]);
+  fileDesc("CixudW1pbmFuY2UvY29udHJvbHBsYW5lL3YxL2NvbnRyb2xwbGFuZS5wcm90bxIZbnVtaW5hbmNlLmNvbnRyb2xwbGFuZS52MSLBAQoNQ2hhbmdlU3VtbWFyeRIeCgljaGFuZ2VfaWQYASABKAlCC5K1GAcKBTEuMi4wEhoKBXN0YXRlGAIgASgJQguStRgHCgUxLjIuMBIaCgV0aXRsZRgDIAEoCUILkrUYBwoFMS4yLjASGwoGYXV0aG9yGAQgASgJQguStRgHCgUxLjIuMBI7Cgp1cGRhdGVkX2F0GAUgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEILkrUYBwoFMS4yLjAiNAoSTGlzdENoYW5nZXNSZXF1ZXN0Eh4KCXBhZ2Vfc2l6ZRgBIAEoDUILkrUYBwoFMS4yLjAiXQoTTGlzdENoYW5nZXNSZXNwb25zZRJGCgdjaGFuZ2VzGAEgAygLMigubnVtaW5hbmNlLmNvbnRyb2xwbGFuZS52MS5DaGFuZ2VTdW1tYXJ5QguStRgHCgUxLjIuMCIyChBHZXRDaGFuZ2VSZXF1ZXN0Eh4KCWNoYW5nZV9pZBgBIAEoCUILkrUYBwoFMS4yLjAiWgoRR2V0Q2hhbmdlUmVzcG9uc2USRQoGY2hhbmdlGAEgASgLMigubnVtaW5hbmNlLmNvbnRyb2xwbGFuZS52MS5DaGFuZ2VTdW1tYXJ5QguStRgHCgUxLjIuMCJWCg5BcHByb3ZlUmVxdWVzdBIeCgljaGFuZ2VfaWQYASABKAlCC5K1GAcKBTEuMi4wEiQKD2lkZW1wb3RlbmN5X2tleRgCIAEoCUILkrUYBwoFMS4yLjAiMQoPQXBwcm92ZVJlc3BvbnNlEh4KCWZvcndhcmRlZBgBIAEoCEILkrUYBwoFMS4yLjAiVQoNUmVqZWN0UmVxdWVzdBIeCgljaGFuZ2VfaWQYASABKAlCC5K1GAcKBTEuMi4wEiQKD2lkZW1wb3RlbmN5X2tleRgCIAEoCUILkrUYBwoFMS4yLjAiMAoOUmVqZWN0UmVzcG9uc2USHgoJZm9yd2FyZGVkGAEgASgIQguStRgHCgUxLjIuMCK6AQoMU2FuZGJveE9mZmVyEhwKB3Byb2ZpbGUYASABKAlCC5K1GAcKBTEuMi4wEiQKD3J1bnRpbWVfdmVyc2lvbhgCIAEoCUILkrUYBwoFMS4yLjASRAoGY2FuYXJ5GAMgASgOMicubnVtaW5hbmNlLmNvbnRyb2xwbGFuZS52MS5DYW5hcnlTdGF0dXNCC5K1GAcKBTEuMi4wEiAKC3NoYXJlZF91c2VyGAQgASgIQguStRgHCgUxLjIuMCKEBAoGUnVubmVyEhwKB2hvc3RfaWQYASABKAlCC5K1GAcKBTEuMi4wEhwKB3ZlcnNpb24YAiABKAlCC5K1GAcKBTEuMi4wEhwKB3Byb2ZpbGUYAyABKAlCC5K1GAcKBTEuMi4wEkUKB2JyZWFrZXIYBCABKA4yJy5udW1pbmFuY2UuY29udHJvbHBsYW5lLnYxLkJyZWFrZXJTdGF0ZUILkrUYBwoFMS4yLjASIgoNdXBkYXRlX3dpbmRvdxgFIAEoCUILkrUYBwoFMS4yLjASQgoGc3RhdHVzGAYgASgOMiUubnVtaW5hbmNlLmNvbnRyb2xwbGFuZS52MS5Ob2RlU3RhdHVzQguStRgHCgUxLjIuMBI+Cg1yZWdpc3RlcmVkX2F0GAcgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEILkrUYBwoFMS4yLjASQgoRbGFzdF9oZWFydGJlYXRfYXQYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQguStRgHCgUxLjIuMBInChJhdHRlc3RhdGlvbl9kaWdlc3QYCSABKAlCC5K1GAcKBTEuMi4wEkQKBm9mZmVycxgKIAMoCzInLm51bWluYW5jZS5jb250cm9scGxhbmUudjEuU2FuZGJveE9mZmVyQguStRgHCgUxLjIuMCIUChJMaXN0UnVubmVyc1JlcXVlc3QiVgoTTGlzdFJ1bm5lcnNSZXNwb25zZRI/CgdydW5uZXJzGAEgAygLMiEubnVtaW5hbmNlLmNvbnRyb2xwbGFuZS52MS5SdW5uZXJCC5K1GAcKBTEuMi4wIjAKEEdldFJ1bm5lclJlcXVlc3QSHAoHaG9zdF9pZBgBIAEoCUILkrUYBwoFMS4yLjAiUwoRR2V0UnVubmVyUmVzcG9uc2USPgoGcnVubmVyGAEgASgLMiEubnVtaW5hbmNlLmNvbnRyb2xwbGFuZS52MS5SdW5uZXJCC5K1GAcKBTEuMi4wIjYKFkdldEJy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SUZJRUQQABIYChRCUkVBS0VSX1NUQVRFX0NMT1NFRBABEhkKFUJSRUFLRVJfU1RBVEVfVFJJUFBFRBACKlgKCk5vZGVTdGF0dXMSGwoXTk9ERV9TVEFUVVNfVU5TUEVDSUZJRUQQABIWChJOT0RFX1NUQVRVU19PTkxJTkUQARIVChFOT0RFX1NUQVRVU19TVEFMRRACKnwKDENhbmFyeVN0YXR1cxIdChlDQU5BUllfU1RBVFVTX1VOU1BFQ0lGSUVEEAASGQoVQ0FOQVJZX1NUQVRVU19OT1RfUlVOEAESGAoUQ0FOQVJZX1NUQVRVU19QQVNTRUQQAhIYChRDQU5BUllfU1RBVFVTX0ZBSUxFRBADKnsKDExpY2VuY2VTdGF0ZRIdChlMSUNFTkNFX1NUQVRFX1VOU1BFQ0lGSUVEEAASGAoUTElDRU5DRV9TVEFURV9BQ1RJVkUQARIXChNMSUNFTkNFX1NUQVRFX0dSQUNFEAISGQoVTElDRU5DRV9TVEFURV9FWFBJUkVEEAMyuAYKDUNoYW5nZVNlcnZpY2USwQEKC0xpc3RDaGFuZ2VzEi0ubnVtaW5hbmNlLmNvbnRyb2xwbGFuZS52MS5MaXN0Q2hhbmdlc1JlcXVlc3QaLi5udW1pbmFuY2UuY29udHJvbHBsYW5lLnYxLkxpc3RDaGFuZ2VzUmVzcG9uc2UiU4q1GE8IARABGAFCBTEuMi4wSkBMaXN0cyB0aGUgY2hhbmdlIHN1bW1hcmllcyBvZiB0aGUgY2FsbGVyJ3MgdGVuYW50LCBuZXdlc3QgZmlyc3QuEq0BCglHZXRDaGFuZ2USKy5udW1pbmFuY2UuY29udHJvbHBsYW5lLnYxLkdldENoYW5nZVJlcXVlc3QaLC5udW1pbmFuY2UuY29udHJvbHBsYW5lLnYxLkdldENoYW5nZVJlc3BvbnNlIkWKtRhBCAEQARgBQgUxLjIuMEoyUmV0dXJucyBvbmUgY2hhbmdlIHN1bW1hcnkgb2YgdGhlIGNhbGxlcidzIHRlbmFudC4S2QEKB0FwcHJvdmUSKS5udW1pbmFuY2UuY29udHJvbHBsYW5lLnYxLkFwcHJvdmVSZXF1ZXN0GioubnVtaW5hbmNlLmNvbnRyb2xwbGFuZS52MS5BcHByb3ZlUmVzcG9uc2Uid4q1GHMIBBABGAFCBTEuMi4wSmRGb3J3YXJkcyBhIGh1bWFuIGFwcHJvdmFsIG9mIGEgQ2hhbmdlIHRvIHRoZSBydW50aW1lIGFmdGVyIGNoZWNraW5nIHRoZSBhcHByb3ZlciBhZ2FpbnN0IHRoZSBhdXRob3IuEtYBCgZSZWplY3QSKC5udW1pbmFuY2UuY29udHJvbHBsYW5lLnYxLlJlamVjdFJlcXVlc3QaKS5udW1pbmFuY2UuY29udHJvbHBsYW5lLnYxLlJlamVjdFJlc3BvbnNlIneKtRhzCAQQARgBQgUxLjIuMEpkRm9yd2FyZHMgYSBodW1hbiByZWplY3Rpb24gb2YgYSBDaGFuZ2UgdG8gdGhlIHJ1bnRpbWUgYWZ0ZXIgY2hlY2tpbmcgdGhlIGRlY2lkZXIgYWdhaW5zdCB0aGUgYXV0aG9yLjKpBQoMRmxlZXRTZXJ2aWNlEtsBCgtMaXN0UnVubmVycxItLm51bWluYW5jZS5jb250cm9scGxhbmUudjEuTGlzdFJ1bm5lcnNSZXF1ZXN0Gi4ubnVtaW5hbmNlLmNvbnRyb2xwbGFuZS52MS5MaXN0UnVubmVyc1Jlc3BvbnNlIm2KtRhpCAEQARgBQgUxLjIuMEpaTGlzdHMgdGhlIHJ1bm5lciBob3N0cyBvZiB0aGUgY2FsbGVyJ3MgdGVuYW50IHdpdGggdmVyc2lvbiwgcHJvZmlsZSwgYnJlYWtlciBhbmQgbGl2ZW5lc3MuEssBCglHZXRSdW5uZXISKy5udW1pbmFuY2UuY29udHJvbHBsYW5lLnYxLkdldFJ1bm5lclJlcXVlc3QaLC5udW1pbmFuY2UuY29udHJvbHBsYW5lLnYxLkdldFJ1bm5lclJlc3BvbnNlImOKtRhfCAEQARgBQgUxLjIuMEpQUmV0dXJucyBvbmUgcnVubmVyIGhvc3Qgb2YgdGhlIGNhbGxlcidzIHRlbmFudCB3aXRoIGl0cyBhdHRlc3RlZCBzYW5kYm94IG9mZmVycy4S7AEKD0dldEJyZWFrZXJTdGF0ZRIxLm51bWluYW5jZS5jb250cm9scGxhbmUudjEuR2V0QnJlYWtlclN0YXRlUmVxdWVzdBoyLm51bWluYW5jZS5jb250cm9scGxhbmUudjEuR2V0QnJlYWtlclN0YXRlUmVzcG9uc2Uicoq1GG4IARABGAFCBTEuMi4wSl9SZXR1cm5zIHRoZSBjaXJjdWl0IGJyZWFrZXIgc3RhdGUgYSBydW5uZXIgaG9zdCBsYXN0IHJlcG9ydGVkLCBhbmQgd2hldGhlciB0aGUgcmVwb3J0IGlzIHN0YWxlLjKjAwoOTGljZW5jZVNlcnZpY2US0gEKCkdldExpY2VuY2USLC5udW1pbmFuY2UuY29udHJvbHBsYW5lLnYxLkdldExpY2VuY2VSZXF1ZXN0Gi0ubnVtaW5hbmNlLmNvbnRyb2xwbGFuZS52MS5HZXRMaWNlbmNlUmVzcG9uc2UiZ4q1GGMIARABGAFCBTEuMi4wSlRSZXR1cm5zIHRoZSB2ZXJpZmllZCBsaWNlbmNlIG9mIHRoZSBjYWxsZXIncyB0ZW5hbnQsIGl0cyBzdGF0ZSBhbmQgaXRzIGVudGl0bGVtZW50cy4SuwEKBlZlcmlmeRIoLm51bWluYW5jZS5jb250cm9scGxhbmUudjEuVmVyaWZ5UmVxdWVzdBopLm51bWluYW5jZS5jb250cm9scGxhbmUudjEuVmVyaWZ5UmVzcG9uc2UiXIq1GFgIARABGAFCBTEuMi4wSklWZXJpZmllcyBhIGxpY2VuY2UgZmlsZSBhZ2FpbnN0IHRoZSBwaW5uZWQgcHVibGljIGtleSB3aXRob3V0IHN0b3JpbmcgaXQuMogGCg9PcGVyYXRvclNlcnZpY2USgAIKDlJlZ2lzdGVyVGVuYW50EjAubnVtaW5hbmNlLmNvbnRyb2xwbGFuZS52MS5SZWdpc3RlclRlbmFudFJlcXVlc3QaMS5udW1pbmFuY2UuY29udHJvbHBsYW5lLnYxLlJlZ2lzdGVyVGVuYW50UmVzcG9uc2UiiAGKtRiDAQgEEAEYATIRdGVuYW50LXJlZ2lzdGVyZWRCBTEuMy4wSmFSZWdpc3RlcnMgYSBjdXN0b21lciB0ZW5hbnQgdW5kZXIgYSBrZXJuZWwtbWludGVkIGlkZW50aWZpZXIgYW5kIGl0cyBvcmdhbmlzYXRpb24uIE9wZXJhdG9yIG9ubHkuEuwBCg1QdWJsaXNoQnVuZGxlEi8ubnVtaW5hbmNlLmNvbnRyb2xwbGFuZS52MS5QdWJsaXNoQnVuZGxlUmVxdWVzdBowLm51bWluYW5jZS5jb250cm9scGxhbmUudjEuUHVibGlzaEJ1bmRsZVJlc3BvbnNlIniKtRh0CAQQARgBMg5idW5kbGUtb2ZmZXJlZEIFMS4zLjBKVU9mZmVycyBhIHJlZ2lzdHJ5LXB1Ymxpc2hlZCBOdW1pbmFuY2UgYXJ0aWZhY3QgdG8gYSByZWdpc3RlcmVkIHRlbmFudC4gT3BlcmF0b3Igb25seS4SggIKDElzc3VlTGljZW5jZRIuLm51bWluYW5jZS5jb250cm9scGxhbmUudjEuSXNzdWVMaWNlbmNlUmVxdWVzdBovLm51bWluYW5jZS5jb250cm9scGxhbmUudjEuSXNzdWVMaWNlbmNlUmVzcG9uc2UikAGKtRiLAQgEEAEYATIObGljZW5jZS1pc3N1ZWRCBTEuMy4wSmxTdG9yZXMgYW4gb2ZmbGluZS1zaWduZWQgbGljZW5jZSBmaWxlIGZvciB0aGUgdGVuYW50IGl0IG5hbWVzLiBPcGVyYXRvciBvbmx5OyB0aGUgY29udHJvbCBwbGFuZSBuZXZlciBzaWducy4y/QcKDlNlc3Npb25TZXJ2aWNlEsQBCgZBdHRhY2gSKC5udW1pbmFuY2UuY29udHJvbHBsYW5lLnYxLkF0dGFjaFJlcXVlc3QaKS5udW1pbmFuY2UuY29udHJvbHBsYW5lLnYxLkF0dGFjaFJlc3BvbnNlImOKtRhfCAEQAhgBQgUxLjMuMEpQU3RyZWFtcyB0aGUgbGl2ZSBzZXNzaW9uIGxvZyBvZiBhIENoYW5nZSB3aXRoIGl0cyBydW5uaW5nIGNvc3QgYW5kIGVsYXBzZWQgdGltZS4wARLHAQoFU3RlZXISJy5udW1pbmFuY2UuY29udHJvbHBsYW5lLnYxLlN0ZWVyUmVxdWVzdBooLm51bWluYW5jZS5jb250cm9scGxhbmUudjEuU3RlZXJSZXNwb25zZSJrirUYZwgDEAEYAUIFMS4zLjBKWEZvcndhcmRzIGh1bWFuIGd1aWRhbmNlIHRvIHRoZSBsaXZlIHNlc3Npb24gb2YgYSBDaGFuZ2U7IHRoZSBjYWxsZXIgYmVjb21lcyBhIGNvLWF1dGhvci4SzwEKCFRha2VvdmVyEioubnVtaW5hbmNlLmNvbnRyb2xwbGFuZS52MS5UYWtlb3ZlclJlcXVlc3QaKy5udW1pbmFuY2UuY29udHJvbHBsYW5lLnYxLlRha2VvdmVyUmVzcG9uc2Uiaoq1GGYIAxABGAFCBTEuMy4wSldUYWtlcyBvdmVyIHRoZSBsaXZlIHNlc3Npb24gb2YgYSBDaGFuZ2UgZm9yIHRoZSBjYWxsZXI7IHRoZSBjYWxsZXIgYmVjb21lcyBhIGNvLWF1dGhvci4SvAEKCUludGVycnVwdBIrLm51bWluYW5jZS5jb250cm9scGxhbmUudjEuSW50ZXJydXB0UmVxdWVzdBosLm51bWluYW5jZS5jb250cm9scGxhbmUudjEuSW50ZXJydXB0UmVzcG9uc2UiVIq1GFAIAhABGAFCBTEuMy4wSkFBc2tzIHRoZSBsaXZlIHNlc3Npb24gb2YgYSBDaGFuZ2UgdG8gc3RvcCBhdCBpdHMgbmV4dCBzYWZlIHBvaW50LhLIAQoGQW5zd2VyEigubnVtaW5hbmNlLmNvbnRyb2xwbGFuZS52MS5BbnN3ZXJSZXF1ZXN0GikubnVtaW5hbmNlLmNvbnRyb2xwbGFuZS52MS5BbnN3ZXJSZXNwb25zZSJpirUYZQgDEAEYAUIFMS4zLjBKVkFuc3dlcnMgYSBxdWVzdGlvbiB0aGUgbGl2ZSBzZXNzaW9uIG9mIGEgQ2hhbmdlIGFza2VkOyB0aGUgY2FsbGVyIGJlY29tZXMgYSBjby1hdXRob3IuMuUECg1JbnRha2VTZXJ2aWNlEtUBCgtBY2tub3dsZWRnZRItLm51bWluYW5jZS5jb250cm9scGxhbmUudjEuQWNrbm93bGVkZ2VSZXF1ZXN0Gi4ubnVtaW5hbmNlLmNvbnRyb2xwbGFuZS52MS5BY2tub3dsZWRnZVJlc3BvbnNlImeKtRhjCAIQARgBQgUxLjMuMEpUQXNrcyB0aGUgcnVudGltZSB0byBwb3N0IHRoZSBpbnRha2UgYWNrbm93bGVkZ2VtZW50IG9mIGEgQ2hhbmdlIGluIGl0cyBjb252ZXJzYXRpb24uErgBCgNBc2sSJS5udW1pbmFuY2UuY29udHJvbHBsYW5lLnYxLkFza1JlcXVlc3QaJi5udW1pbmFuY2UuY29udHJvbHBsYW5lLnYxLkFza1Jlc3BvbnNlImKKtRheCAIQARgBQgUxLjMuMEpPRm9yd2FyZHMgdGhlIG9uZSBjbGFyaWZ5aW5nIHF1ZXN0aW9uIGFib3V0IGEgQ2hhbmdlIHRvIGl0cyBpbnRha2UgY29udmVyc2F0aW9uLhLAAQoGU3RhdHVzEigubnVtaW5hbmNlLmNvbnRyb2xwbGFuZS52MS5TdGF0dXNSZXF1ZXN0GikubnVtaW5hbmNlLmNvbnRyb2xwbGFuZS52MS5TdGF0dXNSZXNwb25zZSJhirUYXQgBEAEYAUIFMS4zLjBKTlJldHVybnMgdGhlIGludGFrZSBzdGF0ZSBvZiBhIENoYW5nZTogYWNrbm93bGVkZ2VtZW50IGFuZCBjbGFyaWZ5aW5nIHF1ZXN0aW9uLkKRAgodY29tLm51bWluYW5jZS5jb250cm9scGxhbmUudjFCEUNvbnRyb2xwbGFuZVByb3RvUAFaV2dpdGh1Yi5jb20vbnVtaW5hbmNlL251bWluYW5jZS1zcGVjL3Nkay9nby9nZW4vbnVtaW5hbmNlL2NvbnRyb2xwbGFuZS92MTtjb250cm9scGxhbmV2MaICA05DWKoCGU51bWluYW5jZS5Db250cm9scGxhbmUuVjHKAhlOdW1pbmFuY2VcQ29udHJvbHBsYW5lXFYx4gIlTnVtaW5hbmNlXENvbnRyb2xwbGFuZVxWMVxHUEJNZXRhZGF0YeoCG051bWluYW5jZTo6Q29udHJvbHBsYW5lOjpWMWIGcHJvdG8z", [file_google_protobuf_duration, file_google_protobuf_timestamp, file_numinance_annotations_v1_annotations]);
 
 /**
  * ChangeSummary is one row of the change_summaries read model.
@@ -888,6 +890,573 @@ export const IssueLicenceResponseSchema: GenMessage<IssueLicenceResponse> = /*@_
   messageDesc(file_numinance_controlplane_v1_controlplane, 28);
 
 /**
+ * AttachRequest names a Change.
+ *
+ * @generated from message numinance.controlplane.v1.AttachRequest
+ */
+export type AttachRequest = Message<"numinance.controlplane.v1.AttachRequest"> & {
+  /**
+   * Required: the change identifier.
+   *
+   * @generated from field: string change_id = 1;
+   */
+  changeId: string;
+};
+
+/**
+ * Describes the message numinance.controlplane.v1.AttachRequest.
+ * Use `create(AttachRequestSchema)` to create a new message.
+ */
+export const AttachRequestSchema: GenMessage<AttachRequest> = /*@__PURE__*/
+  messageDesc(file_numinance_controlplane_v1_controlplane, 29);
+
+/**
+ * SessionLogEntry is one entry of the live session log.
+ *
+ * @generated from message numinance.controlplane.v1.SessionLogEntry
+ */
+export type SessionLogEntry = Message<"numinance.controlplane.v1.SessionLogEntry"> & {
+  /**
+   * The session identifier, sess_ plus 32 lowercase hex characters.
+   *
+   * @generated from field: string session_id = 1;
+   */
+  sessionId: string;
+
+  /**
+   * The run identifier, run_ plus 32 lowercase hex characters.
+   *
+   * @generated from field: string run_id = 2;
+   */
+  runId: string;
+
+  /**
+   * The 1-based position of the event in its run's stream.
+   *
+   * @generated from field: uint64 sequence = 3;
+   */
+  sequence: bigint;
+
+  /**
+   * The execution event type name of the authorexecutor port without its prefix, for example TOOL_INTENT.
+   *
+   * @generated from field: string event_type = 4;
+   */
+  eventType: string;
+
+  /**
+   * When the runtime received the event.
+   *
+   * @generated from field: google.protobuf.Timestamp recorded_at = 5;
+   */
+  recordedAt?: Timestamp | undefined;
+
+  /**
+   * The event's subject (a tool name, a path or a question id) as the runtime validated and redacted it, at most 1024 bytes; untrusted, rendered as text.
+   *
+   * @generated from field: string subject = 6;
+   */
+  subject: string;
+
+  /**
+   * The Change's cost so far as the runtime measured it, in millionths of a US dollar.
+   *
+   * @generated from field: uint64 cost_usd_micros = 7;
+   */
+  costUsdMicros: bigint;
+
+  /**
+   * The Change's elapsed time so far.
+   *
+   * @generated from field: google.protobuf.Duration elapsed = 8;
+   */
+  elapsed?: Duration | undefined;
+};
+
+/**
+ * Describes the message numinance.controlplane.v1.SessionLogEntry.
+ * Use `create(SessionLogEntrySchema)` to create a new message.
+ */
+export const SessionLogEntrySchema: GenMessage<SessionLogEntry> = /*@__PURE__*/
+  messageDesc(file_numinance_controlplane_v1_controlplane, 30);
+
+/**
+ * AttachResponse carries one entry of the live session log.
+ *
+ * @generated from message numinance.controlplane.v1.AttachResponse
+ */
+export type AttachResponse = Message<"numinance.controlplane.v1.AttachResponse"> & {
+  /**
+   * The entry.
+   *
+   * @generated from field: numinance.controlplane.v1.SessionLogEntry entry = 1;
+   */
+  entry?: SessionLogEntry | undefined;
+};
+
+/**
+ * Describes the message numinance.controlplane.v1.AttachResponse.
+ * Use `create(AttachResponseSchema)` to create a new message.
+ */
+export const AttachResponseSchema: GenMessage<AttachResponse> = /*@__PURE__*/
+  messageDesc(file_numinance_controlplane_v1_controlplane, 31);
+
+/**
+ * SteerRequest is one piece of human guidance for the live session of a Change.
+ *
+ * @generated from message numinance.controlplane.v1.SteerRequest
+ */
+export type SteerRequest = Message<"numinance.controlplane.v1.SteerRequest"> & {
+  /**
+   * Required: the change identifier.
+   *
+   * @generated from field: string change_id = 1;
+   */
+  changeId: string;
+
+  /**
+   * Required: 1 to 8192 bytes of printable characters, U+0009 and U+000A; the guidance text.
+   *
+   * @generated from field: string message = 2;
+   */
+  message: string;
+
+  /**
+   * Required, 1 to 128 printable bytes: the idempotency key; the same key forwards one message.
+   *
+   * @generated from field: string idempotency_key = 3;
+   */
+  idempotencyKey: string;
+};
+
+/**
+ * Describes the message numinance.controlplane.v1.SteerRequest.
+ * Use `create(SteerRequestSchema)` to create a new message.
+ */
+export const SteerRequestSchema: GenMessage<SteerRequest> = /*@__PURE__*/
+  messageDesc(file_numinance_controlplane_v1_controlplane, 32);
+
+/**
+ * SteerResponse acknowledges that the guidance passed the checks and was handed to the runtime.
+ *
+ * @generated from message numinance.controlplane.v1.SteerResponse
+ */
+export type SteerResponse = Message<"numinance.controlplane.v1.SteerResponse"> & {
+  /**
+   * True when the guidance was forwarded; the session log shows STEER_RECEIVED when the harness takes it.
+   *
+   * @generated from field: bool forwarded = 1;
+   */
+  forwarded: boolean;
+};
+
+/**
+ * Describes the message numinance.controlplane.v1.SteerResponse.
+ * Use `create(SteerResponseSchema)` to create a new message.
+ */
+export const SteerResponseSchema: GenMessage<SteerResponse> = /*@__PURE__*/
+  messageDesc(file_numinance_controlplane_v1_controlplane, 33);
+
+/**
+ * TakeoverRequest names the Change whose live session the caller takes over.
+ *
+ * @generated from message numinance.controlplane.v1.TakeoverRequest
+ */
+export type TakeoverRequest = Message<"numinance.controlplane.v1.TakeoverRequest"> & {
+  /**
+   * Required: the change identifier.
+   *
+   * @generated from field: string change_id = 1;
+   */
+  changeId: string;
+
+  /**
+   * Required, 1 to 128 printable bytes: the idempotency key; the same key forwards one request.
+   *
+   * @generated from field: string idempotency_key = 2;
+   */
+  idempotencyKey: string;
+};
+
+/**
+ * Describes the message numinance.controlplane.v1.TakeoverRequest.
+ * Use `create(TakeoverRequestSchema)` to create a new message.
+ */
+export const TakeoverRequestSchema: GenMessage<TakeoverRequest> = /*@__PURE__*/
+  messageDesc(file_numinance_controlplane_v1_controlplane, 34);
+
+/**
+ * TakeoverResponse acknowledges that the request passed the checks and was handed to the runtime.
+ *
+ * @generated from message numinance.controlplane.v1.TakeoverResponse
+ */
+export type TakeoverResponse = Message<"numinance.controlplane.v1.TakeoverResponse"> & {
+  /**
+   * True when the request was forwarded.
+   *
+   * @generated from field: bool forwarded = 1;
+   */
+  forwarded: boolean;
+};
+
+/**
+ * Describes the message numinance.controlplane.v1.TakeoverResponse.
+ * Use `create(TakeoverResponseSchema)` to create a new message.
+ */
+export const TakeoverResponseSchema: GenMessage<TakeoverResponse> = /*@__PURE__*/
+  messageDesc(file_numinance_controlplane_v1_controlplane, 35);
+
+/**
+ * InterruptRequest names the Change whose live session is to stop.
+ *
+ * @generated from message numinance.controlplane.v1.InterruptRequest
+ */
+export type InterruptRequest = Message<"numinance.controlplane.v1.InterruptRequest"> & {
+  /**
+   * Required: the change identifier.
+   *
+   * @generated from field: string change_id = 1;
+   */
+  changeId: string;
+
+  /**
+   * Required, 1 to 128 printable bytes: the idempotency key.
+   *
+   * @generated from field: string idempotency_key = 2;
+   */
+  idempotencyKey: string;
+};
+
+/**
+ * Describes the message numinance.controlplane.v1.InterruptRequest.
+ * Use `create(InterruptRequestSchema)` to create a new message.
+ */
+export const InterruptRequestSchema: GenMessage<InterruptRequest> = /*@__PURE__*/
+  messageDesc(file_numinance_controlplane_v1_controlplane, 36);
+
+/**
+ * InterruptResponse acknowledges that the request passed the checks and was handed to the runtime.
+ *
+ * @generated from message numinance.controlplane.v1.InterruptResponse
+ */
+export type InterruptResponse = Message<"numinance.controlplane.v1.InterruptResponse"> & {
+  /**
+   * True when the request was forwarded.
+   *
+   * @generated from field: bool forwarded = 1;
+   */
+  forwarded: boolean;
+};
+
+/**
+ * Describes the message numinance.controlplane.v1.InterruptResponse.
+ * Use `create(InterruptResponseSchema)` to create a new message.
+ */
+export const InterruptResponseSchema: GenMessage<InterruptResponse> = /*@__PURE__*/
+  messageDesc(file_numinance_controlplane_v1_controlplane, 37);
+
+/**
+ * AnswerRequest is a human's answer to one question the live session of a Change asked.
+ *
+ * @generated from message numinance.controlplane.v1.AnswerRequest
+ */
+export type AnswerRequest = Message<"numinance.controlplane.v1.AnswerRequest"> & {
+  /**
+   * Required: the change identifier.
+   *
+   * @generated from field: string change_id = 1;
+   */
+  changeId: string;
+
+  /**
+   * Required: the question id the session log named on QUESTION_ASKED; 1 to 128 bytes, a letter or digit first, then letters, digits, '.', '_', ':' and '-'.
+   *
+   * @generated from field: string question_id = 2;
+   */
+  questionId: string;
+
+  /**
+   * Required: 1 to 8192 bytes of printable characters, U+0009 and U+000A; the answer text, untrusted content for the session.
+   *
+   * @generated from field: string answer = 3;
+   */
+  answer: string;
+
+  /**
+   * Required, 1 to 128 printable bytes: the idempotency key; the same key forwards one answer.
+   *
+   * @generated from field: string idempotency_key = 4;
+   */
+  idempotencyKey: string;
+};
+
+/**
+ * Describes the message numinance.controlplane.v1.AnswerRequest.
+ * Use `create(AnswerRequestSchema)` to create a new message.
+ */
+export const AnswerRequestSchema: GenMessage<AnswerRequest> = /*@__PURE__*/
+  messageDesc(file_numinance_controlplane_v1_controlplane, 38);
+
+/**
+ * AnswerResponse acknowledges that the answer passed the checks and was handed to the runtime.
+ *
+ * @generated from message numinance.controlplane.v1.AnswerResponse
+ */
+export type AnswerResponse = Message<"numinance.controlplane.v1.AnswerResponse"> & {
+  /**
+   * True when the answer was forwarded.
+   *
+   * @generated from field: bool forwarded = 1;
+   */
+  forwarded: boolean;
+};
+
+/**
+ * Describes the message numinance.controlplane.v1.AnswerResponse.
+ * Use `create(AnswerResponseSchema)` to create a new message.
+ */
+export const AnswerResponseSchema: GenMessage<AnswerResponse> = /*@__PURE__*/
+  messageDesc(file_numinance_controlplane_v1_controlplane, 39);
+
+/**
+ * AcknowledgeRequest names the Change whose intake acknowledgement is posted.
+ *
+ * @generated from message numinance.controlplane.v1.AcknowledgeRequest
+ */
+export type AcknowledgeRequest = Message<"numinance.controlplane.v1.AcknowledgeRequest"> & {
+  /**
+   * Required: the change identifier.
+   *
+   * @generated from field: string change_id = 1;
+   */
+  changeId: string;
+
+  /**
+   * Required, 1 to 128 printable bytes: the idempotency key; the same key forwards one request.
+   *
+   * @generated from field: string idempotency_key = 2;
+   */
+  idempotencyKey: string;
+};
+
+/**
+ * Describes the message numinance.controlplane.v1.AcknowledgeRequest.
+ * Use `create(AcknowledgeRequestSchema)` to create a new message.
+ */
+export const AcknowledgeRequestSchema: GenMessage<AcknowledgeRequest> = /*@__PURE__*/
+  messageDesc(file_numinance_controlplane_v1_controlplane, 40);
+
+/**
+ * AcknowledgeResponse acknowledges that the request passed the checks and was handed to the runtime.
+ *
+ * @generated from message numinance.controlplane.v1.AcknowledgeResponse
+ */
+export type AcknowledgeResponse = Message<"numinance.controlplane.v1.AcknowledgeResponse"> & {
+  /**
+   * True when the request was forwarded.
+   *
+   * @generated from field: bool forwarded = 1;
+   */
+  forwarded: boolean;
+};
+
+/**
+ * Describes the message numinance.controlplane.v1.AcknowledgeResponse.
+ * Use `create(AcknowledgeResponseSchema)` to create a new message.
+ */
+export const AcknowledgeResponseSchema: GenMessage<AcknowledgeResponse> = /*@__PURE__*/
+  messageDesc(file_numinance_controlplane_v1_controlplane, 41);
+
+/**
+ * AskRequest is the one clarifying question for a Change.
+ *
+ * @generated from message numinance.controlplane.v1.AskRequest
+ */
+export type AskRequest = Message<"numinance.controlplane.v1.AskRequest"> & {
+  /**
+   * Required: the change identifier.
+   *
+   * @generated from field: string change_id = 1;
+   */
+  changeId: string;
+
+  /**
+   * Required: 1 to 4096 bytes of printable characters, U+0009 and U+000A; the question text, posted as plain text.
+   *
+   * @generated from field: string text = 2;
+   */
+  text: string;
+
+  /**
+   * Required, 1 to 128 printable bytes: the idempotency key; the same key forwards one question.
+   *
+   * @generated from field: string idempotency_key = 3;
+   */
+  idempotencyKey: string;
+};
+
+/**
+ * Describes the message numinance.controlplane.v1.AskRequest.
+ * Use `create(AskRequestSchema)` to create a new message.
+ */
+export const AskRequestSchema: GenMessage<AskRequest> = /*@__PURE__*/
+  messageDesc(file_numinance_controlplane_v1_controlplane, 42);
+
+/**
+ * AskResponse acknowledges that the question passed the checks and was handed to the runtime.
+ *
+ * @generated from message numinance.controlplane.v1.AskResponse
+ */
+export type AskResponse = Message<"numinance.controlplane.v1.AskResponse"> & {
+  /**
+   * True when the question was forwarded.
+   *
+   * @generated from field: bool forwarded = 1;
+   */
+  forwarded: boolean;
+};
+
+/**
+ * Describes the message numinance.controlplane.v1.AskResponse.
+ * Use `create(AskResponseSchema)` to create a new message.
+ */
+export const AskResponseSchema: GenMessage<AskResponse> = /*@__PURE__*/
+  messageDesc(file_numinance_controlplane_v1_controlplane, 43);
+
+/**
+ * StatusRequest names a Change.
+ *
+ * @generated from message numinance.controlplane.v1.StatusRequest
+ */
+export type StatusRequest = Message<"numinance.controlplane.v1.StatusRequest"> & {
+  /**
+   * Required: the change identifier.
+   *
+   * @generated from field: string change_id = 1;
+   */
+  changeId: string;
+};
+
+/**
+ * Describes the message numinance.controlplane.v1.StatusRequest.
+ * Use `create(StatusRequestSchema)` to create a new message.
+ */
+export const StatusRequestSchema: GenMessage<StatusRequest> = /*@__PURE__*/
+  messageDesc(file_numinance_controlplane_v1_controlplane, 44);
+
+/**
+ * IntakeStatus is the intake state of one Change.
+ *
+ * @generated from message numinance.controlplane.v1.IntakeStatus
+ */
+export type IntakeStatus = Message<"numinance.controlplane.v1.IntakeStatus"> & {
+  /**
+   * The change identifier.
+   *
+   * @generated from field: string change_id = 1;
+   */
+  changeId: string;
+
+  /**
+   * The section 6 state name of the Change.
+   *
+   * @generated from field: string state = 2;
+   */
+  state: string;
+
+  /**
+   * The intake source kind, for example jira, github-issue or slack.
+   *
+   * @generated from field: string source = 3;
+   */
+  source: string;
+
+  /**
+   * The requester principal name, recorded as requester, never as author or approver; untrusted.
+   *
+   * @generated from field: string requester = 4;
+   */
+  requester: string;
+
+  /**
+   * The messaging channel of the intake conversation; empty when the intake did not come from a chat.
+   *
+   * @generated from field: string channel = 5;
+   */
+  channel: string;
+
+  /**
+   * The messaging thread of the intake conversation; empty for none.
+   *
+   * @generated from field: string thread = 6;
+   */
+  thread: string;
+
+  /**
+   * The message id of the posted acknowledgement; empty until it is posted.
+   *
+   * @generated from field: string acknowledgement_message_id = 7;
+   */
+  acknowledgementMessageId: string;
+
+  /**
+   * When the acknowledgement was posted; unset until it is posted.
+   *
+   * @generated from field: google.protobuf.Timestamp acknowledged_at = 8;
+   */
+  acknowledgedAt?: Timestamp | undefined;
+
+  /**
+   * The question id of the clarifying question; empty when none was asked.
+   *
+   * @generated from field: string question_id = 9;
+   */
+  questionId: string;
+
+  /**
+   * The message id of the posted clarifying question; empty when none was posted.
+   *
+   * @generated from field: string question_message_id = 10;
+   */
+  questionMessageId: string;
+
+  /**
+   * True once a reply to the clarifying question was received.
+   *
+   * @generated from field: bool answered = 11;
+   */
+  answered: boolean;
+};
+
+/**
+ * Describes the message numinance.controlplane.v1.IntakeStatus.
+ * Use `create(IntakeStatusSchema)` to create a new message.
+ */
+export const IntakeStatusSchema: GenMessage<IntakeStatus> = /*@__PURE__*/
+  messageDesc(file_numinance_controlplane_v1_controlplane, 45);
+
+/**
+ * StatusResponse carries the intake state.
+ *
+ * @generated from message numinance.controlplane.v1.StatusResponse
+ */
+export type StatusResponse = Message<"numinance.controlplane.v1.StatusResponse"> & {
+  /**
+   * The intake state.
+   *
+   * @generated from field: numinance.controlplane.v1.IntakeStatus status = 1;
+   */
+  status?: IntakeStatus | undefined;
+};
+
+/**
+ * Describes the message numinance.controlplane.v1.StatusResponse.
+ * Use `create(StatusResponseSchema)` to create a new message.
+ */
+export const StatusResponseSchema: GenMessage<StatusResponse> = /*@__PURE__*/
+  messageDesc(file_numinance_controlplane_v1_controlplane, 46);
+
+/**
  * BreakerState is the circuit breaker a runner reports.
  *
  * @generated from enum numinance.controlplane.v1.BreakerState
@@ -1192,4 +1761,102 @@ export const OperatorService: GenService<{
   },
 }> = /*@__PURE__*/
   serviceDesc(file_numinance_controlplane_v1_controlplane, 3);
+
+/**
+ * SessionService attaches to, steers, takes over, interrupts and answers the live harness session of a Change of the caller's tenant.
+ *
+ * @generated from service numinance.controlplane.v1.SessionService
+ */
+export const SessionService: GenService<{
+  /**
+   * Attach streams the live session log of the Change: one entry per execution event as the runtime records it, with the running cost and elapsed time, from the start of the current run, until the run ends or the caller cancels. A Change with no live session is FAILED_PRECONDITION. READ: it changes nothing and records no co-author.
+   *
+   * @generated from rpc numinance.controlplane.v1.SessionService.Attach
+   */
+  attach: {
+    methodKind: "server_streaming";
+    input: typeof AttachRequestSchema;
+    output: typeof AttachResponseSchema;
+  },
+  /**
+   * Steer forwards human guidance to the live session of the Change, which the runtime delivers through the authorexecutor Steer verb; the caller becomes a co-author of the Change. MEDIUM: guidance can redirect the whole run inside its grant. A replay with the same idempotency key forwards one message. No dry run: forwarding is the whole effect; a refused call changes nothing.
+   *
+   * @generated from rpc numinance.controlplane.v1.SessionService.Steer
+   */
+  steer: {
+    methodKind: "unary";
+    input: typeof SteerRequestSchema;
+    output: typeof SteerResponseSchema;
+  },
+  /**
+   * Takeover asks the runtime to stop the live session of the Change at its next safe point and hand the work unit to the caller, who becomes a co-author of the Change; the session log records HUMAN_TAKEOVER. MEDIUM: it stops the agent's run and changes who authors the rest of the work unit; the work is resumable. A replay with the same idempotency key forwards one request. No dry run: forwarding is the whole effect.
+   *
+   * @generated from rpc numinance.controlplane.v1.SessionService.Takeover
+   */
+  takeover: {
+    methodKind: "unary";
+    input: typeof TakeoverRequestSchema;
+    output: typeof TakeoverResponseSchema;
+  },
+  /**
+   * Interrupt asks the runtime to stop the live session of the Change at its next safe point, which the runtime delivers through the authorexecutor Interrupt verb; the session can be resumed. It records no co-author. LOW: stopping is narrowly scoped and undone by a resume. Idempotent: an interrupt of a session that is stopping or stopped forwards nothing new. No dry run: forwarding is the whole effect.
+   *
+   * @generated from rpc numinance.controlplane.v1.SessionService.Interrupt
+   */
+  interrupt: {
+    methodKind: "unary";
+    input: typeof InterruptRequestSchema;
+    output: typeof InterruptResponseSchema;
+  },
+  /**
+   * Answer delivers a human's answer to a question the live session of the Change asked (the session log names the question id on QUESTION_ASKED), which the runtime delivers through the authorexecutor Answer verb; the caller becomes a co-author of the Change. MEDIUM: an answer can redirect the run inside its grant, as a steer can. A replay with the same idempotency key forwards one answer. No dry run: forwarding is the whole effect; a refused call changes nothing.
+   *
+   * @generated from rpc numinance.controlplane.v1.SessionService.Answer
+   */
+  answer: {
+    methodKind: "unary";
+    input: typeof AnswerRequestSchema;
+    output: typeof AnswerResponseSchema;
+  },
+}> = /*@__PURE__*/
+  serviceDesc(file_numinance_controlplane_v1_controlplane, 4);
+
+/**
+ * IntakeService acknowledges intake, asks the one clarifying question and reports the intake state of a Change of the caller's tenant.
+ *
+ * @generated from service numinance.controlplane.v1.IntakeService
+ */
+export const IntakeService: GenService<{
+  /**
+   * Acknowledge asks the runtime to post the intake acknowledgement of the Change, with its plan link, to the conversation the intake came from, through the messaging port PostAcknowledgement. A Change whose acknowledgement is already posted answers that post and posts nothing. LOW: one bot message, narrowly scoped and removable. A replay with the same idempotency key forwards one request. No dry run: forwarding is the whole effect; a refused call changes nothing.
+   *
+   * @generated from rpc numinance.controlplane.v1.IntakeService.Acknowledge
+   */
+  acknowledge: {
+    methodKind: "unary";
+    input: typeof AcknowledgeRequestSchema;
+    output: typeof AcknowledgeResponseSchema;
+  },
+  /**
+   * Ask forwards one clarifying question a human wrote about the Change; the runtime asks it through Escalated with reason CLARIFICATION and the messaging port AskQuestion. A Change that already has its clarifying question is FAILED_PRECONDITION: at most one per Change. LOW: one bot message. A replay with the same idempotency key forwards one question. No dry run: forwarding is the whole effect.
+   *
+   * @generated from rpc numinance.controlplane.v1.IntakeService.Ask
+   */
+  ask: {
+    methodKind: "unary";
+    input: typeof AskRequestSchema;
+    output: typeof AskResponseSchema;
+  },
+  /**
+   * Status returns the intake state of the Change: where it came from, whether the acknowledgement was posted, and whether the clarifying question was asked and answered.
+   *
+   * @generated from rpc numinance.controlplane.v1.IntakeService.Status
+   */
+  status: {
+    methodKind: "unary";
+    input: typeof StatusRequestSchema;
+    output: typeof StatusResponseSchema;
+  },
+}> = /*@__PURE__*/
+  serviceDesc(file_numinance_controlplane_v1_controlplane, 5);
 

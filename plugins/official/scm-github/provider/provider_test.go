@@ -303,3 +303,159 @@ func TestProvider_LiveManifest_DeclaresTheNetworkAndTheCredentialIntent(t *testi
 		}
 	}
 }
+
+func TestProvider_LoopWrites_RefuseAMalformedRequestBeforeAnyRequest(t *testing.T) {
+	t.Parallel()
+	rev, repo := replay.Candidate, replay.Repository
+	merge := scmv1.UpdateBranchMethod_UPDATE_BRANCH_METHOD_MERGE
+	tests := []struct {
+		name   string
+		method string
+		key    string
+		req    proto.Message
+	}{
+		{name: "an empty mark ready", method: "MarkReadyForReview", key: "k", req: &scmv1.MarkReadyForReviewRequest{}},
+		{name: "mark ready with a branch for a head", method: "MarkReadyForReview", key: "k", req: &scmv1.MarkReadyForReviewRequest{Repository: repo, Number: 21, ExpectedHeadRevision: "main"}},
+		{name: "an empty reply", method: "ReplyToReviewComment", key: "k", req: &scmv1.ReplyToReviewCommentRequest{}},
+		{name: "a reply without a key", method: "ReplyToReviewComment", req: &scmv1.ReplyToReviewCommentRequest{Repository: repo, Number: 21, CommentId: "9001", Body: "x"}},
+		{name: "a reply to a comment id that is not a number", method: "ReplyToReviewComment", key: "k", req: &scmv1.ReplyToReviewCommentRequest{Repository: repo, Number: 21, CommentId: "../9001", Body: "x"}},
+		{name: "an empty update", method: "UpdateBranch", key: "k", req: &scmv1.UpdateBranchRequest{}},
+		{name: "an update with no method", method: "UpdateBranch", key: "k", req: &scmv1.UpdateBranchRequest{Repository: repo, Number: 25, ExpectedHeadRevision: rev}},
+		{name: "an update without a key", method: "UpdateBranch", req: &scmv1.UpdateBranchRequest{Repository: repo, Number: 25, ExpectedHeadRevision: rev, Method: merge}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			called := false
+			rt := roundTripFunc(func(*http.Request) (*http.Response, error) { called = true; return answer(`{}`), nil })
+			h := &recordingHost{handle: "h-123"}
+			s := provider.New(provider.PluginID, "sha256:0", provider.Transport{RT: rt}, h, nil)
+			_, ids, err := s.Direct(t.Context(), rpc+tc.method, &pluginv1.ActionContext{IdempotencyKey: tc.key}, tc.req)
+			if got := reason(t, err); got != pluginv1.Reason_REASON_INVALID_ARGUMENT || called || len(ids) != 0 || len(h.emitted) != 0 {
+				t.Errorf("%s: reason = %s, sent = %v, evidence = %v, want INVALID_ARGUMENT, no request and no receipt", tc.method, got, called, ids)
+			}
+		})
+	}
+}
+
+// Each loop write that changes something emits one scm-action receipt of the repository; a dry run and a no-op emit none.
+func TestProvider_LoopWrites_EmitOneReceiptPerWrite(t *testing.T) {
+	t.Parallel()
+	repo := replay.Repository
+	merge := scmv1.UpdateBranchMethod_UPDATE_BRANCH_METHOD_MERGE
+	tests := []struct {
+		name   string
+		method string
+		dry    bool
+		req    proto.Message
+		want   int
+	}{
+		{name: "mark ready", method: "MarkReadyForReview", req: &scmv1.MarkReadyForReviewRequest{Repository: repo, Number: 21, ExpectedHeadRevision: replay.Candidate}, want: 1},
+		{name: "a dry run of mark ready", method: "MarkReadyForReview", dry: true, req: &scmv1.MarkReadyForReviewRequest{Repository: repo, Number: 24, ExpectedHeadRevision: replay.Candidate}},
+		{name: "a reply", method: "ReplyToReviewComment", req: &scmv1.ReplyToReviewCommentRequest{Repository: repo, Number: 21, CommentId: "9001", Body: "Addressed at the new head. Written by Numinance."}, want: 1},
+		{name: "an update", method: "UpdateBranch", req: &scmv1.UpdateBranchRequest{Repository: repo, Number: 25, ExpectedHeadRevision: replay.Candidate, Method: merge}, want: 1},
+		{name: "an up-to-date branch", method: "UpdateBranch", req: &scmv1.UpdateBranchRequest{Repository: repo, Number: 26, ExpectedHeadRevision: replay.UpdatedHead, Method: merge}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			h := &recordingHost{}
+			s := replayServer(t, h) // a server per case: each replays the cassette from its start
+			if _, _, err := s.Direct(t.Context(), rpc+tc.method, &pluginv1.ActionContext{IdempotencyKey: "chg_0001/reply/9001", DryRun: tc.dry}, tc.req); err != nil {
+				t.Fatal(err)
+			}
+			if len(h.emitted) != tc.want || (tc.want == 1 && h.emitted[0] != "scm-action:acme/shop") {
+				t.Errorf("%s emitted %v, want %d scm-action receipt(s) of acme/shop", tc.method, h.emitted, tc.want)
+			}
+		})
+	}
+}
+
+// A mark-ready mutation whose answer is an error is settled by the pull request as it is now: ready at the same head is the
+// outcome asked for but is recorded as observed (someone else may have made it), still a draft is a conflict.
+func TestProvider_MarkReady_ReconcilesAnErrorAnswerByReadingThePullRequest(t *testing.T) {
+	t.Parallel()
+	pull := func(draft bool) string {
+		d := "false"
+		if draft {
+			d = "true"
+		}
+		return `{"number":30,"node_id":"PR_x","state":"open","draft":` + d + `,"head":{"ref":"numinance/chg-0030","sha":"` + replay.Candidate + `"},"base":{"ref":"main"},"html_url":"https://github.com/acme/shop/pull/30"}`
+	}
+	for _, readyAfter := range []bool{true, false} {
+		gets := 0
+		rt := roundTripFunc(func(r *http.Request) (*http.Response, error) {
+			if r.Method == http.MethodPost {
+				return answer(`{"data":null,"errors":[{"type":"FORBIDDEN"}]}`), nil
+			}
+			gets++
+			return answer(pull(gets == 1 || !readyAfter)), nil
+		})
+		h := &recordingHost{handle: "h"}
+		s := provider.New(provider.PluginID, "sha256:0", provider.Transport{RT: rt}, h, nil)
+		req := &scmv1.MarkReadyForReviewRequest{Repository: replay.Repository, Number: 30, ExpectedHeadRevision: replay.Candidate}
+		resp, _, err := s.Direct(t.Context(), rpc+"MarkReadyForReview", &pluginv1.ActionContext{IdempotencyKey: "k"}, req)
+		if readyAfter {
+			got, _ := resp.(*scmv1.MarkReadyForReviewResponse)
+			if err != nil || got.GetPullRequest().GetDraft() || !got.GetAlreadyReady() || len(h.emitted) != 0 {
+				t.Errorf("MarkReadyForReview(ready after the error) = %v, %v, emitted %v, want the ready pull request observed as already_ready and no receipt", resp, err, h.emitted)
+			}
+			continue
+		}
+		if got := reason(t, err); got != pluginv1.Reason_REASON_CONFLICT || len(h.emitted) != 0 {
+			t.Errorf("MarkReadyForReview(still a draft) = %s, emitted %v, want CONFLICT and no receipt", got, h.emitted)
+		}
+	}
+}
+
+// A rebase whose head moved is never reconciled: its outcome cannot be told from another push.
+func TestProvider_UpdateBranch_RebaseOfAMovedHeadIsAConflict(t *testing.T) {
+	t.Parallel()
+	posts := 0
+	rt := roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		if r.Method == http.MethodPost {
+			posts++
+		}
+		return answer(`{"number":31,"node_id":"PR_y","state":"open","head":{"ref":"numinance/chg-0031","sha":"` + replay.MovedHead + `"},"base":{"ref":"main"},"html_url":"https://github.com/acme/shop/pull/31"}`), nil
+	})
+	s := provider.New(provider.PluginID, "sha256:0", provider.Transport{RT: rt}, &recordingHost{handle: "h"}, nil)
+	req := &scmv1.UpdateBranchRequest{Repository: replay.Repository, Number: 31, ExpectedHeadRevision: replay.Candidate, Method: scmv1.UpdateBranchMethod_UPDATE_BRANCH_METHOD_REBASE}
+	_, _, err := s.Direct(t.Context(), rpc+"UpdateBranch", &pluginv1.ActionContext{IdempotencyKey: "k"}, req)
+	if got := reason(t, err); got != pluginv1.Reason_REASON_CONFLICT || posts != 0 {
+		t.Errorf("UpdateBranch(rebase, moved head) = %s with %d mutations, want CONFLICT and none", got, posts)
+	}
+}
+
+// A moved head is adopted only when it is the merge this update would have made (parents: the verified head, then the base head);
+// any other moved head is someone else's push and a conflict, with no receipt.
+func TestProvider_UpdateBranch_AdoptsOnlyItsOwnMerge(t *testing.T) {
+	t.Parallel()
+	for _, own := range []bool{true, false} {
+		second := replay.BaseRevision
+		if !own {
+			second = replay.MergeCommit
+		}
+		rt := roundTripFunc(func(r *http.Request) (*http.Response, error) {
+			switch {
+			case strings.Contains(r.URL.Path, "/git/ref/heads/main"):
+				return answer(`{"object":{"sha":"` + replay.BaseRevision + `"}}`), nil
+			case strings.Contains(r.URL.Path, "/commits/"):
+				return answer(`{"parents":[{"sha":"` + replay.Candidate + `"},{"sha":"` + second + `"}]}`), nil
+			}
+			return answer(`{"number":32,"node_id":"PR_z","state":"open","head":{"ref":"numinance/chg-0032","sha":"` + replay.UpdatedHead + `"},"base":{"ref":"main"},"html_url":"https://github.com/acme/shop/pull/32"}`), nil
+		})
+		h := &recordingHost{handle: "h"}
+		s := provider.New(provider.PluginID, "sha256:0", provider.Transport{RT: rt}, h, nil)
+		req := &scmv1.UpdateBranchRequest{Repository: replay.Repository, Number: 32, ExpectedHeadRevision: replay.Candidate, Method: scmv1.UpdateBranchMethod_UPDATE_BRANCH_METHOD_MERGE}
+		resp, _, err := s.Direct(t.Context(), rpc+"UpdateBranch", &pluginv1.ActionContext{IdempotencyKey: "k"}, req)
+		if own {
+			if err != nil || resp.(*scmv1.UpdateBranchResponse).GetHeadRevision() != replay.UpdatedHead || len(h.emitted) != 1 {
+				t.Errorf("UpdateBranch(own merge) = %v, %v, emitted %v, want the moved head adopted with one receipt", resp, err, h.emitted)
+			}
+			continue
+		}
+		if got := reason(t, err); got != pluginv1.Reason_REASON_CONFLICT || len(h.emitted) != 0 {
+			t.Errorf("UpdateBranch(another merge) = %s, emitted %v, want CONFLICT and no receipt", got, h.emitted)
+		}
+	}
+}

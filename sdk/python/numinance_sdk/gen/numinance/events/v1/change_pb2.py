@@ -22,11 +22,13 @@ _runtime_version.ValidateProtobufRuntimeVersion(
 _sym_db = _symbol_database.Default()
 
 
+from google.protobuf import duration_pb2 as google_dot_protobuf_dot_duration__pb2
+from google.protobuf import timestamp_pb2 as google_dot_protobuf_dot_timestamp__pb2
 from numinance.annotations.v1 import annotations_pb2 as numinance_dot_annotations_dot_v1_dot_annotations__pb2
 from numinance.types.v1 import types_pb2 as numinance_dot_types_dot_v1_dot_types__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n numinance/events/v1/change.proto\x12\x13numinance.events.v1\x1a*numinance/annotations/v1/annotations.proto\x1a\x1enuminance/types/v1/types.proto\"\xb2\x02\n\x0c\x43hangeOpened\x12(\n\tchange_id\x18\x01 \x01(\tB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x08\x63hangeId\x12L\n\rintent_digest\x18\x02 \x01(\x0b\x32\x1a.numinance.types.v1.DigestB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x0cintentDigest\x12*\n\nticket_ref\x18\x03 \x01(\tB\x0b\x92\xb5\x18\x07\n\x05\x31.1.0R\tticketRef\x12L\n\rticket_digest\x18\x04 \x01(\x0b\x32\x1a.numinance.types.v1.DigestB\x0b\x92\xb5\x18\x07\n\x05\x31.1.0R\x0cticketDigest\x12\x30\n\rticket_absent\x18\x05 \x01(\x08\x42\x0b\x92\xb5\x18\x07\n\x05\x31.1.0R\x0cticketAbsent\"\x99\x01\n\x10\x43hangeUnderstood\x12(\n\tchange_id\x18\x01 \x01(\tB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x08\x63hangeId\x12[\n\x15\x63ontext_bundle_digest\x18\x02 \x01(\x0b\x32\x1a.numinance.types.v1.DigestB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x13\x63ontextBundleDigest\"\x85\x02\n\x10\x43hangeClassified\x12(\n\tchange_id\x18\x01 \x01(\tB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x08\x63hangeId\x12N\n\x0eprofile_digest\x18\x02 \x01(\x0b\x32\x1a.numinance.types.v1.DigestB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\rprofileDigest\x12O\n\nrisk_class\x18\x03 \x01(\x0e\x32#.numinance.annotations.v1.RiskClassB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\triskClass\x12&\n\x08grant_id\x18\x04 \x01(\tB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x07grantId\"\x88\x02\n\x0cPlanProduced\x12(\n\tchange_id\x18\x01 \x01(\tB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x08\x63hangeId\x12H\n\x0bplan_digest\x18\x02 \x01(\x0b\x32\x1a.numinance.types.v1.DigestB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\nplanDigest\x12\x33\n\x0fwork_unit_count\x18\x03 \x01(\rB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\rworkUnitCount\x12O\n\nrisk_class\x18\x04 \x01(\x0e\x32#.numinance.annotations.v1.RiskClassB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\triskClass\"\xc2\x01\n\x0fPlanGateDecided\x12(\n\tchange_id\x18\x01 \x01(\tB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x08\x63hangeId\x12\x39\n\x12policy_decision_id\x18\x02 \x01(\tB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x10policyDecisionId\x12J\n\x07outcome\x18\x03 \x01(\x0e\x32#.numinance.types.v1.DecisionOutcomeB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x07outcome\"\xc7\x01\n\x12\x43\x61ndidateAssembled\x12(\n\tchange_id\x18\x01 \x01(\tB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x08\x63hangeId\x12R\n\x10\x63\x61ndidate_digest\x18\x02 \x01(\x0b\x32\x1a.numinance.types.v1.DigestB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x0f\x63\x61ndidateDigest\x12\x33\n\x0fwork_unit_count\x18\x03 \x01(\rB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\rworkUnitCount\"\x88\x01\n\x0f\x43hangeEscalated\x12(\n\tchange_id\x18\x01 \x01(\tB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x08\x63hangeId\x12K\n\nfrom_state\x18\x02 \x01(\x0e\x32\x1f.numinance.types.v1.ChangeStateB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\tfromState\"\x85\x01\n\x0c\x43hangeClosed\x12(\n\tchange_id\x18\x01 \x01(\tB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x08\x63hangeId\x12K\n\nfrom_state\x18\x02 \x01(\x0e\x32\x1f.numinance.types.v1.ChangeStateB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\tfromState\"\x88\x01\n\x0f\x43hangeAbandoned\x12(\n\tchange_id\x18\x01 \x01(\tB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x08\x63hangeId\x12K\n\nfrom_state\x18\x02 \x01(\x0e\x32\x1f.numinance.types.v1.ChangeStateB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\tfromState\"\x89\x01\n\x10\x43hangeRolledBack\x12(\n\tchange_id\x18\x01 \x01(\tB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x08\x63hangeId\x12K\n\nfrom_state\x18\x02 \x01(\x0e\x32\x1f.numinance.types.v1.ChangeStateB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\tfromStateB\xe1\x01\n\x17\x63om.numinance.events.v1B\x0b\x43hangeProtoP\x01ZKgithub.com/numinance/numinance-spec/sdk/go/gen/numinance/events/v1;eventsv1\xa2\x02\x03NEX\xaa\x02\x13Numinance.Events.V1\xca\x02\x13Numinance\\Events\\V1\xe2\x02\x1fNuminance\\Events\\V1\\GPBMetadata\xea\x02\x15Numinance::Events::V1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n numinance/events/v1/change.proto\x12\x13numinance.events.v1\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a*numinance/annotations/v1/annotations.proto\x1a\x1enuminance/types/v1/types.proto\"\xb2\x02\n\x0c\x43hangeOpened\x12(\n\tchange_id\x18\x01 \x01(\tB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x08\x63hangeId\x12L\n\rintent_digest\x18\x02 \x01(\x0b\x32\x1a.numinance.types.v1.DigestB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x0cintentDigest\x12*\n\nticket_ref\x18\x03 \x01(\tB\x0b\x92\xb5\x18\x07\n\x05\x31.1.0R\tticketRef\x12L\n\rticket_digest\x18\x04 \x01(\x0b\x32\x1a.numinance.types.v1.DigestB\x0b\x92\xb5\x18\x07\n\x05\x31.1.0R\x0cticketDigest\x12\x30\n\rticket_absent\x18\x05 \x01(\x08\x42\x0b\x92\xb5\x18\x07\n\x05\x31.1.0R\x0cticketAbsent\"\x97\x02\n\x12\x43hangeAcknowledged\x12(\n\tchange_id\x18\x01 \x01(\tB\x0b\x92\xb5\x18\x07\n\x05\x31.3.0R\x08\x63hangeId\x12@\n\x07latency\x18\x02 \x01(\x0b\x32\x19.google.protobuf.DurationB\x0b\x92\xb5\x18\x07\n\x05\x31.3.0R\x07latency\x12H\n\x0breceived_at\x18\x03 \x01(\x0b\x32\x1a.google.protobuf.TimestampB\x0b\x92\xb5\x18\x07\n\x05\x31.4.0R\nreceivedAt\x12K\n\rplan_ready_at\x18\x04 \x01(\x0b\x32\x1a.google.protobuf.TimestampB\x0b\x92\xb5\x18\x07\n\x05\x31.4.0R\x0bplanReadyAt\"\x99\x01\n\x10\x43hangeUnderstood\x12(\n\tchange_id\x18\x01 \x01(\tB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x08\x63hangeId\x12[\n\x15\x63ontext_bundle_digest\x18\x02 \x01(\x0b\x32\x1a.numinance.types.v1.DigestB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x13\x63ontextBundleDigest\"\x85\x02\n\x10\x43hangeClassified\x12(\n\tchange_id\x18\x01 \x01(\tB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x08\x63hangeId\x12N\n\x0eprofile_digest\x18\x02 \x01(\x0b\x32\x1a.numinance.types.v1.DigestB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\rprofileDigest\x12O\n\nrisk_class\x18\x03 \x01(\x0e\x32#.numinance.annotations.v1.RiskClassB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\triskClass\x12&\n\x08grant_id\x18\x04 \x01(\tB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x07grantId\"\x88\x02\n\x0cPlanProduced\x12(\n\tchange_id\x18\x01 \x01(\tB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x08\x63hangeId\x12H\n\x0bplan_digest\x18\x02 \x01(\x0b\x32\x1a.numinance.types.v1.DigestB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\nplanDigest\x12\x33\n\x0fwork_unit_count\x18\x03 \x01(\rB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\rworkUnitCount\x12O\n\nrisk_class\x18\x04 \x01(\x0e\x32#.numinance.annotations.v1.RiskClassB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\triskClass\"\xc2\x01\n\x0fPlanGateDecided\x12(\n\tchange_id\x18\x01 \x01(\tB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x08\x63hangeId\x12\x39\n\x12policy_decision_id\x18\x02 \x01(\tB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x10policyDecisionId\x12J\n\x07outcome\x18\x03 \x01(\x0e\x32#.numinance.types.v1.DecisionOutcomeB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x07outcome\"\xc7\x01\n\x12\x43\x61ndidateAssembled\x12(\n\tchange_id\x18\x01 \x01(\tB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x08\x63hangeId\x12R\n\x10\x63\x61ndidate_digest\x18\x02 \x01(\x0b\x32\x1a.numinance.types.v1.DigestB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x0f\x63\x61ndidateDigest\x12\x33\n\x0fwork_unit_count\x18\x03 \x01(\rB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\rworkUnitCount\"\xd4\x01\n\x0f\x43hangeEscalated\x12(\n\tchange_id\x18\x01 \x01(\tB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x08\x63hangeId\x12K\n\nfrom_state\x18\x02 \x01(\x0e\x32\x1f.numinance.types.v1.ChangeStateB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\tfromState\x12J\n\x06reason\x18\x03 \x01(\x0e\x32%.numinance.events.v1.EscalationReasonB\x0b\x92\xb5\x18\x07\n\x05\x31.3.0R\x06reason\"\x85\x01\n\x0c\x43hangeClosed\x12(\n\tchange_id\x18\x01 \x01(\tB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x08\x63hangeId\x12K\n\nfrom_state\x18\x02 \x01(\x0e\x32\x1f.numinance.types.v1.ChangeStateB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\tfromState\"\x88\x01\n\x0f\x43hangeAbandoned\x12(\n\tchange_id\x18\x01 \x01(\tB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x08\x63hangeId\x12K\n\nfrom_state\x18\x02 \x01(\x0e\x32\x1f.numinance.types.v1.ChangeStateB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\tfromState\"\x89\x01\n\x10\x43hangeRolledBack\x12(\n\tchange_id\x18\x01 \x01(\tB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\x08\x63hangeId\x12K\n\nfrom_state\x18\x02 \x01(\x0e\x32\x1f.numinance.types.v1.ChangeStateB\x0b\x92\xb5\x18\x07\n\x05\x31.0.0R\tfromState*Z\n\x10\x45scalationReason\x12!\n\x1d\x45SCALATION_REASON_UNSPECIFIED\x10\x00\x12#\n\x1f\x45SCALATION_REASON_CLARIFICATION\x10\x01\x42\xe1\x01\n\x17\x63om.numinance.events.v1B\x0b\x43hangeProtoP\x01ZKgithub.com/numinance/numinance-spec/sdk/go/gen/numinance/events/v1;eventsv1\xa2\x02\x03NEX\xaa\x02\x13Numinance.Events.V1\xca\x02\x13Numinance\\Events\\V1\xe2\x02\x1fNuminance\\Events\\V1\\GPBMetadata\xea\x02\x15Numinance::Events::V1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -44,6 +46,14 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_CHANGEOPENED'].fields_by_name['ticket_digest']._serialized_options = b'\222\265\030\007\n\0051.1.0'
   _globals['_CHANGEOPENED'].fields_by_name['ticket_absent']._loaded_options = None
   _globals['_CHANGEOPENED'].fields_by_name['ticket_absent']._serialized_options = b'\222\265\030\007\n\0051.1.0'
+  _globals['_CHANGEACKNOWLEDGED'].fields_by_name['change_id']._loaded_options = None
+  _globals['_CHANGEACKNOWLEDGED'].fields_by_name['change_id']._serialized_options = b'\222\265\030\007\n\0051.3.0'
+  _globals['_CHANGEACKNOWLEDGED'].fields_by_name['latency']._loaded_options = None
+  _globals['_CHANGEACKNOWLEDGED'].fields_by_name['latency']._serialized_options = b'\222\265\030\007\n\0051.3.0'
+  _globals['_CHANGEACKNOWLEDGED'].fields_by_name['received_at']._loaded_options = None
+  _globals['_CHANGEACKNOWLEDGED'].fields_by_name['received_at']._serialized_options = b'\222\265\030\007\n\0051.4.0'
+  _globals['_CHANGEACKNOWLEDGED'].fields_by_name['plan_ready_at']._loaded_options = None
+  _globals['_CHANGEACKNOWLEDGED'].fields_by_name['plan_ready_at']._serialized_options = b'\222\265\030\007\n\0051.4.0'
   _globals['_CHANGEUNDERSTOOD'].fields_by_name['change_id']._loaded_options = None
   _globals['_CHANGEUNDERSTOOD'].fields_by_name['change_id']._serialized_options = b'\222\265\030\007\n\0051.0.0'
   _globals['_CHANGEUNDERSTOOD'].fields_by_name['context_bundle_digest']._loaded_options = None
@@ -80,6 +90,8 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_CHANGEESCALATED'].fields_by_name['change_id']._serialized_options = b'\222\265\030\007\n\0051.0.0'
   _globals['_CHANGEESCALATED'].fields_by_name['from_state']._loaded_options = None
   _globals['_CHANGEESCALATED'].fields_by_name['from_state']._serialized_options = b'\222\265\030\007\n\0051.0.0'
+  _globals['_CHANGEESCALATED'].fields_by_name['reason']._loaded_options = None
+  _globals['_CHANGEESCALATED'].fields_by_name['reason']._serialized_options = b'\222\265\030\007\n\0051.3.0'
   _globals['_CHANGECLOSED'].fields_by_name['change_id']._loaded_options = None
   _globals['_CHANGECLOSED'].fields_by_name['change_id']._serialized_options = b'\222\265\030\007\n\0051.0.0'
   _globals['_CHANGECLOSED'].fields_by_name['from_state']._loaded_options = None
@@ -92,24 +104,28 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_CHANGEROLLEDBACK'].fields_by_name['change_id']._serialized_options = b'\222\265\030\007\n\0051.0.0'
   _globals['_CHANGEROLLEDBACK'].fields_by_name['from_state']._loaded_options = None
   _globals['_CHANGEROLLEDBACK'].fields_by_name['from_state']._serialized_options = b'\222\265\030\007\n\0051.0.0'
-  _globals['_CHANGEOPENED']._serialized_start=134
-  _globals['_CHANGEOPENED']._serialized_end=440
-  _globals['_CHANGEUNDERSTOOD']._serialized_start=443
-  _globals['_CHANGEUNDERSTOOD']._serialized_end=596
-  _globals['_CHANGECLASSIFIED']._serialized_start=599
-  _globals['_CHANGECLASSIFIED']._serialized_end=860
-  _globals['_PLANPRODUCED']._serialized_start=863
-  _globals['_PLANPRODUCED']._serialized_end=1127
-  _globals['_PLANGATEDECIDED']._serialized_start=1130
-  _globals['_PLANGATEDECIDED']._serialized_end=1324
-  _globals['_CANDIDATEASSEMBLED']._serialized_start=1327
-  _globals['_CANDIDATEASSEMBLED']._serialized_end=1526
-  _globals['_CHANGEESCALATED']._serialized_start=1529
-  _globals['_CHANGEESCALATED']._serialized_end=1665
-  _globals['_CHANGECLOSED']._serialized_start=1668
-  _globals['_CHANGECLOSED']._serialized_end=1801
-  _globals['_CHANGEABANDONED']._serialized_start=1804
-  _globals['_CHANGEABANDONED']._serialized_end=1940
-  _globals['_CHANGEROLLEDBACK']._serialized_start=1943
-  _globals['_CHANGEROLLEDBACK']._serialized_end=2080
+  _globals['_ESCALATIONREASON']._serialized_start=2505
+  _globals['_ESCALATIONREASON']._serialized_end=2595
+  _globals['_CHANGEOPENED']._serialized_start=199
+  _globals['_CHANGEOPENED']._serialized_end=505
+  _globals['_CHANGEACKNOWLEDGED']._serialized_start=508
+  _globals['_CHANGEACKNOWLEDGED']._serialized_end=787
+  _globals['_CHANGEUNDERSTOOD']._serialized_start=790
+  _globals['_CHANGEUNDERSTOOD']._serialized_end=943
+  _globals['_CHANGECLASSIFIED']._serialized_start=946
+  _globals['_CHANGECLASSIFIED']._serialized_end=1207
+  _globals['_PLANPRODUCED']._serialized_start=1210
+  _globals['_PLANPRODUCED']._serialized_end=1474
+  _globals['_PLANGATEDECIDED']._serialized_start=1477
+  _globals['_PLANGATEDECIDED']._serialized_end=1671
+  _globals['_CANDIDATEASSEMBLED']._serialized_start=1674
+  _globals['_CANDIDATEASSEMBLED']._serialized_end=1873
+  _globals['_CHANGEESCALATED']._serialized_start=1876
+  _globals['_CHANGEESCALATED']._serialized_end=2088
+  _globals['_CHANGECLOSED']._serialized_start=2091
+  _globals['_CHANGECLOSED']._serialized_end=2224
+  _globals['_CHANGEABANDONED']._serialized_start=2227
+  _globals['_CHANGEABANDONED']._serialized_end=2363
+  _globals['_CHANGEROLLEDBACK']._serialized_start=2366
+  _globals['_CHANGEROLLEDBACK']._serialized_end=2503
 # @@protoc_insertion_point(module_scope)

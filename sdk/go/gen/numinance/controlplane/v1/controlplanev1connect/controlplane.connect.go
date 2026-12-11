@@ -1,10 +1,12 @@
-// The control plane Connect API for the dashboard and the CLI (design section 20, "Connect API"). The control plane holds metadata only and the product works without it in sovereign mode. This file carries the part of section 20 that the control plane context implements: ChangeService (ListChanges, GetChange, Approve, Reject), FleetService (ListRunners, GetRunner, GetBreakerState) and LicenceService (GetLicence, Verify). BreakerService, RegistryService, KnowledgeService and the Escalate and GetEvidenceSummary verbs of ChangeService follow in later minors.
+// The control plane Connect API for the dashboard and the CLI (design section 20, "Connect API"). The control plane holds metadata only and the product works without it in sovereign mode. This file carries the part of section 20 that the control plane context implements: ChangeService (ListChanges, GetChange, Approve, Reject), FleetService (ListRunners, GetRunner, GetBreakerState) and LicenceService (GetLicence, Verify). SessionService (Attach, Steer, Takeover, Interrupt) and IntakeService (Acknowledge, Ask, Status) are since 1.3.0. BreakerService, RegistryService, KnowledgeService and the Escalate and GetEvidenceSummary verbs of ChangeService follow in later minors.
 // Identity: no request carries a tenant or a principal. The server derives both from the verified credential of the call (WorkOS or the customer OIDC provider for a human, the runner credential for a runner) and scopes every read and write to that tenant, so a caller can never name another tenant's data. A change, a host or a bundle of another tenant is NOT_FOUND, exactly as one that does not exist.
 // Mutations: Approve and Reject require a human principal. The server checks the decision against the author of the Change before it forwards it (the decider is not the author, and not in the author's run) and refuses with PERMISSION_DENIED otherwise. This is an early refusal: the runtime's verified-signal handler and policy decide again, and the control plane is never the authority for an approval.
 // Licensing: expiry stops upgrades, new packs, the hosted dashboard and support. It never stops an installed runtime from completing authorised work, applying policy or exporting evidence, and there is no remote kill switch (ADR 0017). LicenceState reports it; it is not an instruction to any runtime.
 // Untrusted text: titles and names come from the customer's own runtime and tickets, and are data. A client renders them as text, never as markup or instructions.
 // Operator verbs: OperatorService (RegisterTenant, PublishBundle, IssueLicence) is served only by cmd/controlplane, never by the engine, and only for a human of the Numinance operator organisation holding the role operator, whose session the credential verifier has checked for MFA (ADR 0064). The operator role is read from the verified credential, never from a message. Every other caller, a customer human, an agent, a runner or break glass, is refused with PERMISSION_DENIED, and an operator credential is refused by every tenant-scoped verb above. The control plane signs nothing: a licence is signed offline by a founder key and the control plane stores what the pinned public keys vouch for.
-// Every element of ChangeService, FleetService and LicenceService is since 1.2.0; every element of OperatorService is since 1.3.0.
+// Sessions: SessionService reaches the live harness session of a Change (design sections 11, 12 and 20). It is served by the engine for the runtime-local session and by cmd/controlplane as a relay of metadata only. The mutations require a human principal; the human who steers or takes over a run is recorded by the runtime as a co-author of the Change and is refused as its approver (design section 12, invariant 4). Steering text is human guidance delivered as guidance, never as authority: it cannot widen the grant, change the boundary of the run or approve anything. Attach streams references, names and numbers, never file contents, prompt text or credential material.
+// Intake: IntakeService shows and drives the intake step of a Change (design sections 6 and 20): the acknowledgement posted to the conversation the intake came from, the one clarifying question, and the intake state. The runtime posts through the messaging port, records the messaging-action evidence and keeps the rule of at most one clarifying question per Change; the control plane forwards and never posts. The shapes are the smallest the master's verb names need (the master names Acknowledge, Ask and Status only) and grow additively. Channel, thread and message ids are the chat product's opaque ids as the messaging port defines them; question text and the requester name are untrusted and rendered as text.
+// Every element of ChangeService, FleetService and LicenceService is since 1.2.0; every element of OperatorService is since 1.3.0; every element of SessionService, IntakeService and their messages is since 1.3.0.
 
 // Code generated by protoc-gen-connect-go. DO NOT EDIT.
 //
@@ -37,6 +39,10 @@ const (
 	LicenceServiceName = "numinance.controlplane.v1.LicenceService"
 	// OperatorServiceName is the fully-qualified name of the OperatorService service.
 	OperatorServiceName = "numinance.controlplane.v1.OperatorService"
+	// SessionServiceName is the fully-qualified name of the SessionService service.
+	SessionServiceName = "numinance.controlplane.v1.SessionService"
+	// IntakeServiceName is the fully-qualified name of the IntakeService service.
+	IntakeServiceName = "numinance.controlplane.v1.IntakeService"
 )
 
 // These constants are the fully-qualified names of the RPCs defined in this package. They're
@@ -78,6 +84,24 @@ const (
 	// OperatorServiceIssueLicenceProcedure is the fully-qualified name of the OperatorService's
 	// IssueLicence RPC.
 	OperatorServiceIssueLicenceProcedure = "/numinance.controlplane.v1.OperatorService/IssueLicence"
+	// SessionServiceAttachProcedure is the fully-qualified name of the SessionService's Attach RPC.
+	SessionServiceAttachProcedure = "/numinance.controlplane.v1.SessionService/Attach"
+	// SessionServiceSteerProcedure is the fully-qualified name of the SessionService's Steer RPC.
+	SessionServiceSteerProcedure = "/numinance.controlplane.v1.SessionService/Steer"
+	// SessionServiceTakeoverProcedure is the fully-qualified name of the SessionService's Takeover RPC.
+	SessionServiceTakeoverProcedure = "/numinance.controlplane.v1.SessionService/Takeover"
+	// SessionServiceInterruptProcedure is the fully-qualified name of the SessionService's Interrupt
+	// RPC.
+	SessionServiceInterruptProcedure = "/numinance.controlplane.v1.SessionService/Interrupt"
+	// SessionServiceAnswerProcedure is the fully-qualified name of the SessionService's Answer RPC.
+	SessionServiceAnswerProcedure = "/numinance.controlplane.v1.SessionService/Answer"
+	// IntakeServiceAcknowledgeProcedure is the fully-qualified name of the IntakeService's Acknowledge
+	// RPC.
+	IntakeServiceAcknowledgeProcedure = "/numinance.controlplane.v1.IntakeService/Acknowledge"
+	// IntakeServiceAskProcedure is the fully-qualified name of the IntakeService's Ask RPC.
+	IntakeServiceAskProcedure = "/numinance.controlplane.v1.IntakeService/Ask"
+	// IntakeServiceStatusProcedure is the fully-qualified name of the IntakeService's Status RPC.
+	IntakeServiceStatusProcedure = "/numinance.controlplane.v1.IntakeService/Status"
 )
 
 // ChangeServiceClient is a client for the numinance.controlplane.v1.ChangeService service.
@@ -592,4 +616,317 @@ func (UnimplementedOperatorServiceHandler) PublishBundle(context.Context, *conne
 
 func (UnimplementedOperatorServiceHandler) IssueLicence(context.Context, *connect.Request[v1.IssueLicenceRequest]) (*connect.Response[v1.IssueLicenceResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("numinance.controlplane.v1.OperatorService.IssueLicence is not implemented"))
+}
+
+// SessionServiceClient is a client for the numinance.controlplane.v1.SessionService service.
+type SessionServiceClient interface {
+	// Attach streams the live session log of the Change: one entry per execution event as the runtime records it, with the running cost and elapsed time, from the start of the current run, until the run ends or the caller cancels. A Change with no live session is FAILED_PRECONDITION. READ: it changes nothing and records no co-author.
+	Attach(context.Context, *connect.Request[v1.AttachRequest]) (*connect.ServerStreamForClient[v1.AttachResponse], error)
+	// Steer forwards human guidance to the live session of the Change, which the runtime delivers through the authorexecutor Steer verb; the caller becomes a co-author of the Change. MEDIUM: guidance can redirect the whole run inside its grant. A replay with the same idempotency key forwards one message. No dry run: forwarding is the whole effect; a refused call changes nothing.
+	Steer(context.Context, *connect.Request[v1.SteerRequest]) (*connect.Response[v1.SteerResponse], error)
+	// Takeover asks the runtime to stop the live session of the Change at its next safe point and hand the work unit to the caller, who becomes a co-author of the Change; the session log records HUMAN_TAKEOVER. MEDIUM: it stops the agent's run and changes who authors the rest of the work unit; the work is resumable. A replay with the same idempotency key forwards one request. No dry run: forwarding is the whole effect.
+	Takeover(context.Context, *connect.Request[v1.TakeoverRequest]) (*connect.Response[v1.TakeoverResponse], error)
+	// Interrupt asks the runtime to stop the live session of the Change at its next safe point, which the runtime delivers through the authorexecutor Interrupt verb; the session can be resumed. It records no co-author. LOW: stopping is narrowly scoped and undone by a resume. Idempotent: an interrupt of a session that is stopping or stopped forwards nothing new. No dry run: forwarding is the whole effect.
+	Interrupt(context.Context, *connect.Request[v1.InterruptRequest]) (*connect.Response[v1.InterruptResponse], error)
+	// Answer delivers a human's answer to a question the live session of the Change asked (the session log names the question id on QUESTION_ASKED), which the runtime delivers through the authorexecutor Answer verb; the caller becomes a co-author of the Change. MEDIUM: an answer can redirect the run inside its grant, as a steer can. A replay with the same idempotency key forwards one answer. No dry run: forwarding is the whole effect; a refused call changes nothing.
+	Answer(context.Context, *connect.Request[v1.AnswerRequest]) (*connect.Response[v1.AnswerResponse], error)
+}
+
+// NewSessionServiceClient constructs a client for the numinance.controlplane.v1.SessionService
+// service. By default, it uses the Connect protocol with the binary Protobuf Codec, asks for
+// gzipped responses, and sends uncompressed requests. To use the gRPC or gRPC-Web protocols, supply
+// the connect.WithGRPC() or connect.WithGRPCWeb() options.
+//
+// The URL supplied here should be the base URL for the Connect or gRPC server (for example,
+// http://api.acme.com or https://acme.com/grpc).
+func NewSessionServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...connect.ClientOption) SessionServiceClient {
+	baseURL = strings.TrimRight(baseURL, "/")
+	sessionServiceMethods := v1.File_numinance_controlplane_v1_controlplane_proto.Services().ByName("SessionService").Methods()
+	return &sessionServiceClient{
+		attach: connect.NewClient[v1.AttachRequest, v1.AttachResponse](
+			httpClient,
+			baseURL+SessionServiceAttachProcedure,
+			connect.WithSchema(sessionServiceMethods.ByName("Attach")),
+			connect.WithClientOptions(opts...),
+		),
+		steer: connect.NewClient[v1.SteerRequest, v1.SteerResponse](
+			httpClient,
+			baseURL+SessionServiceSteerProcedure,
+			connect.WithSchema(sessionServiceMethods.ByName("Steer")),
+			connect.WithClientOptions(opts...),
+		),
+		takeover: connect.NewClient[v1.TakeoverRequest, v1.TakeoverResponse](
+			httpClient,
+			baseURL+SessionServiceTakeoverProcedure,
+			connect.WithSchema(sessionServiceMethods.ByName("Takeover")),
+			connect.WithClientOptions(opts...),
+		),
+		interrupt: connect.NewClient[v1.InterruptRequest, v1.InterruptResponse](
+			httpClient,
+			baseURL+SessionServiceInterruptProcedure,
+			connect.WithSchema(sessionServiceMethods.ByName("Interrupt")),
+			connect.WithClientOptions(opts...),
+		),
+		answer: connect.NewClient[v1.AnswerRequest, v1.AnswerResponse](
+			httpClient,
+			baseURL+SessionServiceAnswerProcedure,
+			connect.WithSchema(sessionServiceMethods.ByName("Answer")),
+			connect.WithClientOptions(opts...),
+		),
+	}
+}
+
+// sessionServiceClient implements SessionServiceClient.
+type sessionServiceClient struct {
+	attach    *connect.Client[v1.AttachRequest, v1.AttachResponse]
+	steer     *connect.Client[v1.SteerRequest, v1.SteerResponse]
+	takeover  *connect.Client[v1.TakeoverRequest, v1.TakeoverResponse]
+	interrupt *connect.Client[v1.InterruptRequest, v1.InterruptResponse]
+	answer    *connect.Client[v1.AnswerRequest, v1.AnswerResponse]
+}
+
+// Attach calls numinance.controlplane.v1.SessionService.Attach.
+func (c *sessionServiceClient) Attach(ctx context.Context, req *connect.Request[v1.AttachRequest]) (*connect.ServerStreamForClient[v1.AttachResponse], error) {
+	return c.attach.CallServerStream(ctx, req)
+}
+
+// Steer calls numinance.controlplane.v1.SessionService.Steer.
+func (c *sessionServiceClient) Steer(ctx context.Context, req *connect.Request[v1.SteerRequest]) (*connect.Response[v1.SteerResponse], error) {
+	return c.steer.CallUnary(ctx, req)
+}
+
+// Takeover calls numinance.controlplane.v1.SessionService.Takeover.
+func (c *sessionServiceClient) Takeover(ctx context.Context, req *connect.Request[v1.TakeoverRequest]) (*connect.Response[v1.TakeoverResponse], error) {
+	return c.takeover.CallUnary(ctx, req)
+}
+
+// Interrupt calls numinance.controlplane.v1.SessionService.Interrupt.
+func (c *sessionServiceClient) Interrupt(ctx context.Context, req *connect.Request[v1.InterruptRequest]) (*connect.Response[v1.InterruptResponse], error) {
+	return c.interrupt.CallUnary(ctx, req)
+}
+
+// Answer calls numinance.controlplane.v1.SessionService.Answer.
+func (c *sessionServiceClient) Answer(ctx context.Context, req *connect.Request[v1.AnswerRequest]) (*connect.Response[v1.AnswerResponse], error) {
+	return c.answer.CallUnary(ctx, req)
+}
+
+// SessionServiceHandler is an implementation of the numinance.controlplane.v1.SessionService
+// service.
+type SessionServiceHandler interface {
+	// Attach streams the live session log of the Change: one entry per execution event as the runtime records it, with the running cost and elapsed time, from the start of the current run, until the run ends or the caller cancels. A Change with no live session is FAILED_PRECONDITION. READ: it changes nothing and records no co-author.
+	Attach(context.Context, *connect.Request[v1.AttachRequest], *connect.ServerStream[v1.AttachResponse]) error
+	// Steer forwards human guidance to the live session of the Change, which the runtime delivers through the authorexecutor Steer verb; the caller becomes a co-author of the Change. MEDIUM: guidance can redirect the whole run inside its grant. A replay with the same idempotency key forwards one message. No dry run: forwarding is the whole effect; a refused call changes nothing.
+	Steer(context.Context, *connect.Request[v1.SteerRequest]) (*connect.Response[v1.SteerResponse], error)
+	// Takeover asks the runtime to stop the live session of the Change at its next safe point and hand the work unit to the caller, who becomes a co-author of the Change; the session log records HUMAN_TAKEOVER. MEDIUM: it stops the agent's run and changes who authors the rest of the work unit; the work is resumable. A replay with the same idempotency key forwards one request. No dry run: forwarding is the whole effect.
+	Takeover(context.Context, *connect.Request[v1.TakeoverRequest]) (*connect.Response[v1.TakeoverResponse], error)
+	// Interrupt asks the runtime to stop the live session of the Change at its next safe point, which the runtime delivers through the authorexecutor Interrupt verb; the session can be resumed. It records no co-author. LOW: stopping is narrowly scoped and undone by a resume. Idempotent: an interrupt of a session that is stopping or stopped forwards nothing new. No dry run: forwarding is the whole effect.
+	Interrupt(context.Context, *connect.Request[v1.InterruptRequest]) (*connect.Response[v1.InterruptResponse], error)
+	// Answer delivers a human's answer to a question the live session of the Change asked (the session log names the question id on QUESTION_ASKED), which the runtime delivers through the authorexecutor Answer verb; the caller becomes a co-author of the Change. MEDIUM: an answer can redirect the run inside its grant, as a steer can. A replay with the same idempotency key forwards one answer. No dry run: forwarding is the whole effect; a refused call changes nothing.
+	Answer(context.Context, *connect.Request[v1.AnswerRequest]) (*connect.Response[v1.AnswerResponse], error)
+}
+
+// NewSessionServiceHandler builds an HTTP handler from the service implementation. It returns the
+// path on which to mount the handler and the handler itself.
+//
+// By default, handlers support the Connect, gRPC, and gRPC-Web protocols with the binary Protobuf
+// and JSON codecs. They also support gzip compression.
+func NewSessionServiceHandler(svc SessionServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
+	sessionServiceMethods := v1.File_numinance_controlplane_v1_controlplane_proto.Services().ByName("SessionService").Methods()
+	sessionServiceAttachHandler := connect.NewServerStreamHandler(
+		SessionServiceAttachProcedure,
+		svc.Attach,
+		connect.WithSchema(sessionServiceMethods.ByName("Attach")),
+		connect.WithHandlerOptions(opts...),
+	)
+	sessionServiceSteerHandler := connect.NewUnaryHandler(
+		SessionServiceSteerProcedure,
+		svc.Steer,
+		connect.WithSchema(sessionServiceMethods.ByName("Steer")),
+		connect.WithHandlerOptions(opts...),
+	)
+	sessionServiceTakeoverHandler := connect.NewUnaryHandler(
+		SessionServiceTakeoverProcedure,
+		svc.Takeover,
+		connect.WithSchema(sessionServiceMethods.ByName("Takeover")),
+		connect.WithHandlerOptions(opts...),
+	)
+	sessionServiceInterruptHandler := connect.NewUnaryHandler(
+		SessionServiceInterruptProcedure,
+		svc.Interrupt,
+		connect.WithSchema(sessionServiceMethods.ByName("Interrupt")),
+		connect.WithHandlerOptions(opts...),
+	)
+	sessionServiceAnswerHandler := connect.NewUnaryHandler(
+		SessionServiceAnswerProcedure,
+		svc.Answer,
+		connect.WithSchema(sessionServiceMethods.ByName("Answer")),
+		connect.WithHandlerOptions(opts...),
+	)
+	return "/numinance.controlplane.v1.SessionService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case SessionServiceAttachProcedure:
+			sessionServiceAttachHandler.ServeHTTP(w, r)
+		case SessionServiceSteerProcedure:
+			sessionServiceSteerHandler.ServeHTTP(w, r)
+		case SessionServiceTakeoverProcedure:
+			sessionServiceTakeoverHandler.ServeHTTP(w, r)
+		case SessionServiceInterruptProcedure:
+			sessionServiceInterruptHandler.ServeHTTP(w, r)
+		case SessionServiceAnswerProcedure:
+			sessionServiceAnswerHandler.ServeHTTP(w, r)
+		default:
+			http.NotFound(w, r)
+		}
+	})
+}
+
+// UnimplementedSessionServiceHandler returns CodeUnimplemented from all methods.
+type UnimplementedSessionServiceHandler struct{}
+
+func (UnimplementedSessionServiceHandler) Attach(context.Context, *connect.Request[v1.AttachRequest], *connect.ServerStream[v1.AttachResponse]) error {
+	return connect.NewError(connect.CodeUnimplemented, errors.New("numinance.controlplane.v1.SessionService.Attach is not implemented"))
+}
+
+func (UnimplementedSessionServiceHandler) Steer(context.Context, *connect.Request[v1.SteerRequest]) (*connect.Response[v1.SteerResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("numinance.controlplane.v1.SessionService.Steer is not implemented"))
+}
+
+func (UnimplementedSessionServiceHandler) Takeover(context.Context, *connect.Request[v1.TakeoverRequest]) (*connect.Response[v1.TakeoverResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("numinance.controlplane.v1.SessionService.Takeover is not implemented"))
+}
+
+func (UnimplementedSessionServiceHandler) Interrupt(context.Context, *connect.Request[v1.InterruptRequest]) (*connect.Response[v1.InterruptResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("numinance.controlplane.v1.SessionService.Interrupt is not implemented"))
+}
+
+func (UnimplementedSessionServiceHandler) Answer(context.Context, *connect.Request[v1.AnswerRequest]) (*connect.Response[v1.AnswerResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("numinance.controlplane.v1.SessionService.Answer is not implemented"))
+}
+
+// IntakeServiceClient is a client for the numinance.controlplane.v1.IntakeService service.
+type IntakeServiceClient interface {
+	// Acknowledge asks the runtime to post the intake acknowledgement of the Change, with its plan link, to the conversation the intake came from, through the messaging port PostAcknowledgement. A Change whose acknowledgement is already posted answers that post and posts nothing. LOW: one bot message, narrowly scoped and removable. A replay with the same idempotency key forwards one request. No dry run: forwarding is the whole effect; a refused call changes nothing.
+	Acknowledge(context.Context, *connect.Request[v1.AcknowledgeRequest]) (*connect.Response[v1.AcknowledgeResponse], error)
+	// Ask forwards one clarifying question a human wrote about the Change; the runtime asks it through Escalated with reason CLARIFICATION and the messaging port AskQuestion. A Change that already has its clarifying question is FAILED_PRECONDITION: at most one per Change. LOW: one bot message. A replay with the same idempotency key forwards one question. No dry run: forwarding is the whole effect.
+	Ask(context.Context, *connect.Request[v1.AskRequest]) (*connect.Response[v1.AskResponse], error)
+	// Status returns the intake state of the Change: where it came from, whether the acknowledgement was posted, and whether the clarifying question was asked and answered.
+	Status(context.Context, *connect.Request[v1.StatusRequest]) (*connect.Response[v1.StatusResponse], error)
+}
+
+// NewIntakeServiceClient constructs a client for the numinance.controlplane.v1.IntakeService
+// service. By default, it uses the Connect protocol with the binary Protobuf Codec, asks for
+// gzipped responses, and sends uncompressed requests. To use the gRPC or gRPC-Web protocols, supply
+// the connect.WithGRPC() or connect.WithGRPCWeb() options.
+//
+// The URL supplied here should be the base URL for the Connect or gRPC server (for example,
+// http://api.acme.com or https://acme.com/grpc).
+func NewIntakeServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...connect.ClientOption) IntakeServiceClient {
+	baseURL = strings.TrimRight(baseURL, "/")
+	intakeServiceMethods := v1.File_numinance_controlplane_v1_controlplane_proto.Services().ByName("IntakeService").Methods()
+	return &intakeServiceClient{
+		acknowledge: connect.NewClient[v1.AcknowledgeRequest, v1.AcknowledgeResponse](
+			httpClient,
+			baseURL+IntakeServiceAcknowledgeProcedure,
+			connect.WithSchema(intakeServiceMethods.ByName("Acknowledge")),
+			connect.WithClientOptions(opts...),
+		),
+		ask: connect.NewClient[v1.AskRequest, v1.AskResponse](
+			httpClient,
+			baseURL+IntakeServiceAskProcedure,
+			connect.WithSchema(intakeServiceMethods.ByName("Ask")),
+			connect.WithClientOptions(opts...),
+		),
+		status: connect.NewClient[v1.StatusRequest, v1.StatusResponse](
+			httpClient,
+			baseURL+IntakeServiceStatusProcedure,
+			connect.WithSchema(intakeServiceMethods.ByName("Status")),
+			connect.WithClientOptions(opts...),
+		),
+	}
+}
+
+// intakeServiceClient implements IntakeServiceClient.
+type intakeServiceClient struct {
+	acknowledge *connect.Client[v1.AcknowledgeRequest, v1.AcknowledgeResponse]
+	ask         *connect.Client[v1.AskRequest, v1.AskResponse]
+	status      *connect.Client[v1.StatusRequest, v1.StatusResponse]
+}
+
+// Acknowledge calls numinance.controlplane.v1.IntakeService.Acknowledge.
+func (c *intakeServiceClient) Acknowledge(ctx context.Context, req *connect.Request[v1.AcknowledgeRequest]) (*connect.Response[v1.AcknowledgeResponse], error) {
+	return c.acknowledge.CallUnary(ctx, req)
+}
+
+// Ask calls numinance.controlplane.v1.IntakeService.Ask.
+func (c *intakeServiceClient) Ask(ctx context.Context, req *connect.Request[v1.AskRequest]) (*connect.Response[v1.AskResponse], error) {
+	return c.ask.CallUnary(ctx, req)
+}
+
+// Status calls numinance.controlplane.v1.IntakeService.Status.
+func (c *intakeServiceClient) Status(ctx context.Context, req *connect.Request[v1.StatusRequest]) (*connect.Response[v1.StatusResponse], error) {
+	return c.status.CallUnary(ctx, req)
+}
+
+// IntakeServiceHandler is an implementation of the numinance.controlplane.v1.IntakeService service.
+type IntakeServiceHandler interface {
+	// Acknowledge asks the runtime to post the intake acknowledgement of the Change, with its plan link, to the conversation the intake came from, through the messaging port PostAcknowledgement. A Change whose acknowledgement is already posted answers that post and posts nothing. LOW: one bot message, narrowly scoped and removable. A replay with the same idempotency key forwards one request. No dry run: forwarding is the whole effect; a refused call changes nothing.
+	Acknowledge(context.Context, *connect.Request[v1.AcknowledgeRequest]) (*connect.Response[v1.AcknowledgeResponse], error)
+	// Ask forwards one clarifying question a human wrote about the Change; the runtime asks it through Escalated with reason CLARIFICATION and the messaging port AskQuestion. A Change that already has its clarifying question is FAILED_PRECONDITION: at most one per Change. LOW: one bot message. A replay with the same idempotency key forwards one question. No dry run: forwarding is the whole effect.
+	Ask(context.Context, *connect.Request[v1.AskRequest]) (*connect.Response[v1.AskResponse], error)
+	// Status returns the intake state of the Change: where it came from, whether the acknowledgement was posted, and whether the clarifying question was asked and answered.
+	Status(context.Context, *connect.Request[v1.StatusRequest]) (*connect.Response[v1.StatusResponse], error)
+}
+
+// NewIntakeServiceHandler builds an HTTP handler from the service implementation. It returns the
+// path on which to mount the handler and the handler itself.
+//
+// By default, handlers support the Connect, gRPC, and gRPC-Web protocols with the binary Protobuf
+// and JSON codecs. They also support gzip compression.
+func NewIntakeServiceHandler(svc IntakeServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
+	intakeServiceMethods := v1.File_numinance_controlplane_v1_controlplane_proto.Services().ByName("IntakeService").Methods()
+	intakeServiceAcknowledgeHandler := connect.NewUnaryHandler(
+		IntakeServiceAcknowledgeProcedure,
+		svc.Acknowledge,
+		connect.WithSchema(intakeServiceMethods.ByName("Acknowledge")),
+		connect.WithHandlerOptions(opts...),
+	)
+	intakeServiceAskHandler := connect.NewUnaryHandler(
+		IntakeServiceAskProcedure,
+		svc.Ask,
+		connect.WithSchema(intakeServiceMethods.ByName("Ask")),
+		connect.WithHandlerOptions(opts...),
+	)
+	intakeServiceStatusHandler := connect.NewUnaryHandler(
+		IntakeServiceStatusProcedure,
+		svc.Status,
+		connect.WithSchema(intakeServiceMethods.ByName("Status")),
+		connect.WithHandlerOptions(opts...),
+	)
+	return "/numinance.controlplane.v1.IntakeService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case IntakeServiceAcknowledgeProcedure:
+			intakeServiceAcknowledgeHandler.ServeHTTP(w, r)
+		case IntakeServiceAskProcedure:
+			intakeServiceAskHandler.ServeHTTP(w, r)
+		case IntakeServiceStatusProcedure:
+			intakeServiceStatusHandler.ServeHTTP(w, r)
+		default:
+			http.NotFound(w, r)
+		}
+	})
+}
+
+// UnimplementedIntakeServiceHandler returns CodeUnimplemented from all methods.
+type UnimplementedIntakeServiceHandler struct{}
+
+func (UnimplementedIntakeServiceHandler) Acknowledge(context.Context, *connect.Request[v1.AcknowledgeRequest]) (*connect.Response[v1.AcknowledgeResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("numinance.controlplane.v1.IntakeService.Acknowledge is not implemented"))
+}
+
+func (UnimplementedIntakeServiceHandler) Ask(context.Context, *connect.Request[v1.AskRequest]) (*connect.Response[v1.AskResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("numinance.controlplane.v1.IntakeService.Ask is not implemented"))
+}
+
+func (UnimplementedIntakeServiceHandler) Status(context.Context, *connect.Request[v1.StatusRequest]) (*connect.Response[v1.StatusResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("numinance.controlplane.v1.IntakeService.Status is not implemented"))
 }

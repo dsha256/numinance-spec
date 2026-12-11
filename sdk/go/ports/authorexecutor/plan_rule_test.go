@@ -94,6 +94,8 @@ func TestValidatePlanRequest(t *testing.T) {
 		{name: "a work unit", mutate: func(r *authorexecutorv1.ChangeExecutionRequest) { r.WorkUnitId = "wu_" + strings.Repeat("c", 32) }, wantErr: "work_unit_id"},
 		{name: "allowed paths", mutate: func(r *authorexecutorv1.ChangeExecutionRequest) { r.AllowedPaths = []string{"src"} }, wantErr: "allowed_paths"},
 		{name: "a credential capability", mutate: func(r *authorexecutorv1.ChangeExecutionRequest) { r.CredentialCapabilities = []string{"scm.read"} }, wantErr: "credential_capabilities"},
+		{name: "verification findings", mutate: func(r *authorexecutorv1.ChangeExecutionRequest) { r.FindingsRef = r.PlanRef }, wantErr: "findings_ref"},
+		{name: "review findings", mutate: func(r *authorexecutorv1.ChangeExecutionRequest) { r.ReviewFindingsRef = r.PlanRef }, wantErr: "review_findings_ref"},
 		{name: "filesystem write", mutate: func(r *authorexecutorv1.ChangeExecutionRequest) {
 			r.AllowedCapabilities = append(r.AllowedCapabilities, typesv1.ExecutorCapability_EXECUTOR_CAPABILITY_FILESYSTEM_WRITE)
 		}, wantErr: "writes"},

@@ -2,6 +2,8 @@ package replay_test
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"net/url"
@@ -69,6 +71,8 @@ var issues = //nolint:gochecknoglobals // read-only table
 	{project: "OPS", key: "OPS-1", summary: "Invoice server", paras: []string{"invoice host"}, status: "To Do", cat: "new", typ: "Task"},
 	{project: "OPS", key: "OPS-2", summary: "Cross target", paras: []string{"link target in another project"}, status: "To Do", cat: "new", typ: "Task"},
 	{project: "SEC", key: "SEC-1", summary: "Forbidden project issue", paras: []string{"invoice secrets"}, status: "To Do", cat: "new", hidden: true},
+	// PAY-15 is the ticket the Engine's intake acceptance takes in and writes back to (numinance/cmd/engine).
+	{project: "PAY", key: "PAY-15", summary: "Intake write-back", paras: []string{"intake fixture"}, status: "To Do", cat: "new", typ: "Task"},
 }
 
 // missingKey is a well-formed key of no issue.
@@ -213,6 +217,27 @@ func issuePath(key string, rest ...string) string {
 // (a comment made once has no text here, which also keeps the markup of case TICKETING-024, with its at sign, out of the file).
 type comment struct{ issue, key, id, text string }
 
+// intakeChange is the invented change of the Engine's intake acceptance test.
+const intakeChange = "chg_00000000000000000000000000000001"
+
+// intakeAckKey and intakeStatusKey are the idempotency keys the Engine's intake run derives for the acknowledgement and the mirrored
+// ReleaseGate state of its invented change on PAY-15. They are derived here the way the Engine derives them, so the world names
+// the inputs and no opaque digest.
+var (
+	intakeAckKey    = engineKey("ack", intakeChange)                                            //nolint:gochecknoglobals // a read-only fixture
+	intakeStatusKey = engineKey("status", intakeChange, "ReleaseGate", "ticket", "jira:PAY-15") //nolint:gochecknoglobals // a read-only fixture
+)
+
+// engineKey is the Engine's idempotency key of a write (numinance/cmd/internal/intakewire digest): the hex SHA-256 of each part as
+// its length, a colon, the part and a semicolon.
+func engineKey(parts ...string) string {
+	h := sha256.New()
+	for _, p := range parts {
+		_, _ = fmt.Fprintf(h, "%d:%s;", len(p), p)
+	}
+	return hex.EncodeToString(h.Sum(nil))
+}
+
 // me is the account of the invented credential: the author of every comment of the world and the answer of the identity read.
 const me = "globex"
 
@@ -221,6 +246,9 @@ var comments = //nolint:gochecknoglobals // read-only table
 	{"PAY-1", "kit-comment-1", "10001", "Checks passed."}, {"PAY-1", "kit-comment-2", "10002", "Checks passed."},
 	{"PAY-1", "kit-ev-comment", "10003", "Evidence check."}, {"PAY-1", "kit-ev-secret", "10004", "kit-secret-comment-body-qzxj"},
 	{"PAY-1", "kit-reuse", "10005", "First issue."}, {"PAY-1", "kit-markup", "10006", ""}, {"PAY-6", "kit-reuse", "20001", "Another issue."},
+	// The Engine's intake writes for its invented change chg_00000000000000000000000000000001: the acknowledgement, then the mirrored
+	// ReleaseGate state. The keys are the host keys that run derives (intakewire digest of "ack" and of the status target), not secrets.
+	{"PAY-15", intakeAckKey, "30001", ""}, {"PAY-15", intakeStatusKey, "30002", ""},
 }
 
 // commentProbes are the calls the kit makes on issues that answer not found, with the key of the call.
@@ -277,7 +305,7 @@ func build() replay.Cassette {
 	c := replay.Cassette{
 		Redaction: redaction,
 		Host:      replay.Host,
-		Initial:   map[string]string{"PAY-6": "open", "links.PAY-8": "none", "comments.PAY-1": "0", "comments.PAY-6": "0"},
+		Initial:   map[string]string{"PAY-6": "open", "links.PAY-8": "none", "comments.PAY-1": "0", "comments.PAY-6": "0", "comments.PAY-15": "0"},
 	}
 	add := func(method, path, query string, req any, given, then map[string]string, status int, body any) {
 		in := replay.Interaction{Method: method, Path: path, Query: query, Given: given, Then: then, Status: status}
@@ -375,7 +403,7 @@ func build() replay.Cassette {
 			add("GET", issuePath(cm.issue), commentQuery(prop), nil, nil, nil, 200, commentBody(find(cm.issue), prop, ""))
 		}
 	}
-	for _, issue := range []struct{ key, first string }{{"PAY-1", "10001"}, {"PAY-6", "20001"}} {
+	for _, issue := range []struct{ key, first string }{{"PAY-1", "10001"}, {"PAY-6", "20001"}, {"PAY-15", "30001"}} {
 		n := 0
 		for _, cm := range comments {
 			if cm.issue == issue.key {
@@ -468,9 +496,9 @@ func vocabulary() []string {
 		"To Do", "In Progress", "Done", "new", "indeterminate", "Blocks", "is blocked by", "blocks",
 		"Bug", "Task", dirtyType, dirtyOpID, "op_0123456789abcdef", notFoundText, noProjectMsg, notableCap,
 		"summary", "status", "project", "resolution",
-		"11", "21", "31", "41", "10001", "10002", "10003", "10004", "10005", "10006", "20001",
+		"11", "21", "31", "41", "10001", "10002", "10003", "10004", "10005", "10006", "20001", "30001", "30002",
 		"Start Progress", "Reopen", "Reopen and start",
-		"PAY-6", "PAY-8", "links.PAY-8", "comments.PAY-1", "comments.PAY-6", missingKey, "PAY", "OPS", "SEC",
+		"PAY-6", "PAY-8", "links.PAY-8", "comments.PAY-1", "comments.PAY-6", "comments.PAY-15", missingKey, "PAY", "OPS", "SEC",
 	}
 	for _, f := range issues {
 		v = append(v, f.key, f.project, f.summary)
@@ -496,7 +524,7 @@ func keys() []string {
 		"name", "statusCategory", "issuelinks", "type", "inward", "outward", "outwardIssue", "inwardIssue", "transitions", "id", "to",
 		"hasScreen", "isAvailable", "transition", "issues", "isLast", "nextPageToken", "commentId", "errorMessages", "errors",
 		"content", "text", "version", "jql", "maxResults", "author", "accountId",
-		"PAY-6", "links.PAY-8", "comments.PAY-1", "comments.PAY-6",
+		"PAY-6", "links.PAY-8", "comments.PAY-1", "comments.PAY-6", "comments.PAY-15",
 	}
 	for _, cm := range append(slices.Clone(comments), commentProbes...) {
 		k = append(k, provider.CommentProperty(cm.key), "prop."+cm.issue+"."+cm.key)

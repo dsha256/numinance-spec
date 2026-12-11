@@ -127,6 +127,13 @@ func NewSpec(id string, t ghprovider.Transport) ghprovider.Spec {
 			method("scm.get_branch_protection", "GetBranchProtection", ro("Reports the branch protection of a branch of a repository."), getBranchProtection),
 			method("scm.get_pull_request_status", "GetPullRequestStatus", ro("Returns the state, checks and reviews of a pull request."), getPullRequestStatus),
 			method("scm.search_code", "SearchCode", ro("Searches the code of a repository and returns matching paths."), searchCode),
+			// The three reads of scm 1.3.0 that the pull request loop uses (WP-30, reads.go).
+			method("scm.list_review_comments", "ListReviewComments", ro("Lists the review comments of a pull request, optionally since a time."), listReviewComments),
+			method("scm.list_check_runs", "ListCheckRuns", ro("Lists the check runs of one commit of a repository."), listCheckRuns),
+			method("scm.get_mergeability", "GetMergeability", ro("Reports whether a pull request can be merged and whether it is up to date with its base."), getMergeability),
+			// The reviews and changed files of a pull request, scm 1.3.0 (reviews.go).
+			method("scm.list_reviews", "ListReviews", ro("Lists the submitted reviews of a pull request: reviewer, state, reviewed commit and time."), listReviews),
+			method("scm.list_changed_files", "ListChangedFiles", ro("Lists the paths a pull request changes, with the change kind and the head commit the list applies to."), listChangedFiles),
 			method("scm.create_branch", "CreateBranch", ghprovider.Capability{
 				Risk: annotationsv1.RiskClass_RISK_CLASS_LOW, SideEffect: write, Idempotency: keyed, Evidence: []string{scmAction},
 				LLM: "Creates a branch of a repository at a given commit.",
@@ -147,6 +154,19 @@ func NewSpec(id string, t ghprovider.Transport) ghprovider.Spec {
 				Risk: annotationsv1.RiskClass_RISK_CLASS_PRIVILEGED, SideEffect: write, Idempotency: keyed, DryRun: true,
 				Compensation: "scm.comment_on_pull_request", Evidence: []string{scmAction}, LLM: "Merges a verified pull request into its base branch.",
 			}, mergePullRequest),
+			// The three side-effecting verbs of scm 1.3.0 that the pull request loop uses (WP-30, review.go).
+			method("scm.mark_ready_for_review", "MarkReadyForReview", ghprovider.Capability{
+				Risk: annotationsv1.RiskClass_RISK_CLASS_MEDIUM, SideEffect: write, Idempotency: keyed, DryRun: true, Evidence: []string{scmAction},
+				LLM: "Marks a draft pull request ready for review at a verified head.",
+			}, markReadyForReview),
+			method("scm.reply_to_review_comment", "ReplyToReviewComment", ghprovider.Capability{
+				Risk: annotationsv1.RiskClass_RISK_CLASS_LOW, SideEffect: write, Idempotency: keyed, Evidence: []string{scmAction},
+				LLM: "Replies in the thread of one review comment of a pull request.",
+			}, replyToReviewComment),
+			method("scm.update_branch", "UpdateBranch", ghprovider.Capability{
+				Risk: annotationsv1.RiskClass_RISK_CLASS_MEDIUM, SideEffect: write, Idempotency: keyed, Evidence: []string{scmAction},
+				LLM: "Updates the head branch of a pull request with its base by merge or rebase at a verified head.",
+			}, updateBranch),
 		},
 	}
 }

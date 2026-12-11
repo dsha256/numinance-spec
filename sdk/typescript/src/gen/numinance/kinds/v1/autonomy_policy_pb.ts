@@ -10,6 +10,8 @@ import type { Value } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_struct } from "@bufbuild/protobuf/wkt";
 import type { RiskClass } from "../../annotations/v1/annotations_pb";
 import { file_numinance_annotations_v1_annotations } from "../../annotations/v1/annotations_pb";
+import type { SandboxProfile } from "../../evidence/v1/record_pb";
+import { file_numinance_evidence_v1_record } from "../../evidence/v1/record_pb";
 import type { Metadata } from "./meta_pb";
 import { file_numinance_kinds_v1_meta } from "./meta_pb";
 import type { AutonomyLevel } from "../../types/v1/types_pb";
@@ -20,7 +22,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file numinance/kinds/v1/autonomy_policy.proto.
  */
 export const file_numinance_kinds_v1_autonomy_policy: GenFile = /*@__PURE__*/
-  fileDesc("CihudW1pbmFuY2Uva2luZHMvdjEvYXV0b25vbXlfcG9saWN5LnByb3RvEhJudW1pbmFuY2Uua2luZHMudjEi7QIKDkF1dG9ub215UG9saWN5EiAKC2FwaV92ZXJzaW9uGAEgASgJQguStRgHCgUxLjAuMBIZCgRraW5kGAIgASgJQguStRgHCgUxLjAuMBI7CghtZXRhZGF0YRgDIAEoCzIcLm51bWluYW5jZS5raW5kcy52MS5NZXRhZGF0YUILkrUYBwoFMS4wLjASQQoEc3BlYxgEIAEoCzImLm51bWluYW5jZS5raW5kcy52MS5BdXRvbm9teVBvbGljeVNwZWNCC5K1GAcKBTEuMC4wElMKCmV4dGVuc2lvbnMYBSADKAsyMi5udW1pbmFuY2Uua2luZHMudjEuQXV0b25vbXlQb2xpY3kuRXh0ZW5zaW9uc0VudHJ5QguStRgHCgUxLjAuMBpJCg9FeHRlbnNpb25zRW50cnkSCwoDa2V5GAEgASgJEiUKBXZhbHVlGAIgASgLMhYuZ29vZ2xlLnByb3RvYnVmLlZhbHVlOgI4ASLcAQoSQXV0b25vbXlQb2xpY3lTcGVjEkMKCGRlZmF1bHRzGAEgASgLMiQubnVtaW5hbmNlLmtpbmRzLnYxLkF1dG9ub215RGVmYXVsdHNCC5K1GAcKBTEuMC4wEjwKBXJ1bGVzGAIgAygLMiAubnVtaW5hbmNlLmtpbmRzLnYxLkF1dG9ub215UnVsZUILkrUYBwoFMS4wLjASQwoGZmxvb3JzGAMgASgLMiIubnVtaW5hbmNlLmtpbmRzLnYxLkF1dG9ub215Rmxvb3JzQg+StRgHCgUxLjAuMJi1GAMiUQoQQXV0b25vbXlEZWZhdWx0cxI9CgVsZXZlbBgBIAEoDjIhLm51bWluYW5jZS50eXBlcy52MS5BdXRvbm9teUxldmVsQguStRgHCgUxLjAuMCLFAQoNQXV0b25vbXlNYXRjaBIiCghwbGF5Ym9vaxgBIAEoCUILkrUYBwoFMS4wLjBIAIgBARJDCgRyaXNrGAIgASgOMiMubnVtaW5hbmNlLmFubm90YXRpb25zLnYxLlJpc2tDbGFzc0ILkrUYBwoFMS4wLjBIAYgBARIlCgtlbnZpcm9ubWVudBgDIAEoCUILkrUYBwoFMS4wLjBIAogBAUILCglfcGxheWJvb2tCBwoFX3Jpc2tCDgoMX2Vudmlyb25tZW50IowBCgxBdXRvbm9teVJ1bGUSPQoFbWF0Y2gYASABKAsyIS5udW1pbmFuY2Uua2luZHMudjEuQXV0b25vbXlNYXRjaEILkrUYBwoFMS4wLjASPQoFbGV2ZWwYAiABKA4yIS5udW1pbmFuY2UudHlwZXMudjEuQXV0b25vbXlMZXZlbEILkrUYBwoFMS4wLjAiTwoOQXV0b25vbXlGbG9vcnMSPQoFcnVsZXMYASADKAsyIS5udW1pbmFuY2Uua2luZHMudjEuQXV0b25vbXlGbG9vckILkrUYBwoFMS4wLjAinAEKDUF1dG9ub215Rmxvb3ISPQoFbWF0Y2gYASABKAsyIS5udW1pbmFuY2Uua2luZHMudjEuQXV0b25vbXlNYXRjaEILkrUYBwoFMS4wLjASTAoJbWF4X2xldmVsGAIgASgOMiEubnVtaW5hbmNlLnR5cGVzLnYxLkF1dG9ub215TGV2ZWxCC5K1GAcKBTEuMC4wUgltYXhfbGV2ZWxC4gEKFmNvbS5udW1pbmFuY2Uua2luZHMudjFCE0F1dG9ub215UG9saWN5UHJvdG9QAVpJZ2l0aHViLmNvbS9udW1pbmFuY2UvbnVtaW5hbmNlLXNwZWMvc2RrL2dvL2dlbi9udW1pbmFuY2Uva2luZHMvdjE7a2luZHN2MaICA05LWKoCEk51bWluYW5jZS5LaW5kcy5WMcoCEk51bWluYW5jZVxLaW5kc1xWMeICHk51bWluYW5jZVxLaW5kc1xWMVxHUEJNZXRhZGF0YeoCFE51bWluYW5jZTo6S2luZHM6OlYxYgZwcm90bzM", [file_google_protobuf_struct, file_numinance_annotations_v1_annotations, file_numinance_kinds_v1_meta, file_numinance_types_v1_types]);
+  fileDesc("CihudW1pbmFuY2Uva2luZHMvdjEvYXV0b25vbXlfcG9saWN5LnByb3RvEhJudW1pbmFuY2Uua2luZHMudjEi7QIKDkF1dG9ub215UG9saWN5EiAKC2FwaV92ZXJzaW9uGAEgASgJQguStRgHCgUxLjAuMBIZCgRraW5kGAIgASgJQguStRgHCgUxLjAuMBI7CghtZXRhZGF0YRgDIAEoCzIcLm51bWluYW5jZS5raW5kcy52MS5NZXRhZGF0YUILkrUYBwoFMS4wLjASQQoEc3BlYxgEIAEoCzImLm51bWluYW5jZS5raW5kcy52MS5BdXRvbm9teVBvbGljeVNwZWNCC5K1GAcKBTEuMC4wElMKCmV4dGVuc2lvbnMYBSADKAsyMi5udW1pbmFuY2Uua2luZHMudjEuQXV0b25vbXlQb2xpY3kuRXh0ZW5zaW9uc0VudHJ5QguStRgHCgUxLjAuMBpJCg9FeHRlbnNpb25zRW50cnkSCwoDa2V5GAEgASgJEiUKBXZhbHVlGAIgASgLMhYuZ29vZ2xlLnByb3RvYnVmLlZhbHVlOgI4ASK5AgoSQXV0b25vbXlQb2xpY3lTcGVjEkMKCGRlZmF1bHRzGAEgASgLMiQubnVtaW5hbmNlLmtpbmRzLnYxLkF1dG9ub215RGVmYXVsdHNCC5K1GAcKBTEuMC4wEjwKBXJ1bGVzGAIgAygLMiAubnVtaW5hbmNlLmtpbmRzLnYxLkF1dG9ub215UnVsZUILkrUYBwoFMS4wLjASQwoGZmxvb3JzGAMgASgLMiIubnVtaW5hbmNlLmtpbmRzLnYxLkF1dG9ub215Rmxvb3JzQg+StRgHCgUxLjAuMJi1GAMSWwoQcmVhZGluZXNzX2Zsb29ycxgEIAMoCzIiLm51bWluYW5jZS5raW5kcy52MS5SZWFkaW5lc3NGbG9vckILkrUYBwoFMS4zLjBSEHJlYWRpbmVzc19mbG9vcnMinAEKDlJlYWRpbmVzc0Zsb29yEi4KCW1pbl9zY29yZRgBIAEoDUILkrUYBwoFMS4zLjBIAFIJbWluX3Njb3JliAEBEkwKCW1heF9sZXZlbBgCIAEoDjIhLm51bWluYW5jZS50eXBlcy52MS5BdXRvbm9teUxldmVsQguStRgHCgUxLjMuMFIJbWF4X2xldmVsQgwKCl9taW5fc2NvcmUiUQoQQXV0b25vbXlEZWZhdWx0cxI9CgVsZXZlbBgBIAEoDjIhLm51bWluYW5jZS50eXBlcy52MS5BdXRvbm9teUxldmVsQguStRgHCgUxLjAuMCK8AgoNQXV0b25vbXlNYXRjaBIiCghwbGF5Ym9vaxgBIAEoCUILkrUYBwoFMS4wLjBIAIgBARJDCgRyaXNrGAIgASgOMiMubnVtaW5hbmNlLmFubm90YXRpb25zLnYxLlJpc2tDbGFzc0ILkrUYBwoFMS4wLjBIAYgBARIlCgtlbnZpcm9ubWVudBgDIAEoCUILkrUYBwoFMS4wLjBIAogBARJhCg9zYW5kYm94X3Byb2ZpbGUYBCABKA4yJS5udW1pbmFuY2UuZXZpZGVuY2UudjEuU2FuZGJveFByb2ZpbGVCC5K1GAcKBTEuMy4wSANSD3NhbmRib3hfcHJvZmlsZYgBAUILCglfcGxheWJvb2tCBwoFX3Jpc2tCDgoMX2Vudmlyb25tZW50QhIKEF9zYW5kYm94X3Byb2ZpbGUijAEKDEF1dG9ub215UnVsZRI9CgVtYXRjaBgBIAEoCzIhLm51bWluYW5jZS5raW5kcy52MS5BdXRvbm9teU1hdGNoQguStRgHCgUxLjAuMBI9CgVsZXZlbBgCIAEoDjIhLm51bWluYW5jZS50eXBlcy52MS5BdXRvbm9teUxldmVsQguStRgHCgUxLjAuMCJPCg5BdXRvbm9teUZsb29ycxI9CgVydWxlcxgBIAMoCzIhLm51bWluYW5jZS5raW5kcy52MS5BdXRvbm9teUZsb29yQguStRgHCgUxLjAuMCKcAQoNQXV0b25vbXlGbG9vchI9CgVtYXRjaBgBIAEoCzIhLm51bWluYW5jZS5raW5kcy52MS5BdXRvbm9teU1hdGNoQguStRgHCgUxLjAuMBJMCgltYXhfbGV2ZWwYAiABKA4yIS5udW1pbmFuY2UudHlwZXMudjEuQXV0b25vbXlMZXZlbEILkrUYBwoFMS4wLjBSCW1heF9sZXZlbELiAQoWY29tLm51bWluYW5jZS5raW5kcy52MUITQXV0b25vbXlQb2xpY3lQcm90b1ABWklnaXRodWIuY29tL251bWluYW5jZS9udW1pbmFuY2Utc3BlYy9zZGsvZ28vZ2VuL251bWluYW5jZS9raW5kcy92MTtraW5kc3YxogIDTktYqgISTnVtaW5hbmNlLktpbmRzLlYxygISTnVtaW5hbmNlXEtpbmRzXFYx4gIeTnVtaW5hbmNlXEtpbmRzXFYxXEdQQk1ldGFkYXRh6gIUTnVtaW5hbmNlOjpLaW5kczo6VjFiBnByb3RvMw", [file_google_protobuf_struct, file_numinance_annotations_v1_annotations, file_numinance_evidence_v1_record, file_numinance_kinds_v1_meta, file_numinance_types_v1_types]);
 
 /**
  * AutonomyPolicy sets the autonomy level per playbook, risk class and environment, under floors (ADR 0018).
@@ -101,6 +103,17 @@ export type AutonomyPolicySpec = Message<"numinance.kinds.v1.AutonomyPolicySpec"
    * @generated from field: numinance.kinds.v1.AutonomyFloors floors = 3;
    */
   floors?: AutonomyFloors | undefined;
+
+  /**
+   * readiness_floors bind the readiness score of numi discover to the autonomy ceiling (design sections 8 and 12, ADR
+   * 0078): when the repository's score is below a floor's min_score, no change resolves above that floor's max_level;
+   * when several match, the lowest max_level holds. They can only lower the ceiling and never raise it; a repository
+   * with no score yet counts as score 0. Only an org-scoped kind or a control pack sets them: the loader refuses them
+   * below org scope (a list cannot carry MERGE_DIRECTIVE_FORBID).
+   *
+   * @generated from field: repeated numinance.kinds.v1.ReadinessFloor readiness_floors = 4 [json_name = "readiness_floors"];
+   */
+  readinessFloors: ReadinessFloor[];
 };
 
 /**
@@ -109,6 +122,34 @@ export type AutonomyPolicySpec = Message<"numinance.kinds.v1.AutonomyPolicySpec"
  */
 export const AutonomyPolicySpecSchema: GenMessage<AutonomyPolicySpec> = /*@__PURE__*/
   messageDesc(file_numinance_kinds_v1_autonomy_policy, 1);
+
+/**
+ * ReadinessFloor caps the autonomy level of a repository whose readiness score is below min_score.
+ *
+ * @generated from message numinance.kinds.v1.ReadinessFloor
+ */
+export type ReadinessFloor = Message<"numinance.kinds.v1.ReadinessFloor"> & {
+  /**
+   * min_score is required: the readiness score, 0 to 100, a repository needs to escape this cap.
+   *
+   * @generated from field: optional uint32 min_score = 1 [json_name = "min_score"];
+   */
+  minScore?: number | undefined;
+
+  /**
+   * max_level is required: the highest level a change of a repository below min_score resolves to.
+   *
+   * @generated from field: numinance.types.v1.AutonomyLevel max_level = 2 [json_name = "max_level"];
+   */
+  maxLevel: AutonomyLevel;
+};
+
+/**
+ * Describes the message numinance.kinds.v1.ReadinessFloor.
+ * Use `create(ReadinessFloorSchema)` to create a new message.
+ */
+export const ReadinessFloorSchema: GenMessage<ReadinessFloor> = /*@__PURE__*/
+  messageDesc(file_numinance_kinds_v1_autonomy_policy, 2);
 
 /**
  * AutonomyDefaults is the level used when no rule matches.
@@ -129,7 +170,7 @@ export type AutonomyDefaults = Message<"numinance.kinds.v1.AutonomyDefaults"> & 
  * Use `create(AutonomyDefaultsSchema)` to create a new message.
  */
 export const AutonomyDefaultsSchema: GenMessage<AutonomyDefaults> = /*@__PURE__*/
-  messageDesc(file_numinance_kinds_v1_autonomy_policy, 2);
+  messageDesc(file_numinance_kinds_v1_autonomy_policy, 3);
 
 /**
  * AutonomyMatch selects changes; an absent key matches every value and an empty match matches every change. In a
@@ -159,6 +200,14 @@ export type AutonomyMatch = Message<"numinance.kinds.v1.AutonomyMatch"> & {
    * @generated from field: optional string environment = 3;
    */
   environment?: string | undefined;
+
+  /**
+   * sandbox_profile is the sandbox profile the work unit runs under, a policy input (design section 13). In a floor it
+   * matches exactly.
+   *
+   * @generated from field: optional numinance.evidence.v1.SandboxProfile sandbox_profile = 4 [json_name = "sandbox_profile"];
+   */
+  sandboxProfile?: SandboxProfile | undefined;
 };
 
 /**
@@ -166,7 +215,7 @@ export type AutonomyMatch = Message<"numinance.kinds.v1.AutonomyMatch"> & {
  * Use `create(AutonomyMatchSchema)` to create a new message.
  */
 export const AutonomyMatchSchema: GenMessage<AutonomyMatch> = /*@__PURE__*/
-  messageDesc(file_numinance_kinds_v1_autonomy_policy, 3);
+  messageDesc(file_numinance_kinds_v1_autonomy_policy, 4);
 
 /**
  * AutonomyRule sets the level of the changes it matches.
@@ -194,7 +243,7 @@ export type AutonomyRule = Message<"numinance.kinds.v1.AutonomyRule"> & {
  * Use `create(AutonomyRuleSchema)` to create a new message.
  */
 export const AutonomyRuleSchema: GenMessage<AutonomyRule> = /*@__PURE__*/
-  messageDesc(file_numinance_kinds_v1_autonomy_policy, 4);
+  messageDesc(file_numinance_kinds_v1_autonomy_policy, 5);
 
 /**
  * AutonomyFloors is the set of floors; it is one message so the whole set carries the FORBID directive.
@@ -215,7 +264,7 @@ export type AutonomyFloors = Message<"numinance.kinds.v1.AutonomyFloors"> & {
  * Use `create(AutonomyFloorsSchema)` to create a new message.
  */
 export const AutonomyFloorsSchema: GenMessage<AutonomyFloors> = /*@__PURE__*/
-  messageDesc(file_numinance_kinds_v1_autonomy_policy, 5);
+  messageDesc(file_numinance_kinds_v1_autonomy_policy, 6);
 
 /**
  * AutonomyFloor caps the level of the changes it matches; when floors from the org and control packs match, the
@@ -244,5 +293,5 @@ export type AutonomyFloor = Message<"numinance.kinds.v1.AutonomyFloor"> & {
  * Use `create(AutonomyFloorSchema)` to create a new message.
  */
 export const AutonomyFloorSchema: GenMessage<AutonomyFloor> = /*@__PURE__*/
-  messageDesc(file_numinance_kinds_v1_autonomy_policy, 6);
+  messageDesc(file_numinance_kinds_v1_autonomy_policy, 7);
 

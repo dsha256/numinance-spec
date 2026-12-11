@@ -48,7 +48,7 @@ A key id is `sha256` of the 32 raw bytes of the key. The set of trusted runner k
 
 ## 4. closed-at-PR-level
 
-A change closed at pull-request level when its last `ChangeClosed.v1` record (scanning from the end) has a `lifecycle` object whose `from` is `merging`. The change lifecycle lets `Merging` exit to `Closed` "(PR level)": such a change was never released, deployed or observed. A change that has no `ChangeClosed.v1` record, or whose record has no `lifecycle` object, did not close at PR level.
+A change closed at pull-request level when its last `ChangeClosed.v1` record (scanning from the end) has a `lifecycle` object whose `from` is `in_review` or `merging`. The change lifecycle closes a PR-level change from `InReview` (since 1.3.0, CR-002: `Merging` exits to `InReview` at PR level); a chain recorded before 1.3.0 closes it from `Merging` directly. Either way the change was never released, deployed or observed. A change that has no `ChangeClosed.v1` record, or whose record has no `lifecycle` object, did not close at PR level.
 
 For such a change, `deployment.json` and `observation.json` may be declared `not_applicable` in the index and are then never counted as absent. For every other change the declaration is `part_contradiction`.
 

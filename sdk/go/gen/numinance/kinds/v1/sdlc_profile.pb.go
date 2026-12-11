@@ -10,6 +10,7 @@ package kindsv1
 
 import (
 	_ "github.com/numinance/numinance-spec/sdk/go/gen/numinance/annotations/v1"
+	v1 "github.com/numinance/numinance-spec/sdk/go/gen/numinance/evidence/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	structpb "google.golang.org/protobuf/types/known/structpb"
@@ -138,7 +139,17 @@ type SDLCProfileSpec struct {
 	Residency *ResidencyPolicySpec `protobuf:"bytes,8,opt,name=residency,proto3" json:"residency,omitempty"`
 	// budgets sets limits as BudgetPolicy does, in its units; only an org-scoped profile sets it until a tighten-only
 	// directive exists, since a narrower scope could otherwise raise a count or max_risk_escalation.
-	Budgets       *BudgetPolicySpec `protobuf:"bytes,9,opt,name=budgets,proto3" json:"budgets,omitempty"`
+	Budgets *BudgetPolicySpec `protobuf:"bytes,9,opt,name=budgets,proto3" json:"budgets,omitempty"`
+	// knowledge names the knowledge sources the Context Resolver may read for the component (design sections 8 and 14):
+	// plugin installations named in AdapterSelectorSpec.tools, unique; a narrower scope's list replaces the wider one.
+	Knowledge []string `protobuf:"bytes,10,rep,name=knowledge,proto3" json:"knowledge,omitempty"`
+	// execution sets how work units of the component run; it merges field by field.
+	Execution *ExecutionSettings `protobuf:"bytes,11,opt,name=execution,proto3" json:"execution,omitempty"`
+	// review sets who may trigger the review-comment loop of InReview and how often; it merges field by field.
+	Review *ReviewSettings `protobuf:"bytes,12,opt,name=review,proto3" json:"review,omitempty"`
+	// executors names the ExecutorManifest objects the component may run, unique; a narrower scope's list replaces the
+	// wider one. Playbooks still require capabilities by name, never vendors.
+	Executors     []string `protobuf:"bytes,13,rep,name=executors,proto3" json:"executors,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -236,11 +247,198 @@ func (x *SDLCProfileSpec) GetBudgets() *BudgetPolicySpec {
 	return nil
 }
 
+func (x *SDLCProfileSpec) GetKnowledge() []string {
+	if x != nil {
+		return x.Knowledge
+	}
+	return nil
+}
+
+func (x *SDLCProfileSpec) GetExecution() *ExecutionSettings {
+	if x != nil {
+		return x.Execution
+	}
+	return nil
+}
+
+func (x *SDLCProfileSpec) GetReview() *ReviewSettings {
+	if x != nil {
+		return x.Review
+	}
+	return nil
+}
+
+func (x *SDLCProfileSpec) GetExecutors() []string {
+	if x != nil {
+		return x.Executors
+	}
+	return nil
+}
+
+// ExecutionSettings is how the work units of a component run.
+type ExecutionSettings struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// sandbox_profile is the sandbox profile the component's work units request; the runner's offered profile and the
+	// floors decide, and each profile caps the autonomy level (design section 13).
+	SandboxProfile *v1.SandboxProfile `protobuf:"varint,1,opt,name=sandbox_profile,proto3,enum=numinance.evidence.v1.SandboxProfile,oneof" json:"sandbox_profile,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *ExecutionSettings) Reset() {
+	*x = ExecutionSettings{}
+	mi := &file_numinance_kinds_v1_sdlc_profile_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExecutionSettings) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExecutionSettings) ProtoMessage() {}
+
+func (x *ExecutionSettings) ProtoReflect() protoreflect.Message {
+	mi := &file_numinance_kinds_v1_sdlc_profile_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExecutionSettings.ProtoReflect.Descriptor instead.
+func (*ExecutionSettings) Descriptor() ([]byte, []int) {
+	return file_numinance_kinds_v1_sdlc_profile_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *ExecutionSettings) GetSandboxProfile() v1.SandboxProfile {
+	if x != nil && x.SandboxProfile != nil {
+		return *x.SandboxProfile
+	}
+	return v1.SandboxProfile(0)
+}
+
+// ReviewSettings bounds the review-comment loop (design sections 10 and 12, ADR 0077). Comment text stays
+// UntrustedRetrieved whoever writes it; these settings only decide whose comments trigger the loop.
+type ReviewSettings struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// authorized_reviewers names the human reviewers whose comments trigger the loop.
+	AuthorizedReviewers *AuthorizedReviewers `protobuf:"bytes,1,opt,name=authorized_reviewers,proto3" json:"authorized_reviewers,omitempty"`
+	// allowed_bots names the bot identities (for example renovate) whose comments trigger the loop, unique.
+	AllowedBots []string `protobuf:"bytes,2,rep,name=allowed_bots,proto3" json:"allowed_bots,omitempty"`
+	// max_rounds is the most review rounds the loop runs before the Change escalates, 0 to 20; absent means 0: no
+	// automatic round.
+	MaxRounds     *uint32 `protobuf:"varint,3,opt,name=max_rounds,proto3,oneof" json:"max_rounds,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReviewSettings) Reset() {
+	*x = ReviewSettings{}
+	mi := &file_numinance_kinds_v1_sdlc_profile_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReviewSettings) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReviewSettings) ProtoMessage() {}
+
+func (x *ReviewSettings) ProtoReflect() protoreflect.Message {
+	mi := &file_numinance_kinds_v1_sdlc_profile_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReviewSettings.ProtoReflect.Descriptor instead.
+func (*ReviewSettings) Descriptor() ([]byte, []int) {
+	return file_numinance_kinds_v1_sdlc_profile_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *ReviewSettings) GetAuthorizedReviewers() *AuthorizedReviewers {
+	if x != nil {
+		return x.AuthorizedReviewers
+	}
+	return nil
+}
+
+func (x *ReviewSettings) GetAllowedBots() []string {
+	if x != nil {
+		return x.AllowedBots
+	}
+	return nil
+}
+
+func (x *ReviewSettings) GetMaxRounds() uint32 {
+	if x != nil && x.MaxRounds != nil {
+		return *x.MaxRounds
+	}
+	return 0
+}
+
+// AuthorizedReviewers names the reviewers authorised in the profile.
+type AuthorizedReviewers struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// teams names the scm teams whose members are authorised reviewers, unique.
+	Teams         []string `protobuf:"bytes,1,rep,name=teams,proto3" json:"teams,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AuthorizedReviewers) Reset() {
+	*x = AuthorizedReviewers{}
+	mi := &file_numinance_kinds_v1_sdlc_profile_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AuthorizedReviewers) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AuthorizedReviewers) ProtoMessage() {}
+
+func (x *AuthorizedReviewers) ProtoReflect() protoreflect.Message {
+	mi := &file_numinance_kinds_v1_sdlc_profile_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AuthorizedReviewers.ProtoReflect.Descriptor instead.
+func (*AuthorizedReviewers) Descriptor() ([]byte, []int) {
+	return file_numinance_kinds_v1_sdlc_profile_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *AuthorizedReviewers) GetTeams() []string {
+	if x != nil {
+		return x.Teams
+	}
+	return nil
+}
+
 var File_numinance_kinds_v1_sdlc_profile_proto protoreflect.FileDescriptor
 
 const file_numinance_kinds_v1_sdlc_profile_proto_rawDesc = "" +
 	"\n" +
-	"%numinance/kinds/v1/sdlc_profile.proto\x12\x12numinance.kinds.v1\x1a\x1cgoogle/protobuf/struct.proto\x1a*numinance/annotations/v1/annotations.proto\x1a)numinance/kinds/v1/adapter_selector.proto\x1a(numinance/kinds/v1/autonomy_policy.proto\x1a&numinance/kinds/v1/budget_policy.proto\x1a\x1dnuminance/kinds/v1/meta.proto\x1a)numinance/kinds/v1/residency_policy.proto\"\x9e\x03\n" +
+	"%numinance/kinds/v1/sdlc_profile.proto\x12\x12numinance.kinds.v1\x1a\x1cgoogle/protobuf/struct.proto\x1a*numinance/annotations/v1/annotations.proto\x1a\"numinance/evidence/v1/record.proto\x1a)numinance/kinds/v1/adapter_selector.proto\x1a(numinance/kinds/v1/autonomy_policy.proto\x1a&numinance/kinds/v1/budget_policy.proto\x1a\x1dnuminance/kinds/v1/meta.proto\x1a)numinance/kinds/v1/residency_policy.proto\"\x9e\x03\n" +
 	"\vSDLCProfile\x12,\n" +
 	"\vapi_version\x18\x01 \x01(\tB\v\x92\xb5\x18\a\n" +
 	"\x051.0.0R\n" +
@@ -257,7 +455,7 @@ const file_numinance_kinds_v1_sdlc_profile_proto_rawDesc = "" +
 	"extensions\x1aU\n" +
 	"\x0fExtensionsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12,\n" +
-	"\x05value\x18\x02 \x01(\v2\x16.google.protobuf.ValueR\x05value:\x028\x01\"\xe3\x04\n" +
+	"\x05value\x18\x02 \x01(\v2\x16.google.protobuf.ValueR\x05value:\x028\x01\"\xd4\x06\n" +
 	"\x0fSDLCProfileSpec\x12,\n" +
 	"\x06stages\x18\x01 \x01(\tB\x0f\x92\xb5\x18\a\n" +
 	"\x051.0.0\x98\xb5\x18\x03H\x00R\x06stages\x88\x01\x01\x12-\n" +
@@ -278,8 +476,34 @@ const file_numinance_kinds_v1_sdlc_profile_proto_rawDesc = "" +
 	"\tresidency\x18\b \x01(\v2'.numinance.kinds.v1.ResidencyPolicySpecB\v\x92\xb5\x18\a\n" +
 	"\x051.0.0R\tresidency\x12O\n" +
 	"\abudgets\x18\t \x01(\v2$.numinance.kinds.v1.BudgetPolicySpecB\x0f\x92\xb5\x18\a\n" +
-	"\x051.0.0\x98\xb5\x18\x03R\abudgetsB\t\n" +
-	"\a_stagesB\xdf\x01\n" +
+	"\x051.0.0\x98\xb5\x18\x03R\abudgets\x12)\n" +
+	"\tknowledge\x18\n" +
+	" \x03(\tB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\tknowledge\x12P\n" +
+	"\texecution\x18\v \x01(\v2%.numinance.kinds.v1.ExecutionSettingsB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\texecution\x12G\n" +
+	"\x06review\x18\f \x01(\v2\".numinance.kinds.v1.ReviewSettingsB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\x06review\x12)\n" +
+	"\texecutors\x18\r \x03(\tB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\texecutorsB\t\n" +
+	"\a_stages\"\x8a\x01\n" +
+	"\x11ExecutionSettings\x12a\n" +
+	"\x0fsandbox_profile\x18\x01 \x01(\x0e2%.numinance.evidence.v1.SandboxProfileB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0H\x00R\x0fsandbox_profile\x88\x01\x01B\x12\n" +
+	"\x10_sandbox_profile\"\xec\x01\n" +
+	"\x0eReviewSettings\x12h\n" +
+	"\x14authorized_reviewers\x18\x01 \x01(\v2'.numinance.kinds.v1.AuthorizedReviewersB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\x14authorized_reviewers\x12/\n" +
+	"\fallowed_bots\x18\x02 \x03(\tB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\fallowed_bots\x120\n" +
+	"\n" +
+	"max_rounds\x18\x03 \x01(\rB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0H\x00R\n" +
+	"max_rounds\x88\x01\x01B\r\n" +
+	"\v_max_rounds\"8\n" +
+	"\x13AuthorizedReviewers\x12!\n" +
+	"\x05teams\x18\x01 \x03(\tB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\x05teamsB\xdf\x01\n" +
 	"\x16com.numinance.kinds.v1B\x10SdlcProfileProtoP\x01ZIgithub.com/numinance/numinance-spec/sdk/go/gen/numinance/kinds/v1;kindsv1\xa2\x02\x03NKX\xaa\x02\x12Numinance.Kinds.V1\xca\x02\x12Numinance\\Kinds\\V1\xe2\x02\x1eNuminance\\Kinds\\V1\\GPBMetadata\xea\x02\x14Numinance::Kinds::V1b\x06proto3"
 
 var (
@@ -294,32 +518,40 @@ func file_numinance_kinds_v1_sdlc_profile_proto_rawDescGZIP() []byte {
 	return file_numinance_kinds_v1_sdlc_profile_proto_rawDescData
 }
 
-var file_numinance_kinds_v1_sdlc_profile_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_numinance_kinds_v1_sdlc_profile_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_numinance_kinds_v1_sdlc_profile_proto_goTypes = []any{
 	(*SDLCProfile)(nil),         // 0: numinance.kinds.v1.SDLCProfile
 	(*SDLCProfileSpec)(nil),     // 1: numinance.kinds.v1.SDLCProfileSpec
-	nil,                         // 2: numinance.kinds.v1.SDLCProfile.ExtensionsEntry
-	(*Metadata)(nil),            // 3: numinance.kinds.v1.Metadata
-	(*AdapterPorts)(nil),        // 4: numinance.kinds.v1.AdapterPorts
-	(*AutonomyPolicySpec)(nil),  // 5: numinance.kinds.v1.AutonomyPolicySpec
-	(*ResidencyPolicySpec)(nil), // 6: numinance.kinds.v1.ResidencyPolicySpec
-	(*BudgetPolicySpec)(nil),    // 7: numinance.kinds.v1.BudgetPolicySpec
-	(*structpb.Value)(nil),      // 8: google.protobuf.Value
+	(*ExecutionSettings)(nil),   // 2: numinance.kinds.v1.ExecutionSettings
+	(*ReviewSettings)(nil),      // 3: numinance.kinds.v1.ReviewSettings
+	(*AuthorizedReviewers)(nil), // 4: numinance.kinds.v1.AuthorizedReviewers
+	nil,                         // 5: numinance.kinds.v1.SDLCProfile.ExtensionsEntry
+	(*Metadata)(nil),            // 6: numinance.kinds.v1.Metadata
+	(*AdapterPorts)(nil),        // 7: numinance.kinds.v1.AdapterPorts
+	(*AutonomyPolicySpec)(nil),  // 8: numinance.kinds.v1.AutonomyPolicySpec
+	(*ResidencyPolicySpec)(nil), // 9: numinance.kinds.v1.ResidencyPolicySpec
+	(*BudgetPolicySpec)(nil),    // 10: numinance.kinds.v1.BudgetPolicySpec
+	(v1.SandboxProfile)(0),      // 11: numinance.evidence.v1.SandboxProfile
+	(*structpb.Value)(nil),      // 12: google.protobuf.Value
 }
 var file_numinance_kinds_v1_sdlc_profile_proto_depIdxs = []int32{
-	3, // 0: numinance.kinds.v1.SDLCProfile.metadata:type_name -> numinance.kinds.v1.Metadata
-	1, // 1: numinance.kinds.v1.SDLCProfile.spec:type_name -> numinance.kinds.v1.SDLCProfileSpec
-	2, // 2: numinance.kinds.v1.SDLCProfile.extensions:type_name -> numinance.kinds.v1.SDLCProfile.ExtensionsEntry
-	4, // 3: numinance.kinds.v1.SDLCProfileSpec.adapters:type_name -> numinance.kinds.v1.AdapterPorts
-	5, // 4: numinance.kinds.v1.SDLCProfileSpec.autonomy:type_name -> numinance.kinds.v1.AutonomyPolicySpec
-	6, // 5: numinance.kinds.v1.SDLCProfileSpec.residency:type_name -> numinance.kinds.v1.ResidencyPolicySpec
-	7, // 6: numinance.kinds.v1.SDLCProfileSpec.budgets:type_name -> numinance.kinds.v1.BudgetPolicySpec
-	8, // 7: numinance.kinds.v1.SDLCProfile.ExtensionsEntry.value:type_name -> google.protobuf.Value
-	8, // [8:8] is the sub-list for method output_type
-	8, // [8:8] is the sub-list for method input_type
-	8, // [8:8] is the sub-list for extension type_name
-	8, // [8:8] is the sub-list for extension extendee
-	0, // [0:8] is the sub-list for field type_name
+	6,  // 0: numinance.kinds.v1.SDLCProfile.metadata:type_name -> numinance.kinds.v1.Metadata
+	1,  // 1: numinance.kinds.v1.SDLCProfile.spec:type_name -> numinance.kinds.v1.SDLCProfileSpec
+	5,  // 2: numinance.kinds.v1.SDLCProfile.extensions:type_name -> numinance.kinds.v1.SDLCProfile.ExtensionsEntry
+	7,  // 3: numinance.kinds.v1.SDLCProfileSpec.adapters:type_name -> numinance.kinds.v1.AdapterPorts
+	8,  // 4: numinance.kinds.v1.SDLCProfileSpec.autonomy:type_name -> numinance.kinds.v1.AutonomyPolicySpec
+	9,  // 5: numinance.kinds.v1.SDLCProfileSpec.residency:type_name -> numinance.kinds.v1.ResidencyPolicySpec
+	10, // 6: numinance.kinds.v1.SDLCProfileSpec.budgets:type_name -> numinance.kinds.v1.BudgetPolicySpec
+	2,  // 7: numinance.kinds.v1.SDLCProfileSpec.execution:type_name -> numinance.kinds.v1.ExecutionSettings
+	3,  // 8: numinance.kinds.v1.SDLCProfileSpec.review:type_name -> numinance.kinds.v1.ReviewSettings
+	11, // 9: numinance.kinds.v1.ExecutionSettings.sandbox_profile:type_name -> numinance.evidence.v1.SandboxProfile
+	4,  // 10: numinance.kinds.v1.ReviewSettings.authorized_reviewers:type_name -> numinance.kinds.v1.AuthorizedReviewers
+	12, // 11: numinance.kinds.v1.SDLCProfile.ExtensionsEntry.value:type_name -> google.protobuf.Value
+	12, // [12:12] is the sub-list for method output_type
+	12, // [12:12] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_numinance_kinds_v1_sdlc_profile_proto_init() }
@@ -333,13 +565,15 @@ func file_numinance_kinds_v1_sdlc_profile_proto_init() {
 	file_numinance_kinds_v1_meta_proto_init()
 	file_numinance_kinds_v1_residency_policy_proto_init()
 	file_numinance_kinds_v1_sdlc_profile_proto_msgTypes[1].OneofWrappers = []any{}
+	file_numinance_kinds_v1_sdlc_profile_proto_msgTypes[2].OneofWrappers = []any{}
+	file_numinance_kinds_v1_sdlc_profile_proto_msgTypes[3].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_numinance_kinds_v1_sdlc_profile_proto_rawDesc), len(file_numinance_kinds_v1_sdlc_profile_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   3,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

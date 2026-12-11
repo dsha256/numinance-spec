@@ -1,0 +1,29 @@
+{
+  "$defs": {
+    "numinance.kinds.v1.ExecutionSettings.jsonschema.strict.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "ExecutionSettings is how the work units of a component run.",
+      "properties": {
+        "sandbox_profile": {
+          "description": "sandbox_profile is the sandbox profile the component's work units request; the runner's offered profile and the\n floors decide, and each profile caps the autonomy level (design section 13).",
+          "enum": [
+            "SANDBOX_PROFILE_UNSPECIFIED",
+            "SANDBOX_PROFILE_PROCESS",
+            "SANDBOX_PROFILE_CONTAINER",
+            "SANDBOX_PROFILE_GVISOR",
+            "SANDBOX_PROFILE_MICROVM",
+            "SANDBOX_PROFILE_HOST"
+          ],
+          "title": "Sandbox Profile",
+          "type": "string"
+        }
+      },
+      "title": "Execution Settings",
+      "type": "object"
+    }
+  },
+  "$id": "numinance.kinds.v1.ExecutionSettings.jsonschema.strict.bundle.json",
+  "$ref": "#/$defs/numinance.kinds.v1.ExecutionSettings.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

@@ -1,0 +1,41 @@
+{
+  "$defs": {
+    "numinance.kinds.v1.ReadinessFloor.jsonschema.strict.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "ReadinessFloor caps the autonomy level of a repository whose readiness score is below min_score.",
+      "properties": {
+        "max_level": {
+          "description": "max_level is required: the highest level a change of a repository below min_score resolves to.",
+          "enum": [
+            "AUTONOMY_LEVEL_UNSPECIFIED",
+            "AUTONOMY_LEVEL_OBSERVE",
+            "AUTONOMY_LEVEL_SUGGEST",
+            "AUTONOMY_LEVEL_IMPLEMENT",
+            "AUTONOMY_LEVEL_PR",
+            "AUTONOMY_LEVEL_MERGE",
+            "AUTONOMY_LEVEL_STAGE",
+            "AUTONOMY_LEVEL_RELEASE",
+            "AUTONOMY_LEVEL_OPERATE"
+          ],
+          "title": "Autonomy Level",
+          "type": "string"
+        },
+        "min_score": {
+          "description": "min_score is required: the readiness score, 0 to 100, a repository needs to escape this cap.",
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "max_level"
+      ],
+      "title": "Readiness Floor",
+      "type": "object"
+    }
+  },
+  "$id": "numinance.kinds.v1.ReadinessFloor.jsonschema.strict.bundle.json",
+  "$ref": "#/$defs/numinance.kinds.v1.ReadinessFloor.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

@@ -50,6 +50,46 @@ class AuthorExecutorServiceStub:
                 request_serializer=numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.PlanRequest.SerializeToString,
                 response_deserializer=numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.PlanResponse.FromString,
                 _registered_method=True)
+        self.StartSession = channel.unary_stream(
+                '/numinance.ports.authorexecutor.v1.AuthorExecutorService/StartSession',
+                request_serializer=numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.StartSessionRequest.SerializeToString,
+                response_deserializer=numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.StartSessionResponse.FromString,
+                _registered_method=True)
+        self.GetPlan = channel.unary_unary(
+                '/numinance.ports.authorexecutor.v1.AuthorExecutorService/GetPlan',
+                request_serializer=numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.GetPlanRequest.SerializeToString,
+                response_deserializer=numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.GetPlanResponse.FromString,
+                _registered_method=True)
+        self.Resume = channel.unary_stream(
+                '/numinance.ports.authorexecutor.v1.AuthorExecutorService/Resume',
+                request_serializer=numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.ResumeRequest.SerializeToString,
+                response_deserializer=numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.ResumeResponse.FromString,
+                _registered_method=True)
+        self.Steer = channel.unary_unary(
+                '/numinance.ports.authorexecutor.v1.AuthorExecutorService/Steer',
+                request_serializer=numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.SteerRequest.SerializeToString,
+                response_deserializer=numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.SteerResponse.FromString,
+                _registered_method=True)
+        self.Answer = channel.unary_unary(
+                '/numinance.ports.authorexecutor.v1.AuthorExecutorService/Answer',
+                request_serializer=numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.AnswerRequest.SerializeToString,
+                response_deserializer=numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.AnswerResponse.FromString,
+                _registered_method=True)
+        self.Approve = channel.unary_unary(
+                '/numinance.ports.authorexecutor.v1.AuthorExecutorService/Approve',
+                request_serializer=numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.ApproveRequest.SerializeToString,
+                response_deserializer=numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.ApproveResponse.FromString,
+                _registered_method=True)
+        self.Interrupt = channel.unary_unary(
+                '/numinance.ports.authorexecutor.v1.AuthorExecutorService/Interrupt',
+                request_serializer=numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.InterruptRequest.SerializeToString,
+                response_deserializer=numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.InterruptResponse.FromString,
+                _registered_method=True)
+        self.Checkpoint = channel.unary_unary(
+                '/numinance.ports.authorexecutor.v1.AuthorExecutorService/Checkpoint',
+                request_serializer=numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.CheckpointRequest.SerializeToString,
+                response_deserializer=numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.CheckpointResponse.FromString,
+                _registered_method=True)
 
 
 class AuthorExecutorServiceServicer:
@@ -64,14 +104,72 @@ class AuthorExecutorServiceServicer:
         raise NotImplementedError('Method not implemented!')
 
     def Execute(self, request, context):
-        """Execute runs the harness for one run of one work unit and streams its ExecutionEvents. MEDIUM: the harness writes only inside the disposable work-unit sandbox, and its effects outside it pass the egress proxy and the broker under the run's grant; the decision for a dispatch takes the higher of MEDIUM and the risk of every granted credential intent (from the broker catalog) and egress destination (from the signed network policy), and an unclassified one counts as PRIVILEGED. Not idempotent: a harness is not deterministic, so the host writes the dispatch of a run_id durably before dispatch, never dispatches a run_id twice, and a retry is a new run. No dry run: the plan was gated before Execute (PlanGate), the sandbox is discarded unless the candidate is assembled, and running the harness is the only way to learn what it would change.
+        """Deprecated in 1.3.0: replaced by StartSession with mode EXECUTE, or Resume of the planning session with mode EXECUTE (ADR 0075); still served for the deprecation window, and the host reports a call with a DEPRECATED diagnostic (not yet done: no host code emits it).
+        Execute runs the harness for one run of one work unit and streams its ExecutionEvents. MEDIUM: the harness writes only inside the disposable work-unit sandbox, and its effects outside it pass the egress proxy and the broker under the run's grant; the decision for a dispatch takes the higher of MEDIUM and the risk of every granted credential intent (from the broker catalog) and egress destination (from the signed network policy), and an unclassified one counts as PRIVILEGED. Not idempotent: a harness is not deterministic, so the host writes the dispatch of a run_id durably before dispatch, never dispatches a run_id twice, and a retry is a new run. No dry run: the plan was gated before Execute (PlanGate), the sandbox is discarded unless the candidate is assembled, and running the harness is the only way to learn what it would change.
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
     def Plan(self, request, context):
-        """Plan runs the harness as the planning run of a Change: read only, in state Classified, before any plan exists, and streams the same ExecutionEvents as Execute, in PlanResponse. READ: the run writes nothing the Change keeps. The host runs it with a read-only worktree, allowed_paths empty, no credential_capabilities and no capability that writes, and refuses any request that breaks one of these before it dispatches; it never assembles a candidate from a Plan run; a FILE_CHANGED event of a Plan run breaks the stream. The plan it produces is a document the host stores as an artifact of the run, which the Engine parses as untrusted input and freezes as the plan digest before any write grant (and so any Execute) can be issued. The decision for a dispatch takes the higher of READ and the risk of every granted credential intent (from the broker catalog) and egress destination (from the signed network policy), and an unclassified one counts as PRIVILEGED, exactly as for Execute, so a planner that reaches a model through the egress proxy is decided at that risk. It is a verb of its own, and not an Execute without a work unit, because the policy decision point derives side effect from the verb alone and Execute is MEDIUM and bound to a gated plan (the plan floor), which a planning run precedes. Not idempotent and no dry run, for the reasons of Execute: a harness is not deterministic, the host writes the dispatch of a run_id durably before dispatch, never dispatches a run_id twice, and a retry is a new run. Plan declares no evidence types, as Execute declares none: the host records the stream of the run and the document it stores as its own evidence, and a provider claim is never a receipt. Plan is a capability, not a Core verb: an adapter that serves it claims EXECUTOR_CAPABILITY_STRUCTURED_PLAN in its Capabilities answer (negotiated through that verb, as the host does just before a run), and the host dispatches Plan only to an adapter whose answer contains it (a request whose allowed_capabilities name it is refused when the answer omits it, as for any capability). An adapter that does not serve it answers UNIMPLEMENTED even so, which the host treats as an executor that cannot plan: the run fails closed and no write grant is issued. Not yet done: no host code dispatches this RPC. Today a planning run is dispatched through Execute, on the fake executor only (the policy decision is still taken under the READ verb and the grant capability authorexecutor.plan); the Plan dispatch, the host refusal of an adapter that omits STRUCTURED_PLAN and the UNIMPLEMENTED fail-closed defence are owed with the read-only worktree prerequisite (ADR 0046, C4).
+        """Deprecated in 1.3.0: replaced by StartSession with mode PLAN and GetPlan (ADR 0075); still served for the deprecation window, and the host reports a call with a DEPRECATED diagnostic (not yet done: no host code emits it). Until the decision point decides a StartSession by its mode (ADR 0075, proposed; see StartSession), Plan stays the planning dispatch that the plan floor allows in Classified.
+        Plan runs the harness as the planning run of a Change: read only, in state Classified, before any plan exists, and streams the same ExecutionEvents as Execute, in PlanResponse. READ: the run writes nothing the Change keeps. The host runs it with a read-only worktree, allowed_paths empty, no credential_capabilities and no capability that writes, and refuses any request that breaks one of these before it dispatches; it never assembles a candidate from a Plan run; a FILE_CHANGED event of a Plan run breaks the stream. The plan it produces is a document the host stores as an artifact of the run, which the Engine parses as untrusted input and freezes as the plan digest before any write grant (and so any Execute) can be issued. The decision for a dispatch takes the higher of READ and the risk of every granted credential intent (from the broker catalog) and egress destination (from the signed network policy), and an unclassified one counts as PRIVILEGED, exactly as for Execute, so a planner that reaches a model through the egress proxy is decided at that risk. It is a verb of its own, and not an Execute without a work unit, because the policy decision point derives side effect from the verb alone and Execute is MEDIUM and bound to a gated plan (the plan floor), which a planning run precedes. Not idempotent and no dry run, for the reasons of Execute: a harness is not deterministic, the host writes the dispatch of a run_id durably before dispatch, never dispatches a run_id twice, and a retry is a new run. Plan declares no evidence types, as Execute declares none: the host records the stream of the run and the document it stores as its own evidence, and a provider claim is never a receipt. Plan is a capability, not a Core verb: an adapter that serves it claims EXECUTOR_CAPABILITY_STRUCTURED_PLAN in its Capabilities answer (negotiated through that verb, as the host does just before a run), and the host dispatches Plan only to an adapter whose answer contains it (a request whose allowed_capabilities name it is refused when the answer omits it, as for any capability). An adapter that does not serve it answers UNIMPLEMENTED even so, which the host treats as an executor that cannot plan: the run fails closed and no write grant is issued. Not yet done: no host code dispatches this RPC. Today a planning run is dispatched through Execute, on the fake executor only (the policy decision is still taken under the READ verb and the grant capability authorexecutor.plan); the Plan dispatch, the host refusal of an adapter that omits STRUCTURED_PLAN and the UNIMPLEMENTED fail-closed defence are owed with the read-only worktree prerequisite (ADR 0046, C4).
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def StartSession(self, request, context):
+        """StartSession starts a harness session for one contract in mode PLAN or EXECUTE and streams its ExecutionEvents (session streams, file comment). The contract is the boundary, the acceptance criteria and the grant of the run, under every rule of ChangeExecutionRequest; in mode PLAN it also follows the read-only rules of Plan (no work unit, plan_ref naming the task, allowed_paths empty, no credential_capabilities, no capability that writes), the host never assembles a candidate from a PLAN run, and a FILE_CHANGED event breaks the stream. MEDIUM, the worst case over both modes: in mode EXECUTE the harness writes inside the disposable work-unit sandbox as under Execute. The decision for a dispatch takes the higher of MEDIUM and the risk of every granted credential intent and egress destination, as for Execute. The verb is decided at MEDIUM in mode PLAN too, so the plan floor refuses a planning StartSession in Classified until the decision point decides a session verb by its mode; that question is open (ADR 0075, proposed) and Plan remains the planning dispatch until it is settled. Not idempotent: a harness is not deterministic, so the host writes the dispatch of the session id and run_id durably before dispatch and never dispatches either twice; a retry is a new session. No dry run: the plan was gated before an EXECUTE session (PlanGate), a PLAN session writes nothing the Change keeps, and running the harness is the only way to learn what it would do. No evidence types: the host records the stream as its own receipts, as for Execute.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def GetPlan(self, request, context):
+        """GetPlan returns the plan a mode PLAN session produced, as a reference to the plan document the host stored for the session (the reference of its PLAN_PRODUCED event). The Engine parses the document as untrusted input and freezes it as the plan digest before any write grant is issued. FAILED_PRECONDITION for a session that has produced no plan yet; NOT_FOUND for a session the adapter does not hold. Served by an adapter that claims EXECUTOR_CAPABILITY_PLAN_MODE. A provider names only an artifact the host stored and handed to it for this session (the rule of ExecutionEvent.references); plugin/v1 has no upload yet, so until a plugin/v1 minor adds one a provider on the plugin protocol cannot name a new artifact and answers UNIMPLEMENTED.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def Resume(self, request, context):
+        """Resume continues an existing session as a new run under a new contract (a new run_id and grant_id, and the boundary of the new grant) in mode PLAN or EXECUTE, and streams its ExecutionEvents (session streams, file comment). It is how a session planned under a read-only grant continues after PlanGate under the newly issued write grant, and how the review-comment and self-heal loops reach the same session; the grant never changes during a run, and a new grant applies only at a Resume. The host resumes only a session whose last stream ended with EXECUTION_COMPLETED or INTERRUPTED, and refuses with FAILED_PRECONDITION a session that is running, failed or unknown. MEDIUM, NOT idempotent and no dry run for the reasons of StartSession: the host writes the dispatch of the run_id durably before dispatch and never dispatches it twice. Served by an adapter that claims EXECUTOR_CAPABILITY_SESSION_RESUME; otherwise the Engine falls back to a snapshot restart.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def Steer(self, request, context):
+        """Steer delivers human guidance into the running session; the running stream then holds a STEER_RECEIVED event. The guidance is the content of message_ref, human text delivered labelled as guidance and never as authority: it can neither widen the grant nor change the boundary of the run. The human named in principal is recorded by the host as a co-author of the Change, who cannot approve it (design section 12). MEDIUM: guidance can redirect the whole run inside its grant. Idempotent by the host's key: a replay delivers the guidance once. No dry run: delivery is the whole effect. Served by an adapter that claims EXECUTOR_CAPABILITY_STEER; FAILED_PRECONDITION for a session that is not running.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def Answer(self, request, context):
+        """Answer replies to a question the harness asked (a QUESTION_ASKED event whose subject is question_id) with the content of answer_ref, human text delivered as an answer and never as authority. The human named in principal is recorded by the host as a co-author of the Change. MEDIUM: an answer can redirect the whole run inside its grant. Idempotent by the host's key and by question_id: a second answer to the same question is FAILED_PRECONDITION. No dry run: delivery is the whole effect. Served by an adapter that claims EXECUTOR_CAPABILITY_APPROVAL_CALLBACKS.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def Approve(self, request, context):
+        """Approve replies to an approval the session is waiting on with the decision the host recorded for it: the approval named approval_ref was decided by the policy decision point and its approvers outside the session, as decision_id, and the harness learns only the outcome. The decision is the host's, never the harness's or the model's: the host refuses a request whose decision_id is not a recorded decision for that approval of this session, and an allowed write still passes the broker, the egress proxy and the plugin host under the run's grant. MEDIUM: it releases a held action of the run. Idempotent by the host's key and by approval_ref: a second reply to the same approval is FAILED_PRECONDITION. No dry run: delivery is the whole effect. Served by an adapter that claims EXECUTOR_CAPABILITY_APPROVAL_CALLBACKS.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def Interrupt(self, request, context):
+        """Interrupt asks the running session to stop at its next safe point; the running stream then ends with INTERRUPTED and the session can be resumed. The host still ends the call at the deadline whatever the harness does. LOW: stopping is narrowly scoped and undone by Resume. Idempotent: an interrupt of a session that is stopping or stopped answers accepted and changes nothing. No dry run: the request is the whole effect. Served by an adapter that claims EXECUTOR_CAPABILITY_INTERRUPT; otherwise the host cancels the call.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def Checkpoint(self, request, context):
+        """Checkpoint snapshots the workspace of the session and returns a reference to the snapshot the host stored, which a later snapshot restart starts from; the running stream holds a CHECKPOINT event that names the same reference. LOW: it writes a snapshot artifact and changes nothing in the worktree. Idempotent by the host's key: a replay answers the first snapshot. No dry run: the snapshot is the whole effect. Served by an adapter that claims EXECUTOR_CAPABILITY_CHECKPOINT. A provider names only an artifact the host stored and handed to it for this session (the rule of ExecutionEvent.references); plugin/v1 has no upload yet, so until a plugin/v1 minor adds one a provider on the plugin protocol cannot name a new artifact and answers UNIMPLEMENTED.
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -94,6 +192,46 @@ def add_AuthorExecutorServiceServicer_to_server(servicer, server):
                     servicer.Plan,
                     request_deserializer=numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.PlanRequest.FromString,
                     response_serializer=numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.PlanResponse.SerializeToString,
+            ),
+            'StartSession': grpc.unary_stream_rpc_method_handler(
+                    servicer.StartSession,
+                    request_deserializer=numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.StartSessionRequest.FromString,
+                    response_serializer=numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.StartSessionResponse.SerializeToString,
+            ),
+            'GetPlan': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetPlan,
+                    request_deserializer=numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.GetPlanRequest.FromString,
+                    response_serializer=numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.GetPlanResponse.SerializeToString,
+            ),
+            'Resume': grpc.unary_stream_rpc_method_handler(
+                    servicer.Resume,
+                    request_deserializer=numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.ResumeRequest.FromString,
+                    response_serializer=numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.ResumeResponse.SerializeToString,
+            ),
+            'Steer': grpc.unary_unary_rpc_method_handler(
+                    servicer.Steer,
+                    request_deserializer=numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.SteerRequest.FromString,
+                    response_serializer=numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.SteerResponse.SerializeToString,
+            ),
+            'Answer': grpc.unary_unary_rpc_method_handler(
+                    servicer.Answer,
+                    request_deserializer=numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.AnswerRequest.FromString,
+                    response_serializer=numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.AnswerResponse.SerializeToString,
+            ),
+            'Approve': grpc.unary_unary_rpc_method_handler(
+                    servicer.Approve,
+                    request_deserializer=numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.ApproveRequest.FromString,
+                    response_serializer=numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.ApproveResponse.SerializeToString,
+            ),
+            'Interrupt': grpc.unary_unary_rpc_method_handler(
+                    servicer.Interrupt,
+                    request_deserializer=numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.InterruptRequest.FromString,
+                    response_serializer=numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.InterruptResponse.SerializeToString,
+            ),
+            'Checkpoint': grpc.unary_unary_rpc_method_handler(
+                    servicer.Checkpoint,
+                    request_deserializer=numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.CheckpointRequest.FromString,
+                    response_serializer=numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.CheckpointResponse.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -178,6 +316,222 @@ class AuthorExecutorService:
             '/numinance.ports.authorexecutor.v1.AuthorExecutorService/Plan',
             numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.PlanRequest.SerializeToString,
             numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.PlanResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def StartSession(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_stream(
+            request,
+            target,
+            '/numinance.ports.authorexecutor.v1.AuthorExecutorService/StartSession',
+            numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.StartSessionRequest.SerializeToString,
+            numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.StartSessionResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def GetPlan(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/numinance.ports.authorexecutor.v1.AuthorExecutorService/GetPlan',
+            numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.GetPlanRequest.SerializeToString,
+            numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.GetPlanResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def Resume(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_stream(
+            request,
+            target,
+            '/numinance.ports.authorexecutor.v1.AuthorExecutorService/Resume',
+            numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.ResumeRequest.SerializeToString,
+            numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.ResumeResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def Steer(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/numinance.ports.authorexecutor.v1.AuthorExecutorService/Steer',
+            numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.SteerRequest.SerializeToString,
+            numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.SteerResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def Answer(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/numinance.ports.authorexecutor.v1.AuthorExecutorService/Answer',
+            numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.AnswerRequest.SerializeToString,
+            numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.AnswerResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def Approve(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/numinance.ports.authorexecutor.v1.AuthorExecutorService/Approve',
+            numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.ApproveRequest.SerializeToString,
+            numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.ApproveResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def Interrupt(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/numinance.ports.authorexecutor.v1.AuthorExecutorService/Interrupt',
+            numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.InterruptRequest.SerializeToString,
+            numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.InterruptResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def Checkpoint(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/numinance.ports.authorexecutor.v1.AuthorExecutorService/Checkpoint',
+            numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.CheckpointRequest.SerializeToString,
+            numinance_dot_ports_dot_authorexecutor_dot_v1_dot_authorexecutor__pb2.CheckpointResponse.FromString,
             options,
             channel_credentials,
             insecure,

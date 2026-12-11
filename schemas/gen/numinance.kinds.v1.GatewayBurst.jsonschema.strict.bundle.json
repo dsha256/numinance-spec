@@ -1,0 +1,48 @@
+{
+  "$defs": {
+    "google.protobuf.Duration.jsonschema.strict.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "format": "duration",
+      "title": "Duration",
+      "type": "string"
+    },
+    "numinance.kinds.v1.GatewayBurst.jsonschema.strict.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "GatewayBurst is the per-request ceiling of a gateway tool call.",
+      "properties": {
+        "bytes": {
+          "description": "bytes is the maximum request and response bytes of one request.",
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "cost_usd": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "enum": [
+                "Infinity",
+                "-Infinity",
+                "NaN"
+              ],
+              "type": "string"
+            }
+          ],
+          "description": "cost_usd is the maximum spend of one request in US dollars, a finite number of at least 0."
+        },
+        "wall_clock": {
+          "$ref": "#/$defs/google.protobuf.Duration.jsonschema.strict.json",
+          "description": "wall_clock is the maximum elapsed time of one request."
+        }
+      },
+      "title": "Gateway Burst",
+      "type": "object"
+    }
+  },
+  "$id": "numinance.kinds.v1.GatewayBurst.jsonschema.strict.bundle.json",
+  "$ref": "#/$defs/numinance.kinds.v1.GatewayBurst.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

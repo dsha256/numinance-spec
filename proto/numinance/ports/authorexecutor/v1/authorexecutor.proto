@@ -1,17 +1,20 @@
 // The authorexecutor port (ADR 0008): one coding harness behind one adapter, driven for one run of one work unit inside the work-unit sandbox.
+// Sessions (ADR 0075, design section 11 Contract; since 1.3.0): every executor serves one session interface. StartSession starts a harness session for a contract in mode PLAN or EXECUTE and streams its ExecutionEvents; GetPlan returns the plan a PLAN session produced; Resume continues the same session under a new grant or mode; Steer delivers human guidance; Answer and Approve reply to a question or a pending approval; Interrupt stops the session at the next safe point; Checkpoint snapshots the workspace. Resume and Steer are the only channels into a running session. A session spans runs: each StartSession and each Resume is one run, with its own run_id and grant_id in its contract, decided and dispatched once like an Execute. The host mints the session id (^sess_[0-9a-f]{32}$, kernel id package) and never dispatches a StartSession for a session id twice. StartSession is a Core verb (every harness has sessions); the others are negotiated through Capabilities: Resume needs EXECUTOR_CAPABILITY_SESSION_RESUME, mode PLAN and GetPlan EXECUTOR_CAPABILITY_PLAN_MODE, Steer EXECUTOR_CAPABILITY_STEER, Interrupt EXECUTOR_CAPABILITY_INTERRUPT, Checkpoint EXECUTOR_CAPABILITY_CHECKPOINT and Answer and Approve EXECUTOR_CAPABILITY_APPROVAL_CALLBACKS, and the host sends a verb only to an adapter whose Capabilities answer claims it. An adapter that lacks a verb answers UNIMPLEMENTED even so, and the Engine falls back to a snapshot restart. Execute and Plan are deprecated in 1.3.0 in favour of StartSession and Resume and stay served for the deprecation window.
 // Callers: only the execution context calls this port, for a run whose ActionContext.actor_kind is author-agent or reviewer-agent; the host refuses every other actor kind. A reviewer-agent run is read-only: its request has no allowed_paths, no credential_capabilities and no FILESYSTEM_WRITE, SHELL or NETWORK in allowed_capabilities, or the host refuses it; the host builds no candidate from a reviewer-agent run and discards its worktree. The port is never a model tool, and no tool_groups or scopes are declared.
 // Authority: nothing in a request is advisory, and nothing a provider reports is authority. The sandbox, the egress proxy and the broker are configured from the host's resolved grant, never from the request, which is the harness's copy. Inference egress for the pinned model is configured by the host outside allowed_capabilities, credential_capabilities and network_policy_ref, and only to the endpoint of the pinned model_id validated for residency at Change start (ADR 0019): the proxy enforces it, nothing inside the sandbox redirects it, requests to non-inference methods there are denied, and it counts in network_destinations and in the dispatch risk. Its credential is a proxy-injected handle; a materialized key only when the manifest declares materialized and policy allows it, scoped to inference on that model, expiring by the deadline, never the application key, and recorded in host evidence. Under the PROCESS sandbox profile (sandboxprovider port) there is no egress proxy: the inference credential is a materialized key only where the manifest and policy allow it, nothing stops a redirect of inference egress, and the decision for Execute is PRIVILEGED; without that allowance the host refuses the run. The host recomputes every authority field of a ChangeExecutionRequest from the grant, the router decision and the plan, and refuses to dispatch a request where any differs. Capabilities and every ExecutionEvent are claims of the provider; the host records its own broker, proxy and sandbox decisions and never treats an event as an authorization. EXECUTION_COMPLETED is never a gate signal: gates read verification. The host reports a canary or an issued handle in an event, a FILE_CHANGED outside allowed_paths and a candidate the final-tree check below refuses, as an abnormal action, which starts the incident workflow (the design).
-// Payloads: requests and events carry references and digests, never file contents, prompt text or credential material (a platform invariant: payloads carry references, never content). Of the request's references the provider may resolve through HostService.ResolveReference only task_ref, plan_ref, context_bundle_ref and test_requirements_ref; worktree_ref and network_policy_ref are host-only (field option host_only) and refused. Content an event points at is untrusted data.
+// Payloads: requests and events carry references and digests, never file contents, prompt text or credential material (a platform invariant: payloads carry references, never content). Of the request's references the provider may resolve through HostService.ResolveReference only task_ref, plan_ref, context_bundle_ref and test_requirements_ref, and of a session verb's request (since 1.3.0) also SteerRequest.message_ref and AnswerRequest.answer_ref, whose content is human text delivered as guidance, never as authority; worktree_ref and network_policy_ref are host-only (field option host_only) and refused. Content an event points at is untrusted data.
 // Paths: a path is relative to the worktree root, '/'-separated, NFC, printable, with segments of 1 to 255 bytes, no leading '/', no '\' and no '.' or '..' segment; it names a file or a directory with everything below it. Matching is segment-wise and literal (no globs); denied and protected paths match under Unicode simple case folding of the NFC form. The sandbox enforces on the resolved path after following symlinks and refuses hardlinks; the host checks denied and protected paths again on the final tree of the candidate, after NFC normalization and case folding, and rejects a name that is not NFC, a symlink whose target leaves the allowed paths, and a gitlink. The host builds the candidate against the run's base with every masked path (sandboxprovider port, Paths) taken from the base, so a masked path missing from the worktree on disk (a restored run, or PROCESS) is never a deletion; before that substitution it refuses, as an abnormal action, an entry on disk at or under a masked path that differs from the base (present where the base has none, or other content), so a write there is reported, not dropped; and it refuses a candidate that removes, renames or changes an entry at or under a protected or denied path. A segment that case-folds to .git, .gitmodules, .gitattributes or .lfsconfig, at any depth, is outside every grant, whatever allowed_paths says. The host reads the candidate tree with git hooks, fsmonitor, filter and smudge drivers, LFS and submodule recursion disabled, and never applies repository-local git configuration.
+// Session streams (since 1.3.0): StartSession and Resume are server-streaming under the rules of the Execute stream below, with these differences. The first event is SESSION_STARTED (StartSession) or SESSION_RESUMED (Resume) at sequence 1, and EXECUTION_STARTED does not occur. The last and only the last event is EXECUTION_COMPLETED (the run's turn ended: for mode PLAN, after PLAN_PRODUCED; the session can be resumed), EXECUTION_FAILED (the session cannot continue) or INTERRUPTED (the harness stopped at a safe point after Interrupt; the session can be resumed). Sequences restart at 1 on every stream. The values added in 1.3.0 occur only in session streams: an Execute or Plan stream that holds one is rejected. A FILE_CHANGED event in a mode PLAN stream breaks the stream, as in a Plan stream. HUMAN_TAKEOVER is recorded by the host when a human takes the session over, never sent by a provider: a provider stream that holds it is rejected.
 // Stream: Execute is server-streaming. A stream holds 1 to 1023 events: its first is EXECUTION_STARTED at sequence 1, sequences are consecutive, and its last and only its last is EXECUTION_COMPLETED or EXECUTION_FAILED. Each ExecuteResponse is at most 32 KiB serialized. On the plugin protocol each event rides one RUNNING Invoke message and the terminal Invoke message is SUCCEEDED after EXECUTION_COMPLETED and FAILED after EXECUTION_FAILED, so the call fits the Invoke bounds for an OPERATION target (1024 messages, 64 KiB per RUNNING message); the mapping is the server-streaming rule of PluginService.Invoke (plugin/v1). The host rejects a stream that breaks a rule and records the run as failed.
 // Status codes: a request is checked before the harness starts, and a rejection sends no event. The host refuses with FAILED_PRECONDITION, before any Invoke, a request its recomputation or the pinned ExecutorManifest refuses, or a run_id already dispatched, records the refusal and returns it to the execution context. The provider rejects with INVALID_ARGUMENT a request that breaks a bound and with UNAVAILABLE when the harness cannot start. Once EXECUTION_STARTED is sent, every failure ends the stream with EXECUTION_FAILED. At the deadline or on a cancel the host ends the call and records the run as failed; the provider sends nothing after it. On the plugin protocol a provider rejection is the terminal FAILED message with one Diagnostic reason, INVALID_ARGUMENT with REASON_INVALID_ARGUMENT and UNAVAILABLE with REASON_UPSTREAM_UNAVAILABLE, and the host records the deadline as REASON_TIMEOUT and a cancel as REASON_CANCELLED. A stream that reaches 1023 events without a terminal one is budget exhaustion: the run fails and the execution context pauses the Change and escalates.
 // Evidence: the stream is recorded as a provider claim, and evaluation outcomes come from host verification. Execute declares no evidence types: the execution context writes the stream and route records itself as host receipts, never a provider claim, and a declared type the provider does not emit would make the invocation PARTIAL.
 // Bounds: every string is at most 1024 bytes and every repeated field at most 256 entries unless stated; over-limit input is rejected, never truncated; duplicate entries in any repeated field are rejected; enums are closed, and zero and unknown numbers are rejected. Printable means Unicode categories L, M, N, P, S and U+0020. A rejection names an index-based field path and the violated bound, never the offending value.
-// Every element is since 1.0.0.
+// Every element is since 1.0.0 unless its own annotation states a later since; the session verbs, their messages and the event types after EXECUTION_FAILED are since 1.3.0.
 syntax = "proto3";
 
 package numinance.ports.authorexecutor.v1;
 
+import "google/protobuf/duration.proto";
 import "google/protobuf/timestamp.proto";
 import "numinance/annotations/v1/annotations.proto";
 import "numinance/types/v1/types.proto";
@@ -29,6 +32,7 @@ service AuthorExecutorService {
       llm_description: "Returns the executor capabilities an author executor adapter claims."
     };
   }
+  // Deprecated in 1.3.0: replaced by StartSession with mode EXECUTE, or Resume of the planning session with mode EXECUTE (ADR 0075); still served for the deprecation window, and the host reports a call with a DEPRECATED diagnostic (not yet done: no host code emits it).
   // Execute runs the harness for one run of one work unit and streams its ExecutionEvents. MEDIUM: the harness writes only inside the disposable work-unit sandbox, and its effects outside it pass the egress proxy and the broker under the run's grant; the decision for a dispatch takes the higher of MEDIUM and the risk of every granted credential intent (from the broker catalog) and egress destination (from the signed network policy), and an unclassified one counts as PRIVILEGED. Not idempotent: a harness is not deterministic, so the host writes the dispatch of a run_id durably before dispatch, never dispatches a run_id twice, and a retry is a new run. No dry run: the plan was gated before Execute (PlanGate), the sandbox is discarded unless the candidate is assembled, and running the harness is the only way to learn what it would change.
   rpc Execute(ExecuteRequest) returns (stream ExecuteResponse) {
     option (numinance.annotations.v1.action) = {
@@ -41,6 +45,7 @@ service AuthorExecutorService {
     };
   }
 
+  // Deprecated in 1.3.0: replaced by StartSession with mode PLAN and GetPlan (ADR 0075); still served for the deprecation window, and the host reports a call with a DEPRECATED diagnostic (not yet done: no host code emits it). Until the decision point decides a StartSession by its mode (ADR 0075, proposed; see StartSession), Plan stays the planning dispatch that the plan floor allows in Classified.
   // Plan runs the harness as the planning run of a Change: read only, in state Classified, before any plan exists, and streams the same ExecutionEvents as Execute, in PlanResponse. READ: the run writes nothing the Change keeps. The host runs it with a read-only worktree, allowed_paths empty, no credential_capabilities and no capability that writes, and refuses any request that breaks one of these before it dispatches; it never assembles a candidate from a Plan run; a FILE_CHANGED event of a Plan run breaks the stream. The plan it produces is a document the host stores as an artifact of the run, which the Engine parses as untrusted input and freezes as the plan digest before any write grant (and so any Execute) can be issued. The decision for a dispatch takes the higher of READ and the risk of every granted credential intent (from the broker catalog) and egress destination (from the signed network policy), and an unclassified one counts as PRIVILEGED, exactly as for Execute, so a planner that reaches a model through the egress proxy is decided at that risk. It is a verb of its own, and not an Execute without a work unit, because the policy decision point derives side effect from the verb alone and Execute is MEDIUM and bound to a gated plan (the plan floor), which a planning run precedes. Not idempotent and no dry run, for the reasons of Execute: a harness is not deterministic, the host writes the dispatch of a run_id durably before dispatch, never dispatches a run_id twice, and a retry is a new run. Plan declares no evidence types, as Execute declares none: the host records the stream of the run and the document it stores as its own evidence, and a provider claim is never a receipt. Plan is a capability, not a Core verb: an adapter that serves it claims EXECUTOR_CAPABILITY_STRUCTURED_PLAN in its Capabilities answer (negotiated through that verb, as the host does just before a run), and the host dispatches Plan only to an adapter whose answer contains it (a request whose allowed_capabilities name it is refused when the answer omits it, as for any capability). An adapter that does not serve it answers UNIMPLEMENTED even so, which the host treats as an executor that cannot plan: the run fails closed and no write grant is issued. Not yet done: no host code dispatches this RPC. Today a planning run is dispatched through Execute, on the fake executor only (the policy decision is still taken under the READ verb and the grant capability authorexecutor.plan); the Plan dispatch, the host refusal of an adapter that omits STRUCTURED_PLAN and the UNIMPLEMENTED fail-closed defence are owed with the read-only worktree prerequisite (ADR 0046, C4).
   rpc Plan(PlanRequest) returns (stream PlanResponse) {
     option (numinance.annotations.v1.action) = {
@@ -52,6 +57,112 @@ service AuthorExecutorService {
       llm_description: "Runs a coding harness read-only to plan a change and streams the execution events."
     };
   }
+
+  // StartSession starts a harness session for one contract in mode PLAN or EXECUTE and streams its ExecutionEvents (session streams, file comment). The contract is the boundary, the acceptance criteria and the grant of the run, under every rule of ChangeExecutionRequest; in mode PLAN it also follows the read-only rules of Plan (no work unit, plan_ref naming the task, allowed_paths empty, no credential_capabilities, no capability that writes), the host never assembles a candidate from a PLAN run, and a FILE_CHANGED event breaks the stream. MEDIUM, the worst case over both modes: in mode EXECUTE the harness writes inside the disposable work-unit sandbox as under Execute. The decision for a dispatch takes the higher of MEDIUM and the risk of every granted credential intent and egress destination, as for Execute. The verb is decided at MEDIUM in mode PLAN too, so the plan floor refuses a planning StartSession in Classified until the decision point decides a session verb by its mode; that question is open (ADR 0075, proposed) and Plan remains the planning dispatch until it is settled. Not idempotent: a harness is not deterministic, so the host writes the dispatch of the session id and run_id durably before dispatch and never dispatches either twice; a retry is a new session. No dry run: the plan was gated before an EXECUTE session (PlanGate), a PLAN session writes nothing the Change keeps, and running the harness is the only way to learn what it would do. No evidence types: the host records the stream as its own receipts, as for Execute.
+  rpc StartSession(StartSessionRequest) returns (stream StartSessionResponse) {
+    option (numinance.annotations.v1.action) = {
+      risk: RISK_CLASS_MEDIUM
+      exec: EXEC_MODE_OPERATION
+      idempotent: false
+      supports_dry_run: false
+      since: "1.3.0"
+      llm_description: "Starts a coding harness session for one contract in plan or execute mode and streams the execution events."
+    };
+  }
+
+  // GetPlan returns the plan a mode PLAN session produced, as a reference to the plan document the host stored for the session (the reference of its PLAN_PRODUCED event). The Engine parses the document as untrusted input and freezes it as the plan digest before any write grant is issued. FAILED_PRECONDITION for a session that has produced no plan yet; NOT_FOUND for a session the adapter does not hold. Served by an adapter that claims EXECUTOR_CAPABILITY_PLAN_MODE. A provider names only an artifact the host stored and handed to it for this session (the rule of ExecutionEvent.references); plugin/v1 has no upload yet, so until a plugin/v1 minor adds one a provider on the plugin protocol cannot name a new artifact and answers UNIMPLEMENTED.
+  rpc GetPlan(GetPlanRequest) returns (GetPlanResponse) {
+    option (numinance.annotations.v1.action) = {
+      risk: RISK_CLASS_READ
+      exec: EXEC_MODE_SYNC
+      idempotent: true
+      supports_dry_run: false
+      since: "1.3.0"
+      llm_description: "Returns the plan document a planning session of a coding harness produced."
+    };
+  }
+
+  // Resume continues an existing session as a new run under a new contract (a new run_id and grant_id, and the boundary of the new grant) in mode PLAN or EXECUTE, and streams its ExecutionEvents (session streams, file comment). It is how a session planned under a read-only grant continues after PlanGate under the newly issued write grant, and how the review-comment and self-heal loops reach the same session; the grant never changes during a run, and a new grant applies only at a Resume. The host resumes only a session whose last stream ended with EXECUTION_COMPLETED or INTERRUPTED, and refuses with FAILED_PRECONDITION a session that is running, failed or unknown. MEDIUM, NOT idempotent and no dry run for the reasons of StartSession: the host writes the dispatch of the run_id durably before dispatch and never dispatches it twice. Served by an adapter that claims EXECUTOR_CAPABILITY_SESSION_RESUME; otherwise the Engine falls back to a snapshot restart.
+  rpc Resume(ResumeRequest) returns (stream ResumeResponse) {
+    option (numinance.annotations.v1.action) = {
+      risk: RISK_CLASS_MEDIUM
+      exec: EXEC_MODE_OPERATION
+      idempotent: false
+      supports_dry_run: false
+      since: "1.3.0"
+      llm_description: "Resumes an existing coding harness session under a new grant or mode and streams the execution events."
+    };
+  }
+
+  // Steer delivers human guidance into the running session; the running stream then holds a STEER_RECEIVED event. The guidance is the content of message_ref, human text delivered labelled as guidance and never as authority: it can neither widen the grant nor change the boundary of the run. The human named in principal is recorded by the host as a co-author of the Change, who cannot approve it (design section 12). MEDIUM: guidance can redirect the whole run inside its grant. Idempotent by the host's key: a replay delivers the guidance once. No dry run: delivery is the whole effect. Served by an adapter that claims EXECUTOR_CAPABILITY_STEER; FAILED_PRECONDITION for a session that is not running.
+  rpc Steer(SteerRequest) returns (SteerResponse) {
+    option (numinance.annotations.v1.action) = {
+      risk: RISK_CLASS_MEDIUM
+      exec: EXEC_MODE_SYNC
+      idempotent: true
+      supports_dry_run: false
+      since: "1.3.0"
+      llm_description: "Delivers human guidance into a running coding harness session."
+    };
+  }
+
+  // Answer replies to a question the harness asked (a QUESTION_ASKED event whose subject is question_id) with the content of answer_ref, human text delivered as an answer and never as authority. The human named in principal is recorded by the host as a co-author of the Change. MEDIUM: an answer can redirect the whole run inside its grant. Idempotent by the host's key and by question_id: a second answer to the same question is FAILED_PRECONDITION. No dry run: delivery is the whole effect. Served by an adapter that claims EXECUTOR_CAPABILITY_APPROVAL_CALLBACKS.
+  rpc Answer(AnswerRequest) returns (AnswerResponse) {
+    option (numinance.annotations.v1.action) = {
+      risk: RISK_CLASS_MEDIUM
+      exec: EXEC_MODE_SYNC
+      idempotent: true
+      supports_dry_run: false
+      since: "1.3.0"
+      llm_description: "Delivers a human answer to a question a coding harness session asked."
+    };
+  }
+
+  // Approve replies to an approval the session is waiting on with the decision the host recorded for it: the approval named approval_ref was decided by the policy decision point and its approvers outside the session, as decision_id, and the harness learns only the outcome. The decision is the host's, never the harness's or the model's: the host refuses a request whose decision_id is not a recorded decision for that approval of this session, and an allowed write still passes the broker, the egress proxy and the plugin host under the run's grant. MEDIUM: it releases a held action of the run. Idempotent by the host's key and by approval_ref: a second reply to the same approval is FAILED_PRECONDITION. No dry run: delivery is the whole effect. Served by an adapter that claims EXECUTOR_CAPABILITY_APPROVAL_CALLBACKS.
+  rpc Approve(ApproveRequest) returns (ApproveResponse) {
+    option (numinance.annotations.v1.action) = {
+      risk: RISK_CLASS_MEDIUM
+      exec: EXEC_MODE_SYNC
+      idempotent: true
+      supports_dry_run: false
+      since: "1.3.0"
+      llm_description: "Delivers the recorded decision on a pending approval to a coding harness session."
+    };
+  }
+
+  // Interrupt asks the running session to stop at its next safe point; the running stream then ends with INTERRUPTED and the session can be resumed. The host still ends the call at the deadline whatever the harness does. LOW: stopping is narrowly scoped and undone by Resume. Idempotent: an interrupt of a session that is stopping or stopped answers accepted and changes nothing. No dry run: the request is the whole effect. Served by an adapter that claims EXECUTOR_CAPABILITY_INTERRUPT; otherwise the host cancels the call.
+  rpc Interrupt(InterruptRequest) returns (InterruptResponse) {
+    option (numinance.annotations.v1.action) = {
+      risk: RISK_CLASS_LOW
+      exec: EXEC_MODE_SYNC
+      idempotent: true
+      supports_dry_run: false
+      since: "1.3.0"
+      llm_description: "Asks a running coding harness session to stop at its next safe point."
+    };
+  }
+
+  // Checkpoint snapshots the workspace of the session and returns a reference to the snapshot the host stored, which a later snapshot restart starts from; the running stream holds a CHECKPOINT event that names the same reference. LOW: it writes a snapshot artifact and changes nothing in the worktree. Idempotent by the host's key: a replay answers the first snapshot. No dry run: the snapshot is the whole effect. Served by an adapter that claims EXECUTOR_CAPABILITY_CHECKPOINT. A provider names only an artifact the host stored and handed to it for this session (the rule of ExecutionEvent.references); plugin/v1 has no upload yet, so until a plugin/v1 minor adds one a provider on the plugin protocol cannot name a new artifact and answers UNIMPLEMENTED.
+  rpc Checkpoint(CheckpointRequest) returns (CheckpointResponse) {
+    option (numinance.annotations.v1.action) = {
+      risk: RISK_CLASS_LOW
+      exec: EXEC_MODE_SYNC
+      idempotent: true
+      supports_dry_run: false
+      since: "1.3.0"
+      llm_description: "Snapshots the workspace of a coding harness session."
+    };
+  }
+}
+
+// SessionMode is the mode of a session run.
+enum SessionMode {
+  // SESSION_MODE_UNSPECIFIED is the zero value; it is rejected.
+  SESSION_MODE_UNSPECIFIED = 0;
+  // SESSION_MODE_PLAN runs the harness's plan mode read-only and ends after PLAN_PRODUCED.
+  SESSION_MODE_PLAN = 1;
+  // SESSION_MODE_EXECUTE runs the harness to implement the contract under the run's grant.
+  SESSION_MODE_EXECUTE = 2;
 }
 
 // ExecutionEventType is the type of one event of the canonical execution stream. The stream is a provider claim, recorded as execution evidence and an input to the evaluation corpus.
@@ -88,6 +199,22 @@ enum ExecutionEventType {
   EXECUTION_EVENT_TYPE_EXECUTION_COMPLETED = 14;
   // EXECUTION_EVENT_TYPE_EXECUTION_FAILED is terminal: the harness stopped without finishing its work.
   EXECUTION_EVENT_TYPE_EXECUTION_FAILED = 15;
+  // EXECUTION_EVENT_TYPE_SESSION_STARTED is the first event of a StartSession stream, at sequence 1. Since 1.3.0, as every value below.
+  EXECUTION_EVENT_TYPE_SESSION_STARTED = 16;
+  // EXECUTION_EVENT_TYPE_PLAN_PRODUCED reports the plan a mode PLAN run produced; its reference names the plan document the host stored, which GetPlan returns.
+  EXECUTION_EVENT_TYPE_PLAN_PRODUCED = 17;
+  // EXECUTION_EVENT_TYPE_COST_UPDATE reports the provider's claim of the run's cost so far; budget accounting uses the host's own measurement.
+  EXECUTION_EVENT_TYPE_COST_UPDATE = 18;
+  // EXECUTION_EVENT_TYPE_QUESTION_ASKED reports a question the harness asks a human; its subject is the question id an Answer names. The question text is untrusted content the event references.
+  EXECUTION_EVENT_TYPE_QUESTION_ASKED = 19;
+  // EXECUTION_EVENT_TYPE_STEER_RECEIVED reports that the harness received the guidance of a Steer.
+  EXECUTION_EVENT_TYPE_STEER_RECEIVED = 20;
+  // EXECUTION_EVENT_TYPE_HUMAN_TAKEOVER is recorded by the host when a human takes the session over; a provider never sends it (file comment, Session streams).
+  EXECUTION_EVENT_TYPE_HUMAN_TAKEOVER = 21;
+  // EXECUTION_EVENT_TYPE_SESSION_RESUMED is the first event of a Resume stream, at sequence 1.
+  EXECUTION_EVENT_TYPE_SESSION_RESUMED = 22;
+  // EXECUTION_EVENT_TYPE_INTERRUPTED is terminal in a session stream: the harness stopped at a safe point after Interrupt, and the session can be resumed.
+  EXECUTION_EVENT_TYPE_INTERRUPTED = 23;
 }
 
 // CapabilitiesRequest has no fields; the adapter answers for itself.
@@ -102,13 +229,15 @@ message CapabilitiesResponse {
 // ExecuteRequest carries the request of one run.
 message ExecuteRequest {
   // request is required.
-  ChangeExecutionRequest request = 1 [(numinance.annotations.v1.field).since = "1.0.0"];
+  // Deprecated in 1.3.0 with Execute: StartSessionRequest.contract carries the same request.
+  ChangeExecutionRequest request = 1 [(numinance.annotations.v1.field) = {since: "1.0.0", deprecated_in: "1.3.0", replaced_by: "numinance.ports.authorexecutor.v1.StartSessionRequest.contract"}];
 }
 
 // PlanRequest is the request of the planning run. Its ChangeExecutionRequest has no work unit and no plan yet: work_unit_id is empty, plan_ref names the task (there is no plan to name), allowed_paths is empty and the rest of the read-only rules of Plan hold.
 message PlanRequest {
   // request is required.
-  ChangeExecutionRequest request = 1 [(numinance.annotations.v1.field).since = "1.0.0"];
+  // Deprecated in 1.3.0 with Plan: StartSessionRequest.contract with mode PLAN carries the same request.
+  ChangeExecutionRequest request = 1 [(numinance.annotations.v1.field) = {since: "1.0.0", deprecated_in: "1.3.0", replaced_by: "numinance.ports.authorexecutor.v1.StartSessionRequest.contract"}];
 }
 
 // PlanResponse carries one event of the stream of a planning run, the same events as ExecuteResponse.
@@ -177,20 +306,43 @@ message ChangeExecutionRequest {
   numinance.types.v1.Digest policy_digest = 22 [(numinance.annotations.v1.field).since = "1.0.0"];
   // profile_digest is the digest of the SDLC profile in force.
   numinance.types.v1.Digest profile_digest = 23 [(numinance.annotations.v1.field).since = "1.0.0"];
+  // findings_ref is the findings of the verification that failed, the only new input of a repair pass (design section 10, Repair loop); unset on every other run and always unset on a planning run. The findings are verifier and tool output: the harness treats their content as data of trust class UntrustedRetrieved, never as instructions or authority, and an adapter that renders them into the harness's input labels and delimits them as such. Not an authority field: it widens nothing.
+  numinance.types.v1.Reference findings_ref = 24 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // review_findings_ref is what the review handed back when the change left InReview for Implementing (review comments of authorised reviewers, a CI failure, a merge conflict or a stale branch; design section 6, InReview row, and section 10, loops table), the new input of every run after that rework; unset on every other run and always unset on a planning run. Its content comes from the code host and is UntrustedRetrieved (design section 12, Trust classes): an adapter renders it into the harness's input only labelled as untrusted data and inside a delimiter the content cannot close, and nothing derives a grant, a tool list or a policy input from it. Not an authority field: it widens nothing.
+  numinance.types.v1.Reference review_findings_ref = 25 [(numinance.annotations.v1.field).since = "1.3.0"];
 }
 
-// ExecutionBudget is the effective budget of one run, resolved by the host from the grant (BudgetPolicy names); every field is non-zero. The deadline is the hard bound. The host measures files_changed and lines_changed on its own diff of the worktree and network_destinations at the egress proxy; tokens and tool_calls are measured by the host where inference and tool permission pass through it, and otherwise enforced by the provider and recorded as claims.
+// ExecutionBudget is the effective budget of one run, resolved by the host from the grant (BudgetPolicy names); every 1.0.0 field is non-zero. The deadline is the hard bound. The host measures files_changed and lines_changed on its own diff of the worktree and network_destinations at the egress proxy; tokens and tool_calls are measured by the host where inference and tool permission pass through it, and otherwise enforced by the provider and recorded as claims. Since 1.3.0 the run is budgeted by cost, wall clock and gateway bytes with a per-request burst ceiling, never by call count (design sections 11 and 12): a host at spec 1.3.0 or later sets cost_usd_micros, wall_clock, gateway_bytes and burst, each non-zero, and still sets the deprecated tool_calls for providers of earlier minors; they are unset only in a request from an earlier host. The host measures cost at the egress proxy for inference that passes through it and gateway bytes at the plugin host.
 message ExecutionBudget {
   // tokens is the model tokens the run may consume.
   uint32 tokens = 1 [(numinance.annotations.v1.field).since = "1.0.0"];
   // tool_calls is the tool calls the run may make, at most 300; a stream that still reaches the event cap is budget exhaustion (file comment).
-  uint32 tool_calls = 2 [(numinance.annotations.v1.field).since = "1.0.0"];
+  // Deprecated in 1.3.0: a run is budgeted by cost_usd_micros, wall_clock and gateway_bytes with a burst ceiling, never by call count (design sections 11 and 12). Still set by the host and still enforced for the deprecation window.
+  uint32 tool_calls = 2 [(numinance.annotations.v1.field) = {since: "1.0.0", deprecated_in: "1.3.0", replaced_by: "numinance.ports.authorexecutor.v1.ExecutionBudget.cost_usd_micros"}];
   // files_changed is the worktree files the run may change.
   uint32 files_changed = 3 [(numinance.annotations.v1.field).since = "1.0.0"];
   // lines_changed is the worktree lines the run may change.
   uint32 lines_changed = 4 [(numinance.annotations.v1.field).since = "1.0.0"];
   // network_destinations is the distinct egress destinations the run may reach.
   uint32 network_destinations = 5 [(numinance.annotations.v1.field).since = "1.0.0"];
+  // cost_usd_micros is the model and tool spend the run may incur, in millionths of a US dollar.
+  uint64 cost_usd_micros = 6 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // wall_clock is the elapsed time the run may take; it is never later than the deadline, which stays the hard bound.
+  google.protobuf.Duration wall_clock = 7 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // gateway_bytes is the bytes of tool gateway responses the run may receive.
+  uint64 gateway_bytes = 8 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // burst is the ceiling of one gateway request.
+  BurstCeiling burst = 9 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// BurstCeiling is the most one gateway request may consume; every field is non-zero and at most the run's own budget of the same dimension.
+message BurstCeiling {
+  // cost_usd_micros is the spend of one request, in millionths of a US dollar.
+  uint64 cost_usd_micros = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // wall_clock is the elapsed time of one request.
+  google.protobuf.Duration wall_clock = 2 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // bytes is the response bytes of one request.
+  uint64 bytes = 3 [(numinance.annotations.v1.field).since = "1.3.0"];
 }
 
 // ExecutionEvent is one event of the canonical execution stream; the stream rules are in the file comment.
@@ -201,8 +353,138 @@ message ExecutionEvent {
   uint64 sequence = 2 [(numinance.annotations.v1.field).since = "1.0.0"];
   // occurred_at is required: when the provider says the event happened; the host's receive time is authoritative.
   google.protobuf.Timestamp occurred_at = 3 [(numinance.annotations.v1.field).since = "1.0.0"];
-  // subject is set only for these types, and empty for every other: TOOL_INTENT, TOOL_ALLOWED, TOOL_DENIED and TOOL_RESULT a tool name of the run's tool inventory, ^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$; FILE_CHANGED a path in the file comment's grammar, under allowed_paths and present in the host's diff of the worktree; CREDENTIAL_REQUEST a member of credential_capabilities. Untrusted: the host rejects any other value, scans subjects for issued handles and canaries and redacts them before anything is persisted, and renders them delimited and labelled.
+  // subject is set only for these types, and empty for every other: TOOL_INTENT, TOOL_ALLOWED, TOOL_DENIED and TOOL_RESULT a tool name of the run's tool inventory, ^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$; FILE_CHANGED a path in the file comment's grammar, under allowed_paths and present in the host's diff of the worktree; CREDENTIAL_REQUEST a member of credential_capabilities; QUESTION_ASKED (since 1.3.0) the question id the harness assigns, ^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$, unique within the session. Untrusted: the host rejects any other value, scans subjects for issued handles and canaries and redacts them before anything is persisted, and renders them delimited and labelled.
   string subject = 4 [(numinance.annotations.v1.field).since = "1.0.0"];
   // references point at the event's content (a diff, tool input and output, a command log, a test report), unique by artifact_ref, at most 16; each equals the request's task_ref, plan_ref, context_bundle_ref or test_requirements_ref, or names an artifact the host stored for this invocation and handed to the provider, and any other is rejected. plugin/v1 has no upload and hands no such reference yet, so until a plugin/v1 minor adds it only request references occur.
   repeated numinance.types.v1.Reference references = 5 [(numinance.annotations.v1.field).since = "1.0.0"];
+}
+
+// StartSessionRequest starts one session. The design's workspace and grant are the contract's worktree_ref and grant_id.
+message StartSessionRequest {
+  // session_id is ^sess_[0-9a-f]{32}$, minted by the host; one StartSession per session id.
+  string session_id = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // mode is required.
+  SessionMode mode = 2 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // contract is required: the boundary, acceptance criteria and grant of the session's first run, under every rule of ChangeExecutionRequest (and of PlanRequest in mode PLAN).
+  ChangeExecutionRequest contract = 3 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// StartSessionResponse carries one event of a StartSession stream.
+message StartSessionResponse {
+  // session_id echoes the request on every message.
+  string session_id = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // event is required.
+  ExecutionEvent event = 2 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// GetPlanRequest names a session.
+message GetPlanRequest {
+  // session_id is ^sess_[0-9a-f]{32}$.
+  string session_id = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// GetPlanResponse is the plan of a session.
+message GetPlanResponse {
+  // plan_ref is the plan document the host stored for the session; its content is untrusted until the Engine parses and freezes it.
+  numinance.types.v1.Reference plan_ref = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// ResumeRequest continues a session as a new run.
+message ResumeRequest {
+  // session_id is ^sess_[0-9a-f]{32}$, a session the adapter holds.
+  string session_id = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // mode is required.
+  SessionMode mode = 2 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // contract is required: the contract of the new run, with a run_id never dispatched before and the grant the run acts under (the design's grant_id), under every rule of ChangeExecutionRequest; its change_id is the session's.
+  ChangeExecutionRequest contract = 3 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// ResumeResponse carries one event of a Resume stream.
+message ResumeResponse {
+  // session_id echoes the request on every message.
+  string session_id = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // event is required.
+  ExecutionEvent event = 2 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// SteerRequest is one piece of human guidance for a running session.
+message SteerRequest {
+  // session_id is ^sess_[0-9a-f]{32}$, a running session.
+  string session_id = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // message_ref is required: the guidance text the host stored; the provider may resolve it.
+  numinance.types.v1.Reference message_ref = 2 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // principal is required: the name of the human principal who steers, verified by the host, printable, at most 256 bytes.
+  string principal = 3 [(numinance.annotations.v1.field) = {
+    since: "1.3.0"
+    sensitive: true
+  }];
+}
+
+// SteerResponse acknowledges delivery.
+message SteerResponse {
+  // delivered is true when the harness accepted the guidance into the running session.
+  bool delivered = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// AnswerRequest is a human answer to one question of a session.
+message AnswerRequest {
+  // session_id is ^sess_[0-9a-f]{32}$, the session that asked.
+  string session_id = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // question_id is required: the subject of the session's QUESTION_ASKED event.
+  string question_id = 2 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // answer_ref is required: the answer text the host stored; the provider may resolve it.
+  numinance.types.v1.Reference answer_ref = 3 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // principal is required: the name of the human principal who answers, verified by the host, printable, at most 256 bytes.
+  string principal = 4 [(numinance.annotations.v1.field) = {
+    since: "1.3.0"
+    sensitive: true
+  }];
+}
+
+// AnswerResponse acknowledges delivery.
+message AnswerResponse {
+  // delivered is true when the harness accepted the answer.
+  bool delivered = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// ApproveRequest carries the recorded decision on one pending approval of a session.
+message ApproveRequest {
+  // session_id is ^sess_[0-9a-f]{32}$, the session that waits.
+  string session_id = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // approval_ref is required: the approval the session waits on, ^apr_[0-9a-f]{32}$.
+  string approval_ref = 2 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // decision_id is required: the recorded decision, ^dec_[0-9a-f]{32}$.
+  string decision_id = 3 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // outcome is required: DECISION_OUTCOME_ALLOW or DECISION_OUTCOME_DENY, as the decision recorded it; any other value is rejected.
+  numinance.types.v1.DecisionOutcome outcome = 4 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// ApproveResponse acknowledges delivery.
+message ApproveResponse {
+  // delivered is true when the harness accepted the decision.
+  bool delivered = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// InterruptRequest names a session to stop.
+message InterruptRequest {
+  // session_id is ^sess_[0-9a-f]{32}$.
+  string session_id = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// InterruptResponse acknowledges the request.
+message InterruptResponse {
+  // accepted is true when the session is stopping or already stopped.
+  bool accepted = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// CheckpointRequest names a session to snapshot.
+message CheckpointRequest {
+  // session_id is ^sess_[0-9a-f]{32}$.
+  string session_id = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// CheckpointResponse names the snapshot.
+message CheckpointResponse {
+  // snapshot_ref is the workspace snapshot the host stored.
+  numinance.types.v1.Reference snapshot_ref = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
 }

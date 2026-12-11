@@ -1,10 +1,12 @@
-// The events the change context publishes: exactly these ten, all .v1.
+// The events the change context publishes: exactly these eleven, all .v1 (ChangeAcknowledged since 1.3.0; received_at and plan_ready_at since 1.4.0).
 // Reference-only: ids, digests (numinance.types.v1.Digest), bounded counts and enum codes. Every message carries change_id, chg_ prefixed.
 // Field names and kinds are those of the change domain payloads, pinned by a test in the reference implementation. The kernel envelope's JSON payload is not the proto3 JSON form of these messages: a digest is its "sha256:<hex>" string and an enum is its kernel name (RiskClass "HIGH", ChangeState "PlanGate", DecisionOutcome "deny"); a relay that fills Any.value maps each field.
 syntax = "proto3";
 
 package numinance.events.v1;
 
+import "google/protobuf/duration.proto";
+import "google/protobuf/timestamp.proto";
 import "numinance/annotations/v1/annotations.proto";
 import "numinance/types/v1/types.proto";
 
@@ -20,6 +22,24 @@ message ChangeOpened {
   numinance.types.v1.Digest ticket_digest = 4 [(numinance.annotations.v1.field).since = "1.1.0"];
   // True when the Change was opened with no ticket: an explicit, recorded absence, which the Attestation signs as such.
   bool ticket_absent = 5 [(numinance.annotations.v1.field).since = "1.1.0"];
+}
+
+// ChangeAcknowledged is the payload of ChangeAcknowledged.v1 (since 1.3.0): the acknowledgement of an opened Change was
+// posted to the intake channel through the messaging port (target: within 60 seconds of intake, p95).
+message ChangeAcknowledged {
+  // Change acknowledged, chg_ prefixed.
+  string change_id = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Time from intake acceptance to the posted acknowledgement; non-negative, measured by the Engine clock. It feeds the
+  // acknowledgement latency funnel metric and is never a gate.
+  google.protobuf.Duration latency = 2 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // When intake took the request, by the Engine clock (since 1.4.0). Unset on an event published before 1.4.0. The latency
+  // above runs from here.
+  google.protobuf.Timestamp received_at = 3 [(numinance.annotations.v1.field).since = "1.4.0"];
+  // When the frozen plan the acknowledgement links was first seen (since 1.4.0). Unset when not recorded, and on an event
+  // published before 1.4.0. The acknowledgement waits for the plan, so this is at or after received_at; which of the two
+  // instants the 60 second bound runs from is a policy reading: it is held from received_at (latency above) and from plan_ready_at,
+  // and the acknowledgement time is received_at plus latency.
+  google.protobuf.Timestamp plan_ready_at = 4 [(numinance.annotations.v1.field).since = "1.4.0"];
 }
 
 // ChangeUnderstood is the payload of ChangeUnderstood.v1: the context bundle was resolved.
@@ -80,6 +100,21 @@ message ChangeEscalated {
   string change_id = 1 [(numinance.annotations.v1.field).since = "1.0.0"];
   // State the Change left; a consumer rejects CHANGE_STATE_UNSPECIFIED.
   numinance.types.v1.ChangeState from_state = 2 [(numinance.annotations.v1.field).since = "1.0.0"];
+  // Why the Change escalated (since 1.3.0). ESCALATION_REASON_CLARIFICATION is the one precise clarifying question
+  // asked from CHANGE_STATE_OPENED. Unset on an event published before 1.3.0 and on an escalation whose reason has no
+  // value yet; a consumer treats unset as "no reason recorded", never as a clarification.
+  EscalationReason reason = 3 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// EscalationReason is why a Change moved to CHANGE_STATE_ESCALATED (since 1.3.0). This enum may grow; a consumer
+// rejects a number it does not recognise, so a value added in a minor fails closed at older consumers.
+enum EscalationReason {
+  // ESCALATION_REASON_UNSPECIFIED means no reason was recorded; unlike other zero values it is accepted, because
+  // ChangeEscalated.v1 events published before 1.3.0 carry none.
+  ESCALATION_REASON_UNSPECIFIED = 0;
+  // ESCALATION_REASON_CLARIFICATION is the single precise clarifying question intake may ask, through the messaging port,
+  // from CHANGE_STATE_OPENED (design section 6). At most one per Change.
+  ESCALATION_REASON_CLARIFICATION = 1;
 }
 
 // ChangeClosed is the payload of ChangeClosed.v1: the Change reached CHANGE_STATE_CLOSED.

@@ -54,11 +54,31 @@
       "additionalProperties": false,
       "description": "BudgetPolicySpec holds the limits; an absent field is unset and comes from a wider scope.",
       "properties": {
+        "cost_usd": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "enum": [
+                "Infinity",
+                "-Infinity",
+                "NaN"
+              ],
+              "type": "string"
+            }
+          ],
+          "description": "cost_usd is the maximum model and gateway spend in US dollars, a finite number of at least 0."
+        },
         "files_changed": {
           "description": "files_changed is the maximum number of files changed.",
           "maximum": 4294967295,
           "minimum": 0,
           "type": "integer"
+        },
+        "gateway": {
+          "$ref": "#/$defs/numinance.kinds.v1.GatewayBudget.jsonschema.strict.json",
+          "description": "gateway bounds the tool gateway by bytes and a per-request burst ceiling; absent means no gateway limit beyond\n cost_usd and wall_clock. It merges field by field."
         },
         "lines_changed": {
           "description": "lines_changed is the maximum number of lines changed.",
@@ -110,7 +130,7 @@
           "type": "integer"
         },
         "tool_calls": {
-          "description": "tool_calls is the maximum number of tool calls.",
+          "description": "tool_calls is the maximum number of tool calls. Deprecated in 1.3.0: budgets never count calls (design sections 8 and\n 12); gateway tool calls are budgeted by cost, wall clock and bytes in gateway. The loader reports a DEPRECATED\n diagnostic when it is set.",
           "maximum": 4294967295,
           "minimum": 0,
           "type": "integer"
@@ -121,6 +141,60 @@
         }
       },
       "title": "Budget Policy Spec",
+      "type": "object"
+    },
+    "numinance.kinds.v1.GatewayBudget.jsonschema.strict.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "GatewayBudget bounds the tool calls of a run through the gateway by bytes, with a per-request burst ceiling; never by\n call count (design section 12, ADR 0076). Vendor-quota rate limits are per connection, not here.",
+      "properties": {
+        "burst": {
+          "$ref": "#/$defs/numinance.kinds.v1.GatewayBurst.jsonschema.strict.json",
+          "description": "burst is the ceiling of one gateway request; a request above any of its limits is refused."
+        },
+        "bytes": {
+          "description": "bytes is the maximum number of request and response bytes through the gateway, at most 4294967295.",
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "title": "Gateway Budget",
+      "type": "object"
+    },
+    "numinance.kinds.v1.GatewayBurst.jsonschema.strict.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "GatewayBurst is the per-request ceiling of a gateway tool call.",
+      "properties": {
+        "bytes": {
+          "description": "bytes is the maximum request and response bytes of one request.",
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "cost_usd": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "enum": [
+                "Infinity",
+                "-Infinity",
+                "NaN"
+              ],
+              "type": "string"
+            }
+          ],
+          "description": "cost_usd is the maximum spend of one request in US dollars, a finite number of at least 0."
+        },
+        "wall_clock": {
+          "$ref": "#/$defs/google.protobuf.Duration.jsonschema.strict.json",
+          "description": "wall_clock is the maximum elapsed time of one request."
+        }
+      },
+      "title": "Gateway Burst",
       "type": "object"
     },
     "numinance.kinds.v1.Metadata.jsonschema.strict.json": {

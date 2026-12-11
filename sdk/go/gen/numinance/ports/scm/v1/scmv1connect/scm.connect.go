@@ -1,14 +1,15 @@
 // The scm port: reads a source repository and its pull requests, and opens, updates, comments on and merges pull requests. Any code host that has repositories, branches, pull requests, status checks and branch protection can implement every core verb (GitHub, GitLab, Bitbucket, Gitea); a vendor feature beyond them is a capability `scm.<feature>` negotiated at handshake, added in a later minor; there is no VendorCall in 1.0.0, because the host refuses a provider that does not declare every side-effecting RPC of its port, and an escape hatch no provider implements is a PRIVILEGED capability that does nothing.
-// Callers: the release context calls the write verbs, the profile and policy side read the base revision at intake through GetRepository, and the knowledge side may read files and trees. The host decides every call, on the exact request bytes, against the grant of the identity named in ActionContext: OpenPullRequest, UpdatePullRequest, CommentOnPullRequest and CreateBranch under the author-agent identity of the Change, MergePullRequest under the release-pipeline identity only. A call that comes from an identity that is neither, and a MergePullRequest from the author of the Change (the same principal or the same run_id as any author run), is refused by the policy floors before Invoke; the provider never decides who may merge. The port is never a model tool, and no tool_groups or scopes are declared.
+// Callers: the release context calls the write verbs, the profile and policy side read the base revision at intake through GetRepository, and the knowledge side may read files and trees and, since 1.3.0, the reviews and the changed files of a pull request (ListReviews, ListChangedFiles) to decide whether a repository-memory pull request was approved by an authorised reviewer at its head. The host decides every call, on the exact request bytes, against the grant of the identity named in ActionContext: OpenPullRequest, UpdatePullRequest, CommentOnPullRequest and CreateBranch, and since 1.3.0 MarkReadyForReview, ReplyToReviewComment and UpdateBranch, under the author-agent identity of the Change, MergePullRequest under the release-pipeline identity only. A call that comes from an identity that is neither, and a MergePullRequest from the author of the Change (the same principal or the same run_id as any author run), is refused by the policy floors before Invoke; the provider never decides who may merge. The port is never a model tool, and no tool_groups or scopes are declared.
 // Authority: every request names its repository in `repository`, which the Engine marks as the resource of the call (RFC-0002): a call on a repository outside the acting grant's resource scope is denied before dispatch. A provider holds no credential of its own: it asks the host for a credential handle for the intent its manifest declares and sends the handle to the egress proxy, never a raw token. A provider never reports an effect it did not make, and reconciles a retry before it acts: the host's idempotency key names the operation, and a replay answers the first result (an open pull request for the same head and base is returned, not opened again; a merge already done is answered as done).
-// Untrusted answers: every title, body, branch name, label, URL, check name, check output, commit message and file content that the host holds comes from the code host and is untrusted data, whoever wrote it on the host. The release context size-limits it, validates it against this file, stores it by digest and labels and delimits it as untrusted wherever it reaches a prompt, a ticket or a pull request, never as instructions. Nothing a provider answers changes policy, a grant, a tool list or an approval. A merge decision never rests on a field of a response that a pull request author controls (the text of a body or a comment).
+// Untrusted answers: every title, body, branch name, label, URL, check name, check output, commit message, review comment, comment author and file content that the host holds comes from the code host and is untrusted data, whoever wrote it on the host. A review comment stays untrusted even when its author is a reviewer the profile authorises: only such comments, or comments from allow-listed bot identities matched by the host's stable author_id and never by a display name, trigger the review-comment loop, and their text never becomes an instruction (design section 12). The release context size-limits it, validates it against this file, stores it by digest and labels and delimits it as untrusted wherever it reaches a prompt, a ticket or a pull request, never as instructions. Nothing a provider answers changes policy, a grant, a tool list or an approval. A merge decision never rests on a field of a response that a pull request author controls (the text of a body or a comment).
 // Protected paths: branch protection is the second line behind the mount. GetBranchProtection reports what the host enforces so that the release context can refuse to merge a pull request whose base branch has no required review or no required check; the provider reports the host's state and never changes it, and no verb of this port edits protection, a workflow file or a ruleset.
 // Payloads: requests carry ids, names and bounded text; files are returned inline only up to max_bytes (a repository file is not a Reference because the scm host is the store). No verb returns a diff.
 // Status codes: INVALID_ARGUMENT for a request that breaks a bound; NOT_FOUND for a repository, revision, branch, file or pull request the host hides or lacks; PERMISSION_DENIED when the host refuses the credential openly; ALREADY_EXISTS for a CreateBranch whose name is taken at another revision; FAILED_PRECONDITION for a pull request that is not mergeable, not open or whose head moved from head_revision, and for a merge the base branch's protection refuses; RESOURCE_EXHAUSTED when the host rate-limits the call; UNAVAILABLE for a host that cannot be reached or a transient failure the caller may retry. A provider never invents a result: an outage is an error, never an empty answer.
 // Evidence: OpenPullRequest declares one record type, pr-ref: a provider emits exactly one per call that opened or found the pull request, through HostService.EmitEvidence, a compact receipt of the pull request's reference (repository, number, head and base revisions, never the title or body). A call that ends SUCCEEDED without it is PARTIAL. The other verbs declare no evidence in 1.0.0: the merge's record is the host's capability record, and the release context writes its own facts as events.
 // Bounds: every string is at most 1024 bytes unless stated; over-limit input is rejected, never truncated by the host; enums are closed, and zero and unknown numbers are rejected; a field unknown to the host's descriptor copy is rejected (plugin/v1 Invoke strict decoding), so a provider sends a field added in a later minor only when HandshakeRequest.spec_version is at least that minor or behind a negotiated capability. Printable means Unicode categories L, M, N, P, S and U+0020. A rejection names an index-based field path and the violated bound, never the offending value.
 // Formats: repository is the repository's full name `<owner>/<name>`, matching ^[A-Za-z0-9][A-Za-z0-9._-]{0,99}/[A-Za-z0-9._-]{1,100}$ with no '.' or '..' name segment. A revision is a full commit id: 40 or 64 lowercase hexadecimal characters; a branch name or a tag never stands for a revision, because it moves. A branch name is valid under git check-ref-format --branch, 1 to 255 bytes, printable ASCII. A path is relative to the repository root, '/'-separated, printable, with no leading '/', no '\' and no empty, '.' or '..' segment.
-// Every element is since 1.0.0.
+// Since 1.3.0 (CR-002, design sections 6, 7 and 10): the draft flag of OpenPullRequest, so a draft pull request opens at the first checkpoint of Implementing; MarkReadyForReview; ListReviewComments and ReplyToReviewComment for the review-comment loop; ListCheckRuns, GetMergeability and UpdateBranch for the self-heal loop; ListReviews and ListChangedFiles, the reads of the reviews a pull request holds and of the files it changes, for the review-comment loop and the repository-memory approval (design sections 10, 12 and 14). Every host that has pull requests, review comments, reviews, changed-file lists, check runs and branch updates can implement them (GitHub, GitLab, Bitbucket, Gitea), so they are core verbs. A host that does not report which commit a review was of answers an empty revision, and a caller that needs an approval of a given head never counts such a review. A provider built against an earlier minor declares no entry for the 1.3.0 write verbs, and the host refuses to install a provider that does not declare every side-effecting RPC of its port; such a provider is upgraded before a 1.3.0 host installs it.
+// Every element is since 1.0.0 unless its own annotation states a later since; every element added by the 1.3.0 paragraph above is since 1.3.0.
 
 // Code generated by protoc-gen-connect-go. DO NOT EDIT.
 //
@@ -76,6 +77,28 @@ const (
 	ScmServiceMergePullRequestProcedure = "/numinance.ports.scm.v1.ScmService/MergePullRequest"
 	// ScmServiceSearchCodeProcedure is the fully-qualified name of the ScmService's SearchCode RPC.
 	ScmServiceSearchCodeProcedure = "/numinance.ports.scm.v1.ScmService/SearchCode"
+	// ScmServiceMarkReadyForReviewProcedure is the fully-qualified name of the ScmService's
+	// MarkReadyForReview RPC.
+	ScmServiceMarkReadyForReviewProcedure = "/numinance.ports.scm.v1.ScmService/MarkReadyForReview"
+	// ScmServiceListReviewCommentsProcedure is the fully-qualified name of the ScmService's
+	// ListReviewComments RPC.
+	ScmServiceListReviewCommentsProcedure = "/numinance.ports.scm.v1.ScmService/ListReviewComments"
+	// ScmServiceReplyToReviewCommentProcedure is the fully-qualified name of the ScmService's
+	// ReplyToReviewComment RPC.
+	ScmServiceReplyToReviewCommentProcedure = "/numinance.ports.scm.v1.ScmService/ReplyToReviewComment"
+	// ScmServiceListCheckRunsProcedure is the fully-qualified name of the ScmService's ListCheckRuns
+	// RPC.
+	ScmServiceListCheckRunsProcedure = "/numinance.ports.scm.v1.ScmService/ListCheckRuns"
+	// ScmServiceGetMergeabilityProcedure is the fully-qualified name of the ScmService's
+	// GetMergeability RPC.
+	ScmServiceGetMergeabilityProcedure = "/numinance.ports.scm.v1.ScmService/GetMergeability"
+	// ScmServiceUpdateBranchProcedure is the fully-qualified name of the ScmService's UpdateBranch RPC.
+	ScmServiceUpdateBranchProcedure = "/numinance.ports.scm.v1.ScmService/UpdateBranch"
+	// ScmServiceListReviewsProcedure is the fully-qualified name of the ScmService's ListReviews RPC.
+	ScmServiceListReviewsProcedure = "/numinance.ports.scm.v1.ScmService/ListReviews"
+	// ScmServiceListChangedFilesProcedure is the fully-qualified name of the ScmService's
+	// ListChangedFiles RPC.
+	ScmServiceListChangedFilesProcedure = "/numinance.ports.scm.v1.ScmService/ListChangedFiles"
 )
 
 // ScmServiceClient is a client for the numinance.ports.scm.v1.ScmService service.
@@ -104,6 +127,22 @@ type ScmServiceClient interface {
 	MergePullRequest(context.Context, *connect.Request[v1.MergePullRequestRequest]) (*connect.Response[v1.MergePullRequestResponse], error)
 	// SearchCode searches the default branch for text and returns paths, never content. The query is search text only, passed to the host as a parameter and never spliced into its query language.
 	SearchCode(context.Context, *connect.Request[v1.SearchCodeRequest]) (*connect.Response[v1.SearchCodeResponse], error)
+	// MarkReadyForReview turns a draft pull request into one ready for review, at the head the caller verified: a pull request whose head moved from expected_head_revision is FAILED_PRECONDITION, as is one that is not open. Idempotent: a pull request already ready for review is answered with already_ready set and nothing changes. MEDIUM, as OpenPullRequest: it publishes the candidate to reviewers and may request their review, and the merge stays a separate PRIVILEGED verb. Dry run checks the pull request, its state and its head, changes nothing and answers the pull request as it is.
+	MarkReadyForReview(context.Context, *connect.Request[v1.MarkReadyForReviewRequest]) (*connect.Response[v1.MarkReadyForReviewResponse], error)
+	// ListReviewComments lists the review comments of a pull request, one page at a time, ordered by creation time and then comment id, from `since` on when it is set. Every field of a comment is the host's claim and untrusted (file comment, Untrusted answers).
+	ListReviewComments(context.Context, *connect.Request[v1.ListReviewCommentsRequest]) (*connect.Response[v1.ListReviewCommentsResponse], error)
+	// ReplyToReviewComment adds one reply in the thread of a review comment, identified by the host's key: a replay answers the first reply and adds none. LOW, as CommentOnPullRequest: a reply changes no code, though it is visible to reviewers. No dry run: the reply is the whole effect, and a dry run would be the call.
+	ReplyToReviewComment(context.Context, *connect.Request[v1.ReplyToReviewCommentRequest]) (*connect.Response[v1.ReplyToReviewCommentResponse], error)
+	// ListCheckRuns lists the check runs of one commit, one page at a time, in the host's order. Names, summaries and links are untrusted; the release context never merges on a check it did not require.
+	ListCheckRuns(context.Context, *connect.Request[v1.ListCheckRunsRequest]) (*connect.Response[v1.ListCheckRunsResponse], error)
+	// GetMergeability reports whether the host can merge a pull request now and whether its head contains the head of its base branch. It is the read the self-heal loop takes before UpdateBranch; every field is the host's claim, and the release context never merges on it alone.
+	GetMergeability(context.Context, *connect.Request[v1.GetMergeabilityRequest]) (*connect.Response[v1.GetMergeabilityResponse], error)
+	// UpdateBranch brings the head branch of a pull request up to date with its base branch by a merge of the base or a rebase onto it, at the head the caller verified: a pull request whose head moved from expected_head_revision, that is not open or whose update conflicts is FAILED_PRECONDITION and nothing changes. The new head is a new candidate: the release context verifies it again before any merge. Idempotent by the host's key and by reconciliation: a head that already contains the base head is answered with already_up_to_date set and nothing changes. MEDIUM: it changes the candidate published to reviewers, and a rebase rewrites the head branch; protected branches are never a head branch of a Change. No dry run: whether the update conflicts is known only by trying it, GetMergeability is the read taken before it, and a refused update changes nothing.
+	UpdateBranch(context.Context, *connect.Request[v1.UpdateBranchRequest]) (*connect.Response[v1.UpdateBranchResponse], error)
+	// ListReviews lists the submitted reviews of a pull request, one page at a time, in the order the host recorded them and then by review id. A review not yet submitted (pending, visible only to its own author) is never listed. Every field is the host's claim and untrusted (file comment, Untrusted answers): a caller matches a reviewer by reviewer.id against the profile's authorised reviewers and allow-listed bots, never by login, and counts an approval of a head only from a review whose revision is that head. No evidence: a read records no receipt of its own, and the caller writes its own facts as events.
+	ListReviews(context.Context, *connect.Request[v1.ListReviewsRequest]) (*connect.Response[v1.ListReviewsResponse], error)
+	// ListChangedFiles lists the files a pull request changes against its base, one page at a time, ordered as the host orders them, with the head commit the list was read at. Paths only, never a diff or file content. A pull request with more changed files than the host can list (for GitHub, more than 3000) is FAILED with reason LIMIT_EXCEEDED on every page, so a partial list is never answered as whole. Every page names its head_revision, the head before and after the page was read: a head that moves while a page is read is FAILED_PRECONDITION and the caller reads again, and a caller that reads several pages and sees two heads starts over, since the pull request moved under it. No evidence: a read records no receipt of its own.
+	ListChangedFiles(context.Context, *connect.Request[v1.ListChangedFilesRequest]) (*connect.Response[v1.ListChangedFilesResponse], error)
 }
 
 // NewScmServiceClient constructs a client for the numinance.ports.scm.v1.ScmService service. By
@@ -189,6 +228,54 @@ func NewScmServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...
 			connect.WithSchema(scmServiceMethods.ByName("SearchCode")),
 			connect.WithClientOptions(opts...),
 		),
+		markReadyForReview: connect.NewClient[v1.MarkReadyForReviewRequest, v1.MarkReadyForReviewResponse](
+			httpClient,
+			baseURL+ScmServiceMarkReadyForReviewProcedure,
+			connect.WithSchema(scmServiceMethods.ByName("MarkReadyForReview")),
+			connect.WithClientOptions(opts...),
+		),
+		listReviewComments: connect.NewClient[v1.ListReviewCommentsRequest, v1.ListReviewCommentsResponse](
+			httpClient,
+			baseURL+ScmServiceListReviewCommentsProcedure,
+			connect.WithSchema(scmServiceMethods.ByName("ListReviewComments")),
+			connect.WithClientOptions(opts...),
+		),
+		replyToReviewComment: connect.NewClient[v1.ReplyToReviewCommentRequest, v1.ReplyToReviewCommentResponse](
+			httpClient,
+			baseURL+ScmServiceReplyToReviewCommentProcedure,
+			connect.WithSchema(scmServiceMethods.ByName("ReplyToReviewComment")),
+			connect.WithClientOptions(opts...),
+		),
+		listCheckRuns: connect.NewClient[v1.ListCheckRunsRequest, v1.ListCheckRunsResponse](
+			httpClient,
+			baseURL+ScmServiceListCheckRunsProcedure,
+			connect.WithSchema(scmServiceMethods.ByName("ListCheckRuns")),
+			connect.WithClientOptions(opts...),
+		),
+		getMergeability: connect.NewClient[v1.GetMergeabilityRequest, v1.GetMergeabilityResponse](
+			httpClient,
+			baseURL+ScmServiceGetMergeabilityProcedure,
+			connect.WithSchema(scmServiceMethods.ByName("GetMergeability")),
+			connect.WithClientOptions(opts...),
+		),
+		updateBranch: connect.NewClient[v1.UpdateBranchRequest, v1.UpdateBranchResponse](
+			httpClient,
+			baseURL+ScmServiceUpdateBranchProcedure,
+			connect.WithSchema(scmServiceMethods.ByName("UpdateBranch")),
+			connect.WithClientOptions(opts...),
+		),
+		listReviews: connect.NewClient[v1.ListReviewsRequest, v1.ListReviewsResponse](
+			httpClient,
+			baseURL+ScmServiceListReviewsProcedure,
+			connect.WithSchema(scmServiceMethods.ByName("ListReviews")),
+			connect.WithClientOptions(opts...),
+		),
+		listChangedFiles: connect.NewClient[v1.ListChangedFilesRequest, v1.ListChangedFilesResponse](
+			httpClient,
+			baseURL+ScmServiceListChangedFilesProcedure,
+			connect.WithSchema(scmServiceMethods.ByName("ListChangedFiles")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -206,6 +293,14 @@ type scmServiceClient struct {
 	getPullRequestStatus *connect.Client[v1.GetPullRequestStatusRequest, v1.GetPullRequestStatusResponse]
 	mergePullRequest     *connect.Client[v1.MergePullRequestRequest, v1.MergePullRequestResponse]
 	searchCode           *connect.Client[v1.SearchCodeRequest, v1.SearchCodeResponse]
+	markReadyForReview   *connect.Client[v1.MarkReadyForReviewRequest, v1.MarkReadyForReviewResponse]
+	listReviewComments   *connect.Client[v1.ListReviewCommentsRequest, v1.ListReviewCommentsResponse]
+	replyToReviewComment *connect.Client[v1.ReplyToReviewCommentRequest, v1.ReplyToReviewCommentResponse]
+	listCheckRuns        *connect.Client[v1.ListCheckRunsRequest, v1.ListCheckRunsResponse]
+	getMergeability      *connect.Client[v1.GetMergeabilityRequest, v1.GetMergeabilityResponse]
+	updateBranch         *connect.Client[v1.UpdateBranchRequest, v1.UpdateBranchResponse]
+	listReviews          *connect.Client[v1.ListReviewsRequest, v1.ListReviewsResponse]
+	listChangedFiles     *connect.Client[v1.ListChangedFilesRequest, v1.ListChangedFilesResponse]
 }
 
 // GetRepository calls numinance.ports.scm.v1.ScmService.GetRepository.
@@ -268,6 +363,46 @@ func (c *scmServiceClient) SearchCode(ctx context.Context, req *connect.Request[
 	return c.searchCode.CallUnary(ctx, req)
 }
 
+// MarkReadyForReview calls numinance.ports.scm.v1.ScmService.MarkReadyForReview.
+func (c *scmServiceClient) MarkReadyForReview(ctx context.Context, req *connect.Request[v1.MarkReadyForReviewRequest]) (*connect.Response[v1.MarkReadyForReviewResponse], error) {
+	return c.markReadyForReview.CallUnary(ctx, req)
+}
+
+// ListReviewComments calls numinance.ports.scm.v1.ScmService.ListReviewComments.
+func (c *scmServiceClient) ListReviewComments(ctx context.Context, req *connect.Request[v1.ListReviewCommentsRequest]) (*connect.Response[v1.ListReviewCommentsResponse], error) {
+	return c.listReviewComments.CallUnary(ctx, req)
+}
+
+// ReplyToReviewComment calls numinance.ports.scm.v1.ScmService.ReplyToReviewComment.
+func (c *scmServiceClient) ReplyToReviewComment(ctx context.Context, req *connect.Request[v1.ReplyToReviewCommentRequest]) (*connect.Response[v1.ReplyToReviewCommentResponse], error) {
+	return c.replyToReviewComment.CallUnary(ctx, req)
+}
+
+// ListCheckRuns calls numinance.ports.scm.v1.ScmService.ListCheckRuns.
+func (c *scmServiceClient) ListCheckRuns(ctx context.Context, req *connect.Request[v1.ListCheckRunsRequest]) (*connect.Response[v1.ListCheckRunsResponse], error) {
+	return c.listCheckRuns.CallUnary(ctx, req)
+}
+
+// GetMergeability calls numinance.ports.scm.v1.ScmService.GetMergeability.
+func (c *scmServiceClient) GetMergeability(ctx context.Context, req *connect.Request[v1.GetMergeabilityRequest]) (*connect.Response[v1.GetMergeabilityResponse], error) {
+	return c.getMergeability.CallUnary(ctx, req)
+}
+
+// UpdateBranch calls numinance.ports.scm.v1.ScmService.UpdateBranch.
+func (c *scmServiceClient) UpdateBranch(ctx context.Context, req *connect.Request[v1.UpdateBranchRequest]) (*connect.Response[v1.UpdateBranchResponse], error) {
+	return c.updateBranch.CallUnary(ctx, req)
+}
+
+// ListReviews calls numinance.ports.scm.v1.ScmService.ListReviews.
+func (c *scmServiceClient) ListReviews(ctx context.Context, req *connect.Request[v1.ListReviewsRequest]) (*connect.Response[v1.ListReviewsResponse], error) {
+	return c.listReviews.CallUnary(ctx, req)
+}
+
+// ListChangedFiles calls numinance.ports.scm.v1.ScmService.ListChangedFiles.
+func (c *scmServiceClient) ListChangedFiles(ctx context.Context, req *connect.Request[v1.ListChangedFilesRequest]) (*connect.Response[v1.ListChangedFilesResponse], error) {
+	return c.listChangedFiles.CallUnary(ctx, req)
+}
+
 // ScmServiceHandler is an implementation of the numinance.ports.scm.v1.ScmService service.
 type ScmServiceHandler interface {
 	// GetRepository returns what the release and profile contexts need to pin a Change: the default branch and the commit it points to now. The intake of a Change records default_branch_head as the protected base revision of the Change, so the profile and the policy are read from that commit and never from the candidate.
@@ -294,6 +429,22 @@ type ScmServiceHandler interface {
 	MergePullRequest(context.Context, *connect.Request[v1.MergePullRequestRequest]) (*connect.Response[v1.MergePullRequestResponse], error)
 	// SearchCode searches the default branch for text and returns paths, never content. The query is search text only, passed to the host as a parameter and never spliced into its query language.
 	SearchCode(context.Context, *connect.Request[v1.SearchCodeRequest]) (*connect.Response[v1.SearchCodeResponse], error)
+	// MarkReadyForReview turns a draft pull request into one ready for review, at the head the caller verified: a pull request whose head moved from expected_head_revision is FAILED_PRECONDITION, as is one that is not open. Idempotent: a pull request already ready for review is answered with already_ready set and nothing changes. MEDIUM, as OpenPullRequest: it publishes the candidate to reviewers and may request their review, and the merge stays a separate PRIVILEGED verb. Dry run checks the pull request, its state and its head, changes nothing and answers the pull request as it is.
+	MarkReadyForReview(context.Context, *connect.Request[v1.MarkReadyForReviewRequest]) (*connect.Response[v1.MarkReadyForReviewResponse], error)
+	// ListReviewComments lists the review comments of a pull request, one page at a time, ordered by creation time and then comment id, from `since` on when it is set. Every field of a comment is the host's claim and untrusted (file comment, Untrusted answers).
+	ListReviewComments(context.Context, *connect.Request[v1.ListReviewCommentsRequest]) (*connect.Response[v1.ListReviewCommentsResponse], error)
+	// ReplyToReviewComment adds one reply in the thread of a review comment, identified by the host's key: a replay answers the first reply and adds none. LOW, as CommentOnPullRequest: a reply changes no code, though it is visible to reviewers. No dry run: the reply is the whole effect, and a dry run would be the call.
+	ReplyToReviewComment(context.Context, *connect.Request[v1.ReplyToReviewCommentRequest]) (*connect.Response[v1.ReplyToReviewCommentResponse], error)
+	// ListCheckRuns lists the check runs of one commit, one page at a time, in the host's order. Names, summaries and links are untrusted; the release context never merges on a check it did not require.
+	ListCheckRuns(context.Context, *connect.Request[v1.ListCheckRunsRequest]) (*connect.Response[v1.ListCheckRunsResponse], error)
+	// GetMergeability reports whether the host can merge a pull request now and whether its head contains the head of its base branch. It is the read the self-heal loop takes before UpdateBranch; every field is the host's claim, and the release context never merges on it alone.
+	GetMergeability(context.Context, *connect.Request[v1.GetMergeabilityRequest]) (*connect.Response[v1.GetMergeabilityResponse], error)
+	// UpdateBranch brings the head branch of a pull request up to date with its base branch by a merge of the base or a rebase onto it, at the head the caller verified: a pull request whose head moved from expected_head_revision, that is not open or whose update conflicts is FAILED_PRECONDITION and nothing changes. The new head is a new candidate: the release context verifies it again before any merge. Idempotent by the host's key and by reconciliation: a head that already contains the base head is answered with already_up_to_date set and nothing changes. MEDIUM: it changes the candidate published to reviewers, and a rebase rewrites the head branch; protected branches are never a head branch of a Change. No dry run: whether the update conflicts is known only by trying it, GetMergeability is the read taken before it, and a refused update changes nothing.
+	UpdateBranch(context.Context, *connect.Request[v1.UpdateBranchRequest]) (*connect.Response[v1.UpdateBranchResponse], error)
+	// ListReviews lists the submitted reviews of a pull request, one page at a time, in the order the host recorded them and then by review id. A review not yet submitted (pending, visible only to its own author) is never listed. Every field is the host's claim and untrusted (file comment, Untrusted answers): a caller matches a reviewer by reviewer.id against the profile's authorised reviewers and allow-listed bots, never by login, and counts an approval of a head only from a review whose revision is that head. No evidence: a read records no receipt of its own, and the caller writes its own facts as events.
+	ListReviews(context.Context, *connect.Request[v1.ListReviewsRequest]) (*connect.Response[v1.ListReviewsResponse], error)
+	// ListChangedFiles lists the files a pull request changes against its base, one page at a time, ordered as the host orders them, with the head commit the list was read at. Paths only, never a diff or file content. A pull request with more changed files than the host can list (for GitHub, more than 3000) is FAILED with reason LIMIT_EXCEEDED on every page, so a partial list is never answered as whole. Every page names its head_revision, the head before and after the page was read: a head that moves while a page is read is FAILED_PRECONDITION and the caller reads again, and a caller that reads several pages and sees two heads starts over, since the pull request moved under it. No evidence: a read records no receipt of its own.
+	ListChangedFiles(context.Context, *connect.Request[v1.ListChangedFilesRequest]) (*connect.Response[v1.ListChangedFilesResponse], error)
 }
 
 // NewScmServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -375,6 +526,54 @@ func NewScmServiceHandler(svc ScmServiceHandler, opts ...connect.HandlerOption) 
 		connect.WithSchema(scmServiceMethods.ByName("SearchCode")),
 		connect.WithHandlerOptions(opts...),
 	)
+	scmServiceMarkReadyForReviewHandler := connect.NewUnaryHandler(
+		ScmServiceMarkReadyForReviewProcedure,
+		svc.MarkReadyForReview,
+		connect.WithSchema(scmServiceMethods.ByName("MarkReadyForReview")),
+		connect.WithHandlerOptions(opts...),
+	)
+	scmServiceListReviewCommentsHandler := connect.NewUnaryHandler(
+		ScmServiceListReviewCommentsProcedure,
+		svc.ListReviewComments,
+		connect.WithSchema(scmServiceMethods.ByName("ListReviewComments")),
+		connect.WithHandlerOptions(opts...),
+	)
+	scmServiceReplyToReviewCommentHandler := connect.NewUnaryHandler(
+		ScmServiceReplyToReviewCommentProcedure,
+		svc.ReplyToReviewComment,
+		connect.WithSchema(scmServiceMethods.ByName("ReplyToReviewComment")),
+		connect.WithHandlerOptions(opts...),
+	)
+	scmServiceListCheckRunsHandler := connect.NewUnaryHandler(
+		ScmServiceListCheckRunsProcedure,
+		svc.ListCheckRuns,
+		connect.WithSchema(scmServiceMethods.ByName("ListCheckRuns")),
+		connect.WithHandlerOptions(opts...),
+	)
+	scmServiceGetMergeabilityHandler := connect.NewUnaryHandler(
+		ScmServiceGetMergeabilityProcedure,
+		svc.GetMergeability,
+		connect.WithSchema(scmServiceMethods.ByName("GetMergeability")),
+		connect.WithHandlerOptions(opts...),
+	)
+	scmServiceUpdateBranchHandler := connect.NewUnaryHandler(
+		ScmServiceUpdateBranchProcedure,
+		svc.UpdateBranch,
+		connect.WithSchema(scmServiceMethods.ByName("UpdateBranch")),
+		connect.WithHandlerOptions(opts...),
+	)
+	scmServiceListReviewsHandler := connect.NewUnaryHandler(
+		ScmServiceListReviewsProcedure,
+		svc.ListReviews,
+		connect.WithSchema(scmServiceMethods.ByName("ListReviews")),
+		connect.WithHandlerOptions(opts...),
+	)
+	scmServiceListChangedFilesHandler := connect.NewUnaryHandler(
+		ScmServiceListChangedFilesProcedure,
+		svc.ListChangedFiles,
+		connect.WithSchema(scmServiceMethods.ByName("ListChangedFiles")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/numinance.ports.scm.v1.ScmService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case ScmServiceGetRepositoryProcedure:
@@ -401,6 +600,22 @@ func NewScmServiceHandler(svc ScmServiceHandler, opts ...connect.HandlerOption) 
 			scmServiceMergePullRequestHandler.ServeHTTP(w, r)
 		case ScmServiceSearchCodeProcedure:
 			scmServiceSearchCodeHandler.ServeHTTP(w, r)
+		case ScmServiceMarkReadyForReviewProcedure:
+			scmServiceMarkReadyForReviewHandler.ServeHTTP(w, r)
+		case ScmServiceListReviewCommentsProcedure:
+			scmServiceListReviewCommentsHandler.ServeHTTP(w, r)
+		case ScmServiceReplyToReviewCommentProcedure:
+			scmServiceReplyToReviewCommentHandler.ServeHTTP(w, r)
+		case ScmServiceListCheckRunsProcedure:
+			scmServiceListCheckRunsHandler.ServeHTTP(w, r)
+		case ScmServiceGetMergeabilityProcedure:
+			scmServiceGetMergeabilityHandler.ServeHTTP(w, r)
+		case ScmServiceUpdateBranchProcedure:
+			scmServiceUpdateBranchHandler.ServeHTTP(w, r)
+		case ScmServiceListReviewsProcedure:
+			scmServiceListReviewsHandler.ServeHTTP(w, r)
+		case ScmServiceListChangedFilesProcedure:
+			scmServiceListChangedFilesHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -456,4 +671,36 @@ func (UnimplementedScmServiceHandler) MergePullRequest(context.Context, *connect
 
 func (UnimplementedScmServiceHandler) SearchCode(context.Context, *connect.Request[v1.SearchCodeRequest]) (*connect.Response[v1.SearchCodeResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("numinance.ports.scm.v1.ScmService.SearchCode is not implemented"))
+}
+
+func (UnimplementedScmServiceHandler) MarkReadyForReview(context.Context, *connect.Request[v1.MarkReadyForReviewRequest]) (*connect.Response[v1.MarkReadyForReviewResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("numinance.ports.scm.v1.ScmService.MarkReadyForReview is not implemented"))
+}
+
+func (UnimplementedScmServiceHandler) ListReviewComments(context.Context, *connect.Request[v1.ListReviewCommentsRequest]) (*connect.Response[v1.ListReviewCommentsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("numinance.ports.scm.v1.ScmService.ListReviewComments is not implemented"))
+}
+
+func (UnimplementedScmServiceHandler) ReplyToReviewComment(context.Context, *connect.Request[v1.ReplyToReviewCommentRequest]) (*connect.Response[v1.ReplyToReviewCommentResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("numinance.ports.scm.v1.ScmService.ReplyToReviewComment is not implemented"))
+}
+
+func (UnimplementedScmServiceHandler) ListCheckRuns(context.Context, *connect.Request[v1.ListCheckRunsRequest]) (*connect.Response[v1.ListCheckRunsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("numinance.ports.scm.v1.ScmService.ListCheckRuns is not implemented"))
+}
+
+func (UnimplementedScmServiceHandler) GetMergeability(context.Context, *connect.Request[v1.GetMergeabilityRequest]) (*connect.Response[v1.GetMergeabilityResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("numinance.ports.scm.v1.ScmService.GetMergeability is not implemented"))
+}
+
+func (UnimplementedScmServiceHandler) UpdateBranch(context.Context, *connect.Request[v1.UpdateBranchRequest]) (*connect.Response[v1.UpdateBranchResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("numinance.ports.scm.v1.ScmService.UpdateBranch is not implemented"))
+}
+
+func (UnimplementedScmServiceHandler) ListReviews(context.Context, *connect.Request[v1.ListReviewsRequest]) (*connect.Response[v1.ListReviewsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("numinance.ports.scm.v1.ScmService.ListReviews is not implemented"))
+}
+
+func (UnimplementedScmServiceHandler) ListChangedFiles(context.Context, *connect.Request[v1.ListChangedFilesRequest]) (*connect.Response[v1.ListChangedFilesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("numinance.ports.scm.v1.ScmService.ListChangedFiles is not implemented"))
 }

@@ -1,0 +1,8 @@
+apiVersion: numinance.dev/v1
+kind: AdapterSelector
+metadata: {name: payments-messaging, scope: SCOPE_REPO}
+spec:
+  ports:
+    scm: {provider: dev.numinance.official/github, instance: main}
+    ticketing: {provider: dev.numinance.official/atlassian, instance: jira-pay}
+    messaging: {provider: dev.numinance.official/slack, instance: payments}

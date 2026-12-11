@@ -26,6 +26,9 @@ type Root struct {
 	// Extension runs "numi extension ..." with the arguments after "extension". The open build sets it to RunExtension
 	// (offline verification of the lockfile pins). When nil the command is unknown.
 	Extension func(ctx context.Context, args []string, stdout, stderr io.Writer) int
+	// Memory runs "numi memory ..." with the arguments after "memory". Both builds set it to RunMemory ("list" and "propose"). When nil
+	// the command is unknown.
+	Memory func(ctx context.Context, args []string, stdout, stderr io.Writer) int
 	// Version is printed by "numi version".
 	Version string
 	// Stdout and Stderr receive the output and the errors; nil discards.
@@ -58,6 +61,9 @@ func (r Root) Run(ctx context.Context, args []string) int {
 		if r.Extension != nil {
 			names = append(names, "extension")
 		}
+		if r.Memory != nil {
+			names = append(names, "memory")
+		}
 		names = append(names, "version")
 		_, _ = fmt.Fprintf(r.Stderr, "usage: numi <%s> [args]\n", strings.Join(names, "|"))
 		return ExitUsage
@@ -86,6 +92,10 @@ func (r Root) Run(ctx context.Context, args []string) int {
 	case "extension":
 		if r.Extension != nil {
 			return r.Extension(ctx, args[1:], r.Stdout, r.Stderr)
+		}
+	case "memory":
+		if r.Memory != nil {
+			return r.Memory(ctx, args[1:], r.Stdout, r.Stderr)
 		}
 	case "version":
 		_, _ = fmt.Fprintln(r.Stdout, r.Version)

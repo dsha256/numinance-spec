@@ -1,6 +1,7 @@
 package provider_test
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -176,6 +177,48 @@ func TestMergePullRequest_AMergedPullRequestIsBoundToTheVerifiedHeadAndBase(t *t
 			_, _, err := s.Direct(t.Context(), rpc+"MergePullRequest", &pluginv1.ActionContext{}, &scmv1.MergePullRequestRequest{Repository: replay.Repository, Number: 7, ExpectedHeadRevision: verified, ExpectedBaseBranch: tc.base})
 			if got := reason(t, err); got != tc.reason {
 				t.Errorf("MergePullRequest(%s) = %v, want %v", tc.name, got, tc.reason)
+			}
+		})
+	}
+}
+
+// A draft is requested only when the caller asks for one; the request of a ready pull request carries no draft field (scm 1.3.0).
+func TestOpenPullRequest_DraftIsSentOnlyWhenAsked(t *testing.T) {
+	t.Parallel()
+	head := strings.Repeat("a", 40)
+	for _, tc := range []struct {
+		name  string
+		draft bool
+	}{{"draft", true}, {"ready", false}} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			var posted map[string]any
+			tr := roundTripFunc(func(r *http.Request) (*http.Response, error) {
+				switch {
+				case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/pulls"):
+					if err := json.NewDecoder(r.Body).Decode(&posted); err != nil {
+						return nil, err
+					}
+					return answer(fmt.Sprintf(`{"number":7,"state":"open","draft":%t,"html_url":"https://github.com/acme/shop/pull/7","head":{"ref":"numinance/chg-1","sha":%q},"base":{"ref":"main"}}`, tc.draft, head)), nil
+				case strings.HasSuffix(r.URL.Path, "/pulls") && r.Method == http.MethodGet:
+					return answer(`[]`), nil
+				case strings.Contains(r.URL.Path, "/git/ref/heads/"):
+					return answer(fmt.Sprintf(`{"object":{"sha":%q}}`, head)), nil
+				}
+				return nil, fmt.Errorf("stop at %s", r.URL.Path)
+			})
+			s := provider.New(provider.PluginID, "sha256:0", provider.Transport{RT: tr}, &recordingHost{handle: "h"}, nil)
+			resp, _, err := s.Direct(t.Context(), rpc+"OpenPullRequest", &pluginv1.ActionContext{IdempotencyKey: "k"},
+				&scmv1.OpenPullRequestRequest{Repository: replay.Repository, HeadBranch: "numinance/chg-1", HeadRevision: head, BaseBranch: "main", Title: "t", Draft: tc.draft})
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, has := posted["draft"]
+			if has != tc.draft {
+				t.Errorf("request carried draft = %v, want %v (body %v)", has, tc.draft, posted)
+			}
+			if got := resp.(*scmv1.OpenPullRequestResponse).GetPullRequest().GetDraft(); got != tc.draft {
+				t.Errorf("answered draft = %v, want %v", got, tc.draft)
 			}
 		})
 	}

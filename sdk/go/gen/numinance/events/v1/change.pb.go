@@ -1,4 +1,4 @@
-// The events the change context publishes: exactly these ten, all .v1.
+// The events the change context publishes: exactly these eleven, all .v1 (ChangeAcknowledged since 1.3.0; received_at and plan_ready_at since 1.4.0).
 // Reference-only: ids, digests (numinance.types.v1.Digest), bounded counts and enum codes. Every message carries change_id, chg_ prefixed.
 // Field names and kinds are those of the change domain payloads, pinned by a test in the reference implementation. The kernel envelope's JSON payload is not the proto3 JSON form of these messages: a digest is its "sha256:<hex>" string and an enum is its kernel name (RiskClass "HIGH", ChangeState "PlanGate", DecisionOutcome "deny"); a relay that fills Any.value maps each field.
 
@@ -15,6 +15,8 @@ import (
 	v1 "github.com/numinance/numinance-spec/sdk/go/gen/numinance/types/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	durationpb "google.golang.org/protobuf/types/known/durationpb"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -26,6 +28,58 @@ const (
 	// Verify that runtime/protoimpl is sufficiently up-to-date.
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
+
+// EscalationReason is why a Change moved to CHANGE_STATE_ESCALATED (since 1.3.0). This enum may grow; a consumer
+// rejects a number it does not recognise, so a value added in a minor fails closed at older consumers.
+type EscalationReason int32
+
+const (
+	// ESCALATION_REASON_UNSPECIFIED means no reason was recorded; unlike other zero values it is accepted, because
+	// ChangeEscalated.v1 events published before 1.3.0 carry none.
+	EscalationReason_ESCALATION_REASON_UNSPECIFIED EscalationReason = 0
+	// ESCALATION_REASON_CLARIFICATION is the single precise clarifying question intake may ask, through the messaging port,
+	// from CHANGE_STATE_OPENED (design section 6). At most one per Change.
+	EscalationReason_ESCALATION_REASON_CLARIFICATION EscalationReason = 1
+)
+
+// Enum value maps for EscalationReason.
+var (
+	EscalationReason_name = map[int32]string{
+		0: "ESCALATION_REASON_UNSPECIFIED",
+		1: "ESCALATION_REASON_CLARIFICATION",
+	}
+	EscalationReason_value = map[string]int32{
+		"ESCALATION_REASON_UNSPECIFIED":   0,
+		"ESCALATION_REASON_CLARIFICATION": 1,
+	}
+)
+
+func (x EscalationReason) Enum() *EscalationReason {
+	p := new(EscalationReason)
+	*p = x
+	return p
+}
+
+func (x EscalationReason) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (EscalationReason) Descriptor() protoreflect.EnumDescriptor {
+	return file_numinance_events_v1_change_proto_enumTypes[0].Descriptor()
+}
+
+func (EscalationReason) Type() protoreflect.EnumType {
+	return &file_numinance_events_v1_change_proto_enumTypes[0]
+}
+
+func (x EscalationReason) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use EscalationReason.Descriptor instead.
+func (EscalationReason) EnumDescriptor() ([]byte, []int) {
+	return file_numinance_events_v1_change_proto_rawDescGZIP(), []int{0}
+}
 
 // ChangeOpened is the payload of ChangeOpened.v1: a Change was opened from an intent.
 type ChangeOpened struct {
@@ -109,6 +163,85 @@ func (x *ChangeOpened) GetTicketAbsent() bool {
 	return false
 }
 
+// ChangeAcknowledged is the payload of ChangeAcknowledged.v1 (since 1.3.0): the acknowledgement of an opened Change was
+// posted to the intake channel through the messaging port (target: within 60 seconds of intake, p95).
+type ChangeAcknowledged struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Change acknowledged, chg_ prefixed.
+	ChangeId string `protobuf:"bytes,1,opt,name=change_id,json=changeId,proto3" json:"change_id,omitempty"`
+	// Time from intake acceptance to the posted acknowledgement; non-negative, measured by the Engine clock. It feeds the
+	// acknowledgement latency funnel metric and is never a gate.
+	Latency *durationpb.Duration `protobuf:"bytes,2,opt,name=latency,proto3" json:"latency,omitempty"`
+	// When intake took the request, by the Engine clock (since 1.4.0). Unset on an event published before 1.4.0. The latency
+	// above runs from here.
+	ReceivedAt *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=received_at,json=receivedAt,proto3" json:"received_at,omitempty"`
+	// When the frozen plan the acknowledgement links was first seen (since 1.4.0). Unset when not recorded, and on an event
+	// published before 1.4.0. The acknowledgement waits for the plan, so this is at or after received_at; which of the two
+	// instants the 60 second bound runs from is a policy reading: it is held from received_at (latency above) and from plan_ready_at,
+	// and the acknowledgement time is received_at plus latency.
+	PlanReadyAt   *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=plan_ready_at,json=planReadyAt,proto3" json:"plan_ready_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ChangeAcknowledged) Reset() {
+	*x = ChangeAcknowledged{}
+	mi := &file_numinance_events_v1_change_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChangeAcknowledged) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChangeAcknowledged) ProtoMessage() {}
+
+func (x *ChangeAcknowledged) ProtoReflect() protoreflect.Message {
+	mi := &file_numinance_events_v1_change_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChangeAcknowledged.ProtoReflect.Descriptor instead.
+func (*ChangeAcknowledged) Descriptor() ([]byte, []int) {
+	return file_numinance_events_v1_change_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *ChangeAcknowledged) GetChangeId() string {
+	if x != nil {
+		return x.ChangeId
+	}
+	return ""
+}
+
+func (x *ChangeAcknowledged) GetLatency() *durationpb.Duration {
+	if x != nil {
+		return x.Latency
+	}
+	return nil
+}
+
+func (x *ChangeAcknowledged) GetReceivedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ReceivedAt
+	}
+	return nil
+}
+
+func (x *ChangeAcknowledged) GetPlanReadyAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.PlanReadyAt
+	}
+	return nil
+}
+
 // ChangeUnderstood is the payload of ChangeUnderstood.v1: the context bundle was resolved.
 type ChangeUnderstood struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -122,7 +255,7 @@ type ChangeUnderstood struct {
 
 func (x *ChangeUnderstood) Reset() {
 	*x = ChangeUnderstood{}
-	mi := &file_numinance_events_v1_change_proto_msgTypes[1]
+	mi := &file_numinance_events_v1_change_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -134,7 +267,7 @@ func (x *ChangeUnderstood) String() string {
 func (*ChangeUnderstood) ProtoMessage() {}
 
 func (x *ChangeUnderstood) ProtoReflect() protoreflect.Message {
-	mi := &file_numinance_events_v1_change_proto_msgTypes[1]
+	mi := &file_numinance_events_v1_change_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -147,7 +280,7 @@ func (x *ChangeUnderstood) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChangeUnderstood.ProtoReflect.Descriptor instead.
 func (*ChangeUnderstood) Descriptor() ([]byte, []int) {
-	return file_numinance_events_v1_change_proto_rawDescGZIP(), []int{1}
+	return file_numinance_events_v1_change_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *ChangeUnderstood) GetChangeId() string {
@@ -181,7 +314,7 @@ type ChangeClassified struct {
 
 func (x *ChangeClassified) Reset() {
 	*x = ChangeClassified{}
-	mi := &file_numinance_events_v1_change_proto_msgTypes[2]
+	mi := &file_numinance_events_v1_change_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -193,7 +326,7 @@ func (x *ChangeClassified) String() string {
 func (*ChangeClassified) ProtoMessage() {}
 
 func (x *ChangeClassified) ProtoReflect() protoreflect.Message {
-	mi := &file_numinance_events_v1_change_proto_msgTypes[2]
+	mi := &file_numinance_events_v1_change_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -206,7 +339,7 @@ func (x *ChangeClassified) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChangeClassified.ProtoReflect.Descriptor instead.
 func (*ChangeClassified) Descriptor() ([]byte, []int) {
-	return file_numinance_events_v1_change_proto_rawDescGZIP(), []int{2}
+	return file_numinance_events_v1_change_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *ChangeClassified) GetChangeId() string {
@@ -254,7 +387,7 @@ type PlanProduced struct {
 
 func (x *PlanProduced) Reset() {
 	*x = PlanProduced{}
-	mi := &file_numinance_events_v1_change_proto_msgTypes[3]
+	mi := &file_numinance_events_v1_change_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -266,7 +399,7 @@ func (x *PlanProduced) String() string {
 func (*PlanProduced) ProtoMessage() {}
 
 func (x *PlanProduced) ProtoReflect() protoreflect.Message {
-	mi := &file_numinance_events_v1_change_proto_msgTypes[3]
+	mi := &file_numinance_events_v1_change_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -279,7 +412,7 @@ func (x *PlanProduced) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlanProduced.ProtoReflect.Descriptor instead.
 func (*PlanProduced) Descriptor() ([]byte, []int) {
-	return file_numinance_events_v1_change_proto_rawDescGZIP(), []int{3}
+	return file_numinance_events_v1_change_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *PlanProduced) GetChangeId() string {
@@ -325,7 +458,7 @@ type PlanGateDecided struct {
 
 func (x *PlanGateDecided) Reset() {
 	*x = PlanGateDecided{}
-	mi := &file_numinance_events_v1_change_proto_msgTypes[4]
+	mi := &file_numinance_events_v1_change_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -337,7 +470,7 @@ func (x *PlanGateDecided) String() string {
 func (*PlanGateDecided) ProtoMessage() {}
 
 func (x *PlanGateDecided) ProtoReflect() protoreflect.Message {
-	mi := &file_numinance_events_v1_change_proto_msgTypes[4]
+	mi := &file_numinance_events_v1_change_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -350,7 +483,7 @@ func (x *PlanGateDecided) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlanGateDecided.ProtoReflect.Descriptor instead.
 func (*PlanGateDecided) Descriptor() ([]byte, []int) {
-	return file_numinance_events_v1_change_proto_rawDescGZIP(), []int{4}
+	return file_numinance_events_v1_change_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *PlanGateDecided) GetChangeId() string {
@@ -389,7 +522,7 @@ type CandidateAssembled struct {
 
 func (x *CandidateAssembled) Reset() {
 	*x = CandidateAssembled{}
-	mi := &file_numinance_events_v1_change_proto_msgTypes[5]
+	mi := &file_numinance_events_v1_change_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -401,7 +534,7 @@ func (x *CandidateAssembled) String() string {
 func (*CandidateAssembled) ProtoMessage() {}
 
 func (x *CandidateAssembled) ProtoReflect() protoreflect.Message {
-	mi := &file_numinance_events_v1_change_proto_msgTypes[5]
+	mi := &file_numinance_events_v1_change_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -414,7 +547,7 @@ func (x *CandidateAssembled) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CandidateAssembled.ProtoReflect.Descriptor instead.
 func (*CandidateAssembled) Descriptor() ([]byte, []int) {
-	return file_numinance_events_v1_change_proto_rawDescGZIP(), []int{5}
+	return file_numinance_events_v1_change_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *CandidateAssembled) GetChangeId() string {
@@ -444,14 +577,18 @@ type ChangeEscalated struct {
 	// Change escalated, chg_ prefixed.
 	ChangeId string `protobuf:"bytes,1,opt,name=change_id,json=changeId,proto3" json:"change_id,omitempty"`
 	// State the Change left; a consumer rejects CHANGE_STATE_UNSPECIFIED.
-	FromState     v1.ChangeState `protobuf:"varint,2,opt,name=from_state,json=fromState,proto3,enum=numinance.types.v1.ChangeState" json:"from_state,omitempty"`
+	FromState v1.ChangeState `protobuf:"varint,2,opt,name=from_state,json=fromState,proto3,enum=numinance.types.v1.ChangeState" json:"from_state,omitempty"`
+	// Why the Change escalated (since 1.3.0). ESCALATION_REASON_CLARIFICATION is the one precise clarifying question
+	// asked from CHANGE_STATE_OPENED. Unset on an event published before 1.3.0 and on an escalation whose reason has no
+	// value yet; a consumer treats unset as "no reason recorded", never as a clarification.
+	Reason        EscalationReason `protobuf:"varint,3,opt,name=reason,proto3,enum=numinance.events.v1.EscalationReason" json:"reason,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ChangeEscalated) Reset() {
 	*x = ChangeEscalated{}
-	mi := &file_numinance_events_v1_change_proto_msgTypes[6]
+	mi := &file_numinance_events_v1_change_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -463,7 +600,7 @@ func (x *ChangeEscalated) String() string {
 func (*ChangeEscalated) ProtoMessage() {}
 
 func (x *ChangeEscalated) ProtoReflect() protoreflect.Message {
-	mi := &file_numinance_events_v1_change_proto_msgTypes[6]
+	mi := &file_numinance_events_v1_change_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -476,7 +613,7 @@ func (x *ChangeEscalated) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChangeEscalated.ProtoReflect.Descriptor instead.
 func (*ChangeEscalated) Descriptor() ([]byte, []int) {
-	return file_numinance_events_v1_change_proto_rawDescGZIP(), []int{6}
+	return file_numinance_events_v1_change_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *ChangeEscalated) GetChangeId() string {
@@ -493,6 +630,13 @@ func (x *ChangeEscalated) GetFromState() v1.ChangeState {
 	return v1.ChangeState(0)
 }
 
+func (x *ChangeEscalated) GetReason() EscalationReason {
+	if x != nil {
+		return x.Reason
+	}
+	return EscalationReason_ESCALATION_REASON_UNSPECIFIED
+}
+
 // ChangeClosed is the payload of ChangeClosed.v1: the Change reached CHANGE_STATE_CLOSED.
 type ChangeClosed struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -506,7 +650,7 @@ type ChangeClosed struct {
 
 func (x *ChangeClosed) Reset() {
 	*x = ChangeClosed{}
-	mi := &file_numinance_events_v1_change_proto_msgTypes[7]
+	mi := &file_numinance_events_v1_change_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -518,7 +662,7 @@ func (x *ChangeClosed) String() string {
 func (*ChangeClosed) ProtoMessage() {}
 
 func (x *ChangeClosed) ProtoReflect() protoreflect.Message {
-	mi := &file_numinance_events_v1_change_proto_msgTypes[7]
+	mi := &file_numinance_events_v1_change_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -531,7 +675,7 @@ func (x *ChangeClosed) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChangeClosed.ProtoReflect.Descriptor instead.
 func (*ChangeClosed) Descriptor() ([]byte, []int) {
-	return file_numinance_events_v1_change_proto_rawDescGZIP(), []int{7}
+	return file_numinance_events_v1_change_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ChangeClosed) GetChangeId() string {
@@ -561,7 +705,7 @@ type ChangeAbandoned struct {
 
 func (x *ChangeAbandoned) Reset() {
 	*x = ChangeAbandoned{}
-	mi := &file_numinance_events_v1_change_proto_msgTypes[8]
+	mi := &file_numinance_events_v1_change_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -573,7 +717,7 @@ func (x *ChangeAbandoned) String() string {
 func (*ChangeAbandoned) ProtoMessage() {}
 
 func (x *ChangeAbandoned) ProtoReflect() protoreflect.Message {
-	mi := &file_numinance_events_v1_change_proto_msgTypes[8]
+	mi := &file_numinance_events_v1_change_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -586,7 +730,7 @@ func (x *ChangeAbandoned) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChangeAbandoned.ProtoReflect.Descriptor instead.
 func (*ChangeAbandoned) Descriptor() ([]byte, []int) {
-	return file_numinance_events_v1_change_proto_rawDescGZIP(), []int{8}
+	return file_numinance_events_v1_change_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ChangeAbandoned) GetChangeId() string {
@@ -616,7 +760,7 @@ type ChangeRolledBack struct {
 
 func (x *ChangeRolledBack) Reset() {
 	*x = ChangeRolledBack{}
-	mi := &file_numinance_events_v1_change_proto_msgTypes[9]
+	mi := &file_numinance_events_v1_change_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -628,7 +772,7 @@ func (x *ChangeRolledBack) String() string {
 func (*ChangeRolledBack) ProtoMessage() {}
 
 func (x *ChangeRolledBack) ProtoReflect() protoreflect.Message {
-	mi := &file_numinance_events_v1_change_proto_msgTypes[9]
+	mi := &file_numinance_events_v1_change_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -641,7 +785,7 @@ func (x *ChangeRolledBack) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChangeRolledBack.ProtoReflect.Descriptor instead.
 func (*ChangeRolledBack) Descriptor() ([]byte, []int) {
-	return file_numinance_events_v1_change_proto_rawDescGZIP(), []int{9}
+	return file_numinance_events_v1_change_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ChangeRolledBack) GetChangeId() string {
@@ -662,7 +806,7 @@ var File_numinance_events_v1_change_proto protoreflect.FileDescriptor
 
 const file_numinance_events_v1_change_proto_rawDesc = "" +
 	"\n" +
-	" numinance/events/v1/change.proto\x12\x13numinance.events.v1\x1a*numinance/annotations/v1/annotations.proto\x1a\x1enuminance/types/v1/types.proto\"\xb2\x02\n" +
+	" numinance/events/v1/change.proto\x12\x13numinance.events.v1\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a*numinance/annotations/v1/annotations.proto\x1a\x1enuminance/types/v1/types.proto\"\xb2\x02\n" +
 	"\fChangeOpened\x12(\n" +
 	"\tchange_id\x18\x01 \x01(\tB\v\x92\xb5\x18\a\n" +
 	"\x051.0.0R\bchangeId\x12L\n" +
@@ -674,7 +818,17 @@ const file_numinance_events_v1_change_proto_rawDesc = "" +
 	"\rticket_digest\x18\x04 \x01(\v2\x1a.numinance.types.v1.DigestB\v\x92\xb5\x18\a\n" +
 	"\x051.1.0R\fticketDigest\x120\n" +
 	"\rticket_absent\x18\x05 \x01(\bB\v\x92\xb5\x18\a\n" +
-	"\x051.1.0R\fticketAbsent\"\x99\x01\n" +
+	"\x051.1.0R\fticketAbsent\"\x97\x02\n" +
+	"\x12ChangeAcknowledged\x12(\n" +
+	"\tchange_id\x18\x01 \x01(\tB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\bchangeId\x12@\n" +
+	"\alatency\x18\x02 \x01(\v2\x19.google.protobuf.DurationB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\alatency\x12H\n" +
+	"\vreceived_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampB\v\x92\xb5\x18\a\n" +
+	"\x051.4.0R\n" +
+	"receivedAt\x12K\n" +
+	"\rplan_ready_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampB\v\x92\xb5\x18\a\n" +
+	"\x051.4.0R\vplanReadyAt\"\x99\x01\n" +
 	"\x10ChangeUnderstood\x12(\n" +
 	"\tchange_id\x18\x01 \x01(\tB\v\x92\xb5\x18\a\n" +
 	"\x051.0.0R\bchangeId\x12[\n" +
@@ -714,13 +868,15 @@ const file_numinance_events_v1_change_proto_rawDesc = "" +
 	"\x10candidate_digest\x18\x02 \x01(\v2\x1a.numinance.types.v1.DigestB\v\x92\xb5\x18\a\n" +
 	"\x051.0.0R\x0fcandidateDigest\x123\n" +
 	"\x0fwork_unit_count\x18\x03 \x01(\rB\v\x92\xb5\x18\a\n" +
-	"\x051.0.0R\rworkUnitCount\"\x88\x01\n" +
+	"\x051.0.0R\rworkUnitCount\"\xd4\x01\n" +
 	"\x0fChangeEscalated\x12(\n" +
 	"\tchange_id\x18\x01 \x01(\tB\v\x92\xb5\x18\a\n" +
 	"\x051.0.0R\bchangeId\x12K\n" +
 	"\n" +
 	"from_state\x18\x02 \x01(\x0e2\x1f.numinance.types.v1.ChangeStateB\v\x92\xb5\x18\a\n" +
-	"\x051.0.0R\tfromState\"\x85\x01\n" +
+	"\x051.0.0R\tfromState\x12J\n" +
+	"\x06reason\x18\x03 \x01(\x0e2%.numinance.events.v1.EscalationReasonB\v\x92\xb5\x18\a\n" +
+	"\x051.3.0R\x06reason\"\x85\x01\n" +
 	"\fChangeClosed\x12(\n" +
 	"\tchange_id\x18\x01 \x01(\tB\v\x92\xb5\x18\a\n" +
 	"\x051.0.0R\bchangeId\x12K\n" +
@@ -738,7 +894,10 @@ const file_numinance_events_v1_change_proto_rawDesc = "" +
 	"\x051.0.0R\bchangeId\x12K\n" +
 	"\n" +
 	"from_state\x18\x02 \x01(\x0e2\x1f.numinance.types.v1.ChangeStateB\v\x92\xb5\x18\a\n" +
-	"\x051.0.0R\tfromStateB\xe1\x01\n" +
+	"\x051.0.0R\tfromState*Z\n" +
+	"\x10EscalationReason\x12!\n" +
+	"\x1dESCALATION_REASON_UNSPECIFIED\x10\x00\x12#\n" +
+	"\x1fESCALATION_REASON_CLARIFICATION\x10\x01B\xe1\x01\n" +
 	"\x17com.numinance.events.v1B\vChangeProtoP\x01ZKgithub.com/numinance/numinance-spec/sdk/go/gen/numinance/events/v1;eventsv1\xa2\x02\x03NEX\xaa\x02\x13Numinance.Events.V1\xca\x02\x13Numinance\\Events\\V1\xe2\x02\x1fNuminance\\Events\\V1\\GPBMetadata\xea\x02\x15Numinance::Events::V1b\x06proto3"
 
 var (
@@ -753,42 +912,51 @@ func file_numinance_events_v1_change_proto_rawDescGZIP() []byte {
 	return file_numinance_events_v1_change_proto_rawDescData
 }
 
-var file_numinance_events_v1_change_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_numinance_events_v1_change_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_numinance_events_v1_change_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_numinance_events_v1_change_proto_goTypes = []any{
-	(*ChangeOpened)(nil),       // 0: numinance.events.v1.ChangeOpened
-	(*ChangeUnderstood)(nil),   // 1: numinance.events.v1.ChangeUnderstood
-	(*ChangeClassified)(nil),   // 2: numinance.events.v1.ChangeClassified
-	(*PlanProduced)(nil),       // 3: numinance.events.v1.PlanProduced
-	(*PlanGateDecided)(nil),    // 4: numinance.events.v1.PlanGateDecided
-	(*CandidateAssembled)(nil), // 5: numinance.events.v1.CandidateAssembled
-	(*ChangeEscalated)(nil),    // 6: numinance.events.v1.ChangeEscalated
-	(*ChangeClosed)(nil),       // 7: numinance.events.v1.ChangeClosed
-	(*ChangeAbandoned)(nil),    // 8: numinance.events.v1.ChangeAbandoned
-	(*ChangeRolledBack)(nil),   // 9: numinance.events.v1.ChangeRolledBack
-	(*v1.Digest)(nil),          // 10: numinance.types.v1.Digest
-	(v11.RiskClass)(0),         // 11: numinance.annotations.v1.RiskClass
-	(v1.DecisionOutcome)(0),    // 12: numinance.types.v1.DecisionOutcome
-	(v1.ChangeState)(0),        // 13: numinance.types.v1.ChangeState
+	(EscalationReason)(0),         // 0: numinance.events.v1.EscalationReason
+	(*ChangeOpened)(nil),          // 1: numinance.events.v1.ChangeOpened
+	(*ChangeAcknowledged)(nil),    // 2: numinance.events.v1.ChangeAcknowledged
+	(*ChangeUnderstood)(nil),      // 3: numinance.events.v1.ChangeUnderstood
+	(*ChangeClassified)(nil),      // 4: numinance.events.v1.ChangeClassified
+	(*PlanProduced)(nil),          // 5: numinance.events.v1.PlanProduced
+	(*PlanGateDecided)(nil),       // 6: numinance.events.v1.PlanGateDecided
+	(*CandidateAssembled)(nil),    // 7: numinance.events.v1.CandidateAssembled
+	(*ChangeEscalated)(nil),       // 8: numinance.events.v1.ChangeEscalated
+	(*ChangeClosed)(nil),          // 9: numinance.events.v1.ChangeClosed
+	(*ChangeAbandoned)(nil),       // 10: numinance.events.v1.ChangeAbandoned
+	(*ChangeRolledBack)(nil),      // 11: numinance.events.v1.ChangeRolledBack
+	(*v1.Digest)(nil),             // 12: numinance.types.v1.Digest
+	(*durationpb.Duration)(nil),   // 13: google.protobuf.Duration
+	(*timestamppb.Timestamp)(nil), // 14: google.protobuf.Timestamp
+	(v11.RiskClass)(0),            // 15: numinance.annotations.v1.RiskClass
+	(v1.DecisionOutcome)(0),       // 16: numinance.types.v1.DecisionOutcome
+	(v1.ChangeState)(0),           // 17: numinance.types.v1.ChangeState
 }
 var file_numinance_events_v1_change_proto_depIdxs = []int32{
-	10, // 0: numinance.events.v1.ChangeOpened.intent_digest:type_name -> numinance.types.v1.Digest
-	10, // 1: numinance.events.v1.ChangeOpened.ticket_digest:type_name -> numinance.types.v1.Digest
-	10, // 2: numinance.events.v1.ChangeUnderstood.context_bundle_digest:type_name -> numinance.types.v1.Digest
-	10, // 3: numinance.events.v1.ChangeClassified.profile_digest:type_name -> numinance.types.v1.Digest
-	11, // 4: numinance.events.v1.ChangeClassified.risk_class:type_name -> numinance.annotations.v1.RiskClass
-	10, // 5: numinance.events.v1.PlanProduced.plan_digest:type_name -> numinance.types.v1.Digest
-	11, // 6: numinance.events.v1.PlanProduced.risk_class:type_name -> numinance.annotations.v1.RiskClass
-	12, // 7: numinance.events.v1.PlanGateDecided.outcome:type_name -> numinance.types.v1.DecisionOutcome
-	10, // 8: numinance.events.v1.CandidateAssembled.candidate_digest:type_name -> numinance.types.v1.Digest
-	13, // 9: numinance.events.v1.ChangeEscalated.from_state:type_name -> numinance.types.v1.ChangeState
-	13, // 10: numinance.events.v1.ChangeClosed.from_state:type_name -> numinance.types.v1.ChangeState
-	13, // 11: numinance.events.v1.ChangeAbandoned.from_state:type_name -> numinance.types.v1.ChangeState
-	13, // 12: numinance.events.v1.ChangeRolledBack.from_state:type_name -> numinance.types.v1.ChangeState
-	13, // [13:13] is the sub-list for method output_type
-	13, // [13:13] is the sub-list for method input_type
-	13, // [13:13] is the sub-list for extension type_name
-	13, // [13:13] is the sub-list for extension extendee
-	0,  // [0:13] is the sub-list for field type_name
+	12, // 0: numinance.events.v1.ChangeOpened.intent_digest:type_name -> numinance.types.v1.Digest
+	12, // 1: numinance.events.v1.ChangeOpened.ticket_digest:type_name -> numinance.types.v1.Digest
+	13, // 2: numinance.events.v1.ChangeAcknowledged.latency:type_name -> google.protobuf.Duration
+	14, // 3: numinance.events.v1.ChangeAcknowledged.received_at:type_name -> google.protobuf.Timestamp
+	14, // 4: numinance.events.v1.ChangeAcknowledged.plan_ready_at:type_name -> google.protobuf.Timestamp
+	12, // 5: numinance.events.v1.ChangeUnderstood.context_bundle_digest:type_name -> numinance.types.v1.Digest
+	12, // 6: numinance.events.v1.ChangeClassified.profile_digest:type_name -> numinance.types.v1.Digest
+	15, // 7: numinance.events.v1.ChangeClassified.risk_class:type_name -> numinance.annotations.v1.RiskClass
+	12, // 8: numinance.events.v1.PlanProduced.plan_digest:type_name -> numinance.types.v1.Digest
+	15, // 9: numinance.events.v1.PlanProduced.risk_class:type_name -> numinance.annotations.v1.RiskClass
+	16, // 10: numinance.events.v1.PlanGateDecided.outcome:type_name -> numinance.types.v1.DecisionOutcome
+	12, // 11: numinance.events.v1.CandidateAssembled.candidate_digest:type_name -> numinance.types.v1.Digest
+	17, // 12: numinance.events.v1.ChangeEscalated.from_state:type_name -> numinance.types.v1.ChangeState
+	0,  // 13: numinance.events.v1.ChangeEscalated.reason:type_name -> numinance.events.v1.EscalationReason
+	17, // 14: numinance.events.v1.ChangeClosed.from_state:type_name -> numinance.types.v1.ChangeState
+	17, // 15: numinance.events.v1.ChangeAbandoned.from_state:type_name -> numinance.types.v1.ChangeState
+	17, // 16: numinance.events.v1.ChangeRolledBack.from_state:type_name -> numinance.types.v1.ChangeState
+	17, // [17:17] is the sub-list for method output_type
+	17, // [17:17] is the sub-list for method input_type
+	17, // [17:17] is the sub-list for extension type_name
+	17, // [17:17] is the sub-list for extension extendee
+	0,  // [0:17] is the sub-list for field type_name
 }
 
 func init() { file_numinance_events_v1_change_proto_init() }
@@ -801,13 +969,14 @@ func file_numinance_events_v1_change_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_numinance_events_v1_change_proto_rawDesc), len(file_numinance_events_v1_change_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   10,
+			NumEnums:      1,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
 		GoTypes:           file_numinance_events_v1_change_proto_goTypes,
 		DependencyIndexes: file_numinance_events_v1_change_proto_depIdxs,
+		EnumInfos:         file_numinance_events_v1_change_proto_enumTypes,
 		MessageInfos:      file_numinance_events_v1_change_proto_msgTypes,
 	}.Build()
 	File_numinance_events_v1_change_proto = out.File

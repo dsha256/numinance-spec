@@ -1,0 +1,58 @@
+// The events the profile context publishes (design section 9, row profile; section 8): ProfileResolved.v1,
+// ProfileDrifted.v1, DiscoveryDraftOpened.v1, ReadinessScored.v1. Every message is since 1.3.0.
+// Reference-only: ids, scope names, digests (numinance.types.v1.Digest), bounded numbers and enum codes. No kind
+// content, provenance detail or repository file enters.
+// Notifications only: a consumer re-reads the resolved profile through the profile context's driving port; a readiness
+// score on this event never raises an autonomy level, it can only lower the ceiling through AutonomyPolicy readiness_floors.
+syntax = "proto3";
+
+package numinance.events.v1;
+
+import "numinance/annotations/v1/annotations.proto";
+import "numinance/types/v1/types.proto";
+
+// ProfileResolved is the payload of ProfileResolved.v1: a component's profile was resolved and its digest computed.
+message ProfileResolved {
+  // Repository identifier the component belongs to, printable ASCII of at most 256 bytes.
+  string repository = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Component name, a closed token of at most 64 bytes; empty for a repository-level resolution.
+  string component = 2 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Digest of the resolved profile (profile_digest).
+  numinance.types.v1.Digest profile_digest = 3 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// ProfileDrifted is the payload of ProfileDrifted.v1: the profile a component resolves to now differs from the digest in
+// force (a kind or lockfile changed since the last resolution).
+message ProfileDrifted {
+  // Repository identifier, as in ProfileResolved.
+  string repository = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Component name, as in ProfileResolved.
+  string component = 2 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Digest of the profile in force before the drift.
+  numinance.types.v1.Digest previous_profile_digest = 3 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Digest the profile resolves to now.
+  numinance.types.v1.Digest profile_digest = 4 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// DiscoveryDraftOpened is the payload of DiscoveryDraftOpened.v1: numi discover drafted kinds for a repository and opened
+// a pull request with them.
+message DiscoveryDraftOpened {
+  // Repository identifier, as in ProfileResolved.
+  string repository = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Pull request number of the draft, 1 to 2^53-1.
+  uint64 pull_request_number = 2 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Digest of the drafted kind set.
+  numinance.types.v1.Digest draft_digest = 3 [(numinance.annotations.v1.field).since = "1.3.0"];
+}
+
+// ReadinessScored is the payload of ReadinessScored.v1: ComputeReadinessScore scored a repository.
+message ReadinessScored {
+  // Repository identifier, as in ProfileResolved.
+  string repository = 1 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Readiness score, 0 to 100; compared with AutonomyPolicy readiness_floors min_score.
+  uint32 score = 2 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Highest autonomy level the readiness floors allow at this score; unset when no readiness floor matched.
+  numinance.types.v1.AutonomyLevel max_level = 3 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // Digest of the score report artifact.
+  numinance.types.v1.Digest report_digest = 4 [(numinance.annotations.v1.field).since = "1.3.0"];
+}

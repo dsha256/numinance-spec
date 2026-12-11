@@ -39,6 +39,11 @@ type record struct {
 	signingDigest   [32]byte // sha256 of the canonical form without signature
 	decisionID      string
 	grantID         string
+	// The CR-002 fields of 1.3.0 that a rule reads.
+	enforcement     string
+	nativeSettings  string
+	managedSettings string
+	coAuthors       []string
 }
 
 func lifecycleActions() []string {
@@ -98,6 +103,8 @@ func decodeRecord(line []byte) (*record, error) {
 		corrects: n.s("corrects_record_hash"), previous: n.s("previous_record_hash"), hash: n.s("record_hash"),
 		profile: n.s("profile_digest"), policy: n.s("policy_bundle_digest"), signingKeyID: n.s("signing_key_id"),
 		decisionID: n.s("policy_decision_id"), grantID: n.s("grant_id"),
+		enforcement: n.s("network_enforcement"), nativeSettings: n.s("native_sandbox_settings_digest"),
+		managedSettings: n.s("managed_settings_digest"), coAuthors: n.strs("co_author_principals"),
 	}
 	if sig := n.s("signature"); sig != "" {
 		r.signature = decodeBase64(sig)
@@ -117,7 +124,9 @@ func checkRecordRules(r *record) error {
 	switch {
 	case (r.kind == "author-agent" || r.kind == "reviewer-agent") && r.runID == "":
 		return errors.New("agent actor without a run id")
-	case (r.sandboxProfile == "") != (r.sandboxDigest == ""):
+	case r.sandboxProfile == "host" && r.sandboxDigest != "":
+		return errors.New("host profile with a sandbox image digest")
+	case r.sandboxProfile != "host" && (r.sandboxProfile == "") != (r.sandboxDigest == ""):
 		return errors.New("sandbox profile and image digest are not both set")
 	case r.executor != "" && r.sandboxProfile == "":
 		return errors.New("executor without a sandbox")
@@ -129,6 +138,9 @@ func checkRecordRules(r *record) error {
 		return errors.New("a record corrects itself")
 	case len(r.signature) > 0 && (r.signingKeyID == "" || r.hash == ""):
 		return errors.New("signature without key id or record hash")
+	}
+	if err := checkRuntimeRules(r); err != nil {
+		return err
 	}
 	if isCapability(r.action) && (r.decisionID == "" || (r.grantID == "" && r.outcome != "denied")) {
 		return errors.New("capability record without a policy decision or grant")
@@ -142,4 +154,25 @@ func checkRecordRules(r *record) error {
 		return err
 	}
 	return checkTrajectoryRules(r)
+}
+
+// checkRuntimeRules applies the CR-002 rules of records-and-chain.md section 1 (added in 1.3.0): network enforcement and
+// the settings digests only with a sandbox profile; host carries both settings digests and harness enforcement, and
+// harness means host; co-author principals unique and in bytewise order.
+func checkRuntimeRules(r *record) error {
+	host := r.sandboxProfile == "host"
+	switch {
+	case r.sandboxProfile == "" && (r.enforcement != "" || r.nativeSettings != "" || r.managedSettings != ""):
+		return errors.New("network enforcement or settings digest without a sandbox profile")
+	case host && (r.nativeSettings == "" || r.managedSettings == ""):
+		return errors.New("host profile without both settings digests")
+	case host != (r.enforcement == "harness"):
+		return errors.New("harness enforcement is not exactly the host profile")
+	}
+	for i := 1; i < len(r.coAuthors); i++ {
+		if r.coAuthors[i-1] >= r.coAuthors[i] {
+			return errors.New("co-author principals not unique and sorted")
+		}
+	}
+	return nil
 }
