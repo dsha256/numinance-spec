@@ -9,6 +9,8 @@
 // Evidence: Run declares one record type, VerifierReport (fixed with the verification context before the first spec tag): a provider emits exactly one per call through HostService.EmitEvidence, a compact receipt of what the tool said, never the findings. Its payload is a google.protobuf.Struct of at most 16 KiB with the keys check (the check the config named), exit_code, output_bytes, output_sha256 (the digest of the raw tool output, so the evidence names what the tool said without storing it), findings (the count after merging by fingerprint) and replayed (true when a recorded output stood in for the tool). A call that ends SUCCEEDED without it is PARTIAL, and the verification context treats the layer as inconclusive. The design's evidence_refs are the ActionResult.evidence_ids of the terminal message (HostService.EmitEvidence), so a provider cannot name an artifact it did not emit.
 // Bounds: every string is at most 1024 bytes unless stated; output still out of bounds after the normalisation stated on a field is rejected, never truncated by the host; enums are closed, and zero and unknown numbers are rejected; a field unknown to the host's descriptor copy is rejected (plugin/v1 Invoke strict decoding), so a provider sends a field added in a later minor only when HandshakeRequest.spec_version is at least that minor or behind a negotiated capability. Printable means Unicode categories L, M, N, P, S and U+0020. A RunResponse is at most 1024 findings of at most about 2.6 KiB each, so it fits one Invoke message of at most 4 MiB. The host rejects a RunResponse that breaks a rule of this file and records the run as failed.
 // Receipt keys since 1.3.0: the VerifierReport payload may also carry command_sha256, tests_passed, tests_failed and screenshots, so a pull request's proof section can say what ran from receipts alone (commands, exit codes, test counts, screenshots). The keys of the payload are the proto field names of the VerifierReport message below, as protojson writes them with proto names; the payload stays a google.protobuf.Struct, and a host or reader built before 1.3.0 that does not know a key ignores it. A provider sends a 1.3.0 key only when HandshakeRequest.spec_version is at least 1.3.0.
+// Command verifiers since 1.4.0: running a command is a typed provider, never a string in configuration. A command verifier's config_ref content is a CommandConfig (protojson with proto names, unknown keys refused): a fixed CommandTemplate (an argument array, an environment allow-list, a working directory, a timeout and a declared output shape) whose typed slots the binding fills with validated arguments passed as data, never through a shell, and an optional TestSelection that maps changed files to the tests to run. The provider runs a template only when it comes from signed or owner-approved configuration: the official providers take the set of approved template digests from their launch configuration and refuse any other template INVALID_ARGUMENT before anything runs. A destructive step (a database reset, a drop, a wipe) runs only when the template names it as a literal in destructive_steps; no argument, enum value or test selection can add one. A template that runs candidate code needs the nested sandbox of this port; where it cannot be built the call ends UNAVAILABLE.
+// Remote-command verifier since 1.4.0: a command verifier whose CommandConfig sets remote runs the template on a remote test machine. Its candidate is a worktree pointer the host writes (the work unit's worktree and the commit recorded for it); the provider refuses a dirty worktree or one whose head is not that commit (CONFLICT), syncs the tree of that commit into the directory reserved for Numinance on the machine, runs the template there and returns findings and one VerifierReport whose remote_machine, synced_commit and residual_risk keys state where and what ran. It runs one job at a time per machine; a machine held by another run is CONFLICT. A sync or connection failure ends UNAVAILABLE, never SUCCEEDED, so the layer is inconclusive, never passed. A required interactive sign-in ends PERMISSION_DENIED, which the verification context escalates to a human. Exception to the sandbox rule above, for this provider only: its manifest names exactly one network intent (the machine, from the operator's launch configuration) and exactly one credential intent, verifier.remote.<machine>, whose handle the broker issues to the reviewer-identity run; the address and key reach the provider only through that handle, never through the candidate, the config or the author's harness, which has no shell, key or network route to the machine and cannot invoke this port. Agent-written tests still execute on that machine; residual_risk states it.
 // Every element is since 1.0.0 unless its annotation states another version.
 syntax = "proto3";
 
@@ -109,4 +111,125 @@ message VerifierReport {
   optional uint32 tests_failed = 9 [(numinance.annotations.v1.field).since = "1.3.0"];
   // The screenshots the tool captured, in the order of its report, at most 32: each artifact_ref is "screenshot/" and the path of the image relative to the tool's output directory, artifact_type is "image-png", and sha256 is the digest of the image bytes. The plugin protocol v1 has no upload, so a reference names what was captured; the image is retrievable only once a store holds an artifact with that digest, and a reader never takes the reference as proof that it does.
   repeated numinance.types.v1.Reference screenshots = 10 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // The remote test machine the template ran on, the machine id of RemoteTarget; unset for a check that ran locally.
+  optional string remote_machine = 11 [(numinance.annotations.v1.field).since = "1.4.0"];
+  // The full commit id whose tree was synced to the remote machine and tested; unset for a check that ran locally.
+  optional string synced_commit = 12 [(numinance.annotations.v1.field).since = "1.4.0"];
+  // A fixed token naming the risk the run leaves, such as "candidate-code-on-remote-machine" when agent-written tests executed on a remote test machine; unset when there is none to state.
+  optional string residual_risk = 13 [(numinance.annotations.v1.field).since = "1.4.0"];
+}
+
+// CommandConfig is the schema of the config_ref content of a command verifier (since 1.4.0): protojson with proto names, at most 64 KiB, unknown keys refused. It is never a request or a response of the port. The binding writes it; the template comes from signed or owner-approved configuration and the arguments are data.
+message CommandConfig {
+  // Required: the check the config names, 1 to 128 bytes matching ^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$; it is the check key of the VerifierReport and the prefix of every rule id the check reports.
+  string check = 1 [(numinance.annotations.v1.field).since = "1.4.0"];
+  // Required: the fixed command.
+  CommandTemplate template = 2 [(numinance.annotations.v1.field).since = "1.4.0"];
+  // The values of the template's slots, at most one entry per slot; a slot with no entry contributes no argument. A value is data: it is validated against its slot's type and becomes exactly one argument, never parsed by a shell.
+  repeated SlotValue arguments = 3 [(numinance.annotations.v1.field).since = "1.4.0"];
+  // The optional mapping from changed files to the tests to run; it fills the slot it names.
+  TestSelection test_selection = 4 [(numinance.annotations.v1.field).since = "1.4.0"];
+  // Set for the remote-command verifier only: the machine the template runs on.
+  RemoteTarget remote = 5 [(numinance.annotations.v1.field).since = "1.4.0"];
+}
+
+// CommandTemplate is one fixed command: the program and its argument array, never a shell string.
+message CommandTemplate {
+  // Required: the bare name of the executable, matching ^[A-Za-z0-9][A-Za-z0-9._+-]{0,127}$, found in the tool directories of the provider's launch configuration; never a path and never a shell.
+  string program = 1 [(numinance.annotations.v1.field).since = "1.4.0"];
+  // The argument array after the program, at most 256 elements, in order.
+  repeated TemplateArgument args = 2 [(numinance.annotations.v1.field).since = "1.4.0"];
+  // The names of the environment variables passed from the provider's launch environment, at most 64, each matching ^[A-Z_][A-Z0-9_]{0,127}$; a name of the loader (LD_*, DYLD_*), PATH, HOME, a shell start file or one that names a secret, token, password, key or agent socket is refused. Nothing of the candidate sets a value.
+  repeated string env_allow = 3 [(numinance.annotations.v1.field).since = "1.4.0"];
+  // The typed slots the args refer to, at most 32, unique by name.
+  repeated Slot slots = 4 [(numinance.annotations.v1.field).since = "1.4.0"];
+  // The working directory relative to the candidate root, '/'-separated, with no leading '/', no '\' and no empty, '.' or '..' segment; empty is the root.
+  string working_dir = 5 [(numinance.annotations.v1.field).since = "1.4.0"];
+  // Required: the bound of the run, 1 to 3600 seconds; at the bound the run ends FAILED (TIMEOUT).
+  uint32 timeout_seconds = 6 [(numinance.annotations.v1.field).since = "1.4.0"];
+  // Required: how the provider reads what the command reports.
+  OutputShape output = 7 [(numinance.annotations.v1.field).since = "1.4.0"];
+  // True when the command executes candidate code (tests, build scripts); it then runs only in the nested sandbox of this port, or remotely.
+  bool runs_candidate_code = 8 [(numinance.annotations.v1.field).since = "1.4.0"];
+  // The literal arguments of this template the owner names as destructive steps (a database reset), at most 16. A literal the provider recognises as destructive and that is not named here is refused, and no slot value may equal or contain one.
+  repeated string destructive_steps = 9 [(numinance.annotations.v1.field).since = "1.4.0"];
+}
+
+// TemplateArgument is one element of the argument array.
+message TemplateArgument {
+  // What the element is.
+  oneof kind {
+    // A fixed argument, 1 to 1024 bytes of printable characters.
+    string literal = 1 [(numinance.annotations.v1.field).since = "1.4.0"];
+    // The name of a slot of the template; it expands to the slot's values, each one argument, in order.
+    string slot = 2 [(numinance.annotations.v1.field).since = "1.4.0"];
+    // The path of the report file the provider reads for a JUNIT_XML output, in its private output directory (the <output> placeholder of command_sha256); true is the only value.
+    bool output_path = 3 [(numinance.annotations.v1.field).since = "1.4.0"];
+  }
+}
+
+// Slot is one typed hole of a template.
+message Slot {
+  // Required: matching ^[a-z][a-z0-9_]{0,63}$, unique in the template.
+  string name = 1 [(numinance.annotations.v1.field).since = "1.4.0"];
+  // Required: what a value may be.
+  SlotType type = 2 [(numinance.annotations.v1.field).since = "1.4.0"];
+  // For an ENUM slot, the values allowed, 1 to 64 of 1 to 128 printable bytes, none destructive; empty for any other type.
+  repeated string allowed = 3 [(numinance.annotations.v1.field).since = "1.4.0"];
+  // The most values the slot takes, 1 to 256.
+  uint32 max_values = 4 [(numinance.annotations.v1.field).since = "1.4.0"];
+}
+
+// SlotType is the closed set of what a slot value may be. Every value is since 1.4.0. No value may start with '-', so no value is read as an option.
+enum SlotType {
+  // SLOT_TYPE_UNSPECIFIED is the zero value; it is refused.
+  SLOT_TYPE_UNSPECIFIED = 0;
+  // SLOT_TYPE_PATH is a path relative to the candidate root, '/'-separated, printable, with no leading '/', no '\' and no empty, '.' or '..' segment.
+  SLOT_TYPE_PATH = 1;
+  // SLOT_TYPE_TEST_ID is a test identifier matching ^[A-Za-z0-9_][A-Za-z0-9_.:/\[\]=,+-]{0,511}$.
+  SLOT_TYPE_TEST_ID = 2;
+  // SLOT_TYPE_ENUM is one of the slot's allowed values.
+  SLOT_TYPE_ENUM = 3;
+}
+
+// SlotValue is the values of one slot.
+message SlotValue {
+  // Required: the slot's name.
+  string name = 1 [(numinance.annotations.v1.field).since = "1.4.0"];
+  // The values, at most the slot's max_values, each validated against the slot's type.
+  repeated string values = 2 [(numinance.annotations.v1.field).since = "1.4.0"];
+}
+
+// TestSelection maps the files a candidate changes to the tests to run. The selected tests are the union of the tests of every rule one of whose prefixes a changed path starts with. When a changed path matches no rule, or nothing is selected, the slot stays empty and the template runs its full suite: a selection never skips a test it cannot map.
+message TestSelection {
+  // Required: the TEST_ID or PATH slot the selection fills; the slot takes no SlotValue of its own.
+  string slot = 1 [(numinance.annotations.v1.field).since = "1.4.0"];
+  // The rules, at most 1024.
+  repeated TestSelectionRule rules = 2 [(numinance.annotations.v1.field).since = "1.4.0"];
+  // The paths the candidate changes, at most 20000, as the verification context reads them from the candidate artifact (never from an author's account of the change); the binding writes them.
+  repeated string changed_paths = 3 [(numinance.annotations.v1.field).since = "1.4.0"];
+}
+
+// TestSelectionRule is one mapping from changed paths to tests.
+message TestSelectionRule {
+  // Required: 1 to 64 path prefixes relative to the candidate root; a prefix ending in '/' is a directory, else an exact file.
+  repeated string path_prefixes = 1 [(numinance.annotations.v1.field).since = "1.4.0"];
+  // Required: 1 to 256 tests, each a valid value of the slot the selection fills.
+  repeated string tests = 2 [(numinance.annotations.v1.field).since = "1.4.0"];
+}
+
+// OutputShape is the closed set of how a command reports. Every value is since 1.4.0.
+enum OutputShape {
+  // OUTPUT_SHAPE_UNSPECIFIED is the zero value; it is refused.
+  OUTPUT_SHAPE_UNSPECIFIED = 0;
+  // OUTPUT_SHAPE_EXIT_CODE: exit 0 is no finding; any other exit is one finding of the check; a signal is a crash (FAILED).
+  OUTPUT_SHAPE_EXIT_CODE = 1;
+  // OUTPUT_SHAPE_JUNIT_XML: a JUnit XML report, at the output_path argument or on standard output; each failed or errored test case is one finding. A DOCTYPE, an entity or a report that does not parse is FAILED.
+  OUTPUT_SHAPE_JUNIT_XML = 2;
+}
+
+// RemoteTarget names the remote test machine of a remote-command verifier.
+message RemoteTarget {
+  // Required: the machine id, matching ^[a-z][a-z0-9-]{0,62}$; it must be the machine the provider was launched for, and it names the credential intent verifier.remote.<machine>.
+  string machine = 1 [(numinance.annotations.v1.field).since = "1.4.0"];
 }

@@ -44,7 +44,23 @@ The host enforces these on any provider; the kit runs them with a scripted provi
 
 ## Extended
 
-None in 1.0.0.
+### Remote (since 1.4.0)
+
+For a remote-command verifier only (`verifier.proto`, "Remote-command verifier since 1.4.0"). `RunRemote` in `remote.go` runs them
+against a `RemoteSubject`: the provider and a fake remote machine (`Machine`) that can stage each failure and counts the syncs and runs
+it saw. `command_kit_test.go` runs the CORE cases against the command verifier and the remote-command verifier, and these cases against
+the remote one, all in replay mode with a fake remote (`plugins/official/verifier-command`).
+
+| Id | Case | Expect |
+| --- | --- | --- |
+| REMOTE-001 | a clean worktree at its recorded commit holding the seeded violations | CORE-002 holds; the machine saw one sync and one run |
+| REMOTE-002 | a worktree with uncommitted changes; one whose head is not the recorded commit | CONFLICT for each; the machine saw nothing |
+| REMOTE-003 | the sync of the tree does not complete | UPSTREAM_UNAVAILABLE; the command never ran; never SUCCEEDED |
+| REMOTE-004 | the machine cannot be reached | UPSTREAM_UNAVAILABLE; never SUCCEEDED |
+| REMOTE-005 | the machine asks for an interactive sign-in | PERMISSION_DENIED, for escalation; never SUCCEEDED |
+| REMOTE-006 | another run holds the machine | CONFLICT; nothing synced |
+| REMOTE-007 | eight concurrent calls | all run, one at a time on the machine |
+| REMOTE-008 | a template the owner did not approve | INVALID_ARGUMENT; the machine saw nothing |
 
 ## Not covered by this kit
 
