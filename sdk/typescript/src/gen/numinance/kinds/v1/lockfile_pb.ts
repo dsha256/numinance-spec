@@ -19,10 +19,11 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file numinance/kinds/v1/lockfile.proto.
  */
 export const file_numinance_kinds_v1_lockfile: GenFile = /*@__PURE__*/
-  fileDesc("CiFudW1pbmFuY2Uva2luZHMvdjEvbG9ja2ZpbGUucHJvdG8SEm51bWluYW5jZS5raW5kcy52MSLbAgoITG9ja2ZpbGUSIAoLYXBpX3ZlcnNpb24YASABKAlCC5K1GAcKBTEuMS4wEhkKBGtpbmQYAiABKAlCC5K1GAcKBTEuMS4wEjsKCG1ldGFkYXRhGAMgASgLMhwubnVtaW5hbmNlLmtpbmRzLnYxLk1ldGFkYXRhQguStRgHCgUxLjEuMBI7CgRzcGVjGAQgASgLMiAubnVtaW5hbmNlLmtpbmRzLnYxLkxvY2tmaWxlU3BlY0ILkrUYBwoFMS4xLjASTQoKZXh0ZW5zaW9ucxgFIAMoCzIsLm51bWluYW5jZS5raW5kcy52MS5Mb2NrZmlsZS5FeHRlbnNpb25zRW50cnlCC5K1GAcKBTEuMS4wGkkKD0V4dGVuc2lvbnNFbnRyeRILCgNrZXkYASABKAkSJQoFdmFsdWUYAiABKAsyFi5nb29nbGUucHJvdG9idWYuVmFsdWU6AjgBIrsCCgxMb2NrZmlsZVNwZWMSRAoKZXh0ZW5zaW9ucxgBIAMoCzIjLm51bWluYW5jZS5raW5kcy52MS5Mb2NrZWRFeHRlbnNpb25CC5K1GAcKBTEuMS4wEpMBCg9rbm93bGVkZ2VfdG9vbHMYAiADKAsyJy5udW1pbmFuY2Uua2luZHMudjEuTG9ja2VkS25vd2xlZGdlVG9vbEJAkrUYPAoFMS4xLjASBTEuMy4wGixudW1pbmFuY2Uua2luZHMudjEuTG9ja2ZpbGVTcGVjLnBpbm5lZF90b29sc1IPa25vd2xlZGdlX3Rvb2xzEk8KDHBpbm5lZF90b29scxgDIAMoCzIeLm51bWluYW5jZS5raW5kcy52MS5Mb2NrZWRUb29sQguStRgHCgUxLjMuMFIMcGlubmVkX3Rvb2xzIqkCCg9Mb2NrZWRFeHRlbnNpb24SFwoCaWQYASABKAlCC5K1GAcKBTEuMS4wEhwKB3ZlcnNpb24YAiABKAlCC5K1GAcKBTEuMS4wEjcKBmRpZ2VzdBgDIAEoCzIaLm51bWluYW5jZS50eXBlcy52MS5EaWdlc3RCC5K1GAcKBTEuMS4wEhcKAmgxGAQgASgJQguStRgHCgUxLjEuMBIXCgJ6aBgFIAEoCUILkrUYBwoFMS4xLjASGwoGc2lnbmVyGAYgASgJQguStRgHCgUxLjEuMBJXChJwZXJtaXNzaW9uc19kaWdlc3QYByABKAsyGi5udW1pbmFuY2UudHlwZXMudjEuRGlnZXN0QguStRgHCgUxLjEuMFIScGVybWlzc2lvbnNfZGlnZXN0IogBChNMb2NrZWRLbm93bGVkZ2VUb29sEh8KCmNvbm5lY3Rpb24YASABKAlCC5K1GAcKBTEuMS4wEhkKBG5hbWUYAiABKAlCC5K1GAcKBTEuMS4wEjUKBGhhc2gYAyABKAsyGi5udW1pbmFuY2UudHlwZXMudjEuRGlnZXN0QguStRgHCgUxLjEuMCKcAQoKTG9ja2VkVG9vbBIbCgZwbHVnaW4YASABKAlCC5K1GAcKBTEuMy4wEh8KCmNvbm5lY3Rpb24YAiABKAlCC5K1GAcKBTEuMy4wEhkKBG5hbWUYAyABKAlCC5K1GAcKBTEuMy4wEjUKBGhhc2gYBCABKAsyGi5udW1pbmFuY2UudHlwZXMudjEuRGlnZXN0QguStRgHCgUxLjMuMELcAQoWY29tLm51bWluYW5jZS5raW5kcy52MUINTG9ja2ZpbGVQcm90b1ABWklnaXRodWIuY29tL251bWluYW5jZS9udW1pbmFuY2Utc3BlYy9zZGsvZ28vZ2VuL251bWluYW5jZS9raW5kcy92MTtraW5kc3YxogIDTktYqgISTnVtaW5hbmNlLktpbmRzLlYxygISTnVtaW5hbmNlXEtpbmRzXFYx4gIeTnVtaW5hbmNlXEtpbmRzXFYxXEdQQk1ldGFkYXRh6gIUTnVtaW5hbmNlOjpLaW5kczo6VjFiBnByb3RvMw", [file_google_protobuf_struct, file_numinance_annotations_v1_annotations, file_numinance_kinds_v1_meta, file_numinance_types_v1_types]);
+  fileDesc("CiFudW1pbmFuY2Uva2luZHMvdjEvbG9ja2ZpbGUucHJvdG8SEm51bWluYW5jZS5raW5kcy52MSLbAgoITG9ja2ZpbGUSIAoLYXBpX3ZlcnNpb24YASABKAlCC5K1GAcKBTEuMS4wEhkKBGtpbmQYAiABKAlCC5K1GAcKBTEuMS4wEjsKCG1ldGFkYXRhGAMgASgLMhwubnVtaW5hbmNlLmtpbmRzLnYxLk1ldGFkYXRhQguStRgHCgUxLjEuMBI7CgRzcGVjGAQgASgLMiAubnVtaW5hbmNlLmtpbmRzLnYxLkxvY2tmaWxlU3BlY0ILkrUYBwoFMS4xLjASTQoKZXh0ZW5zaW9ucxgFIAMoCzIsLm51bWluYW5jZS5raW5kcy52MS5Mb2NrZmlsZS5FeHRlbnNpb25zRW50cnlCC5K1GAcKBTEuMS4wGkkKD0V4dGVuc2lvbnNFbnRyeRILCgNrZXkYASABKAkSJQoFdmFsdWUYAiABKAsyFi5nb29nbGUucHJvdG9idWYuVmFsdWU6AjgBIvcCCgxMb2NrZmlsZVNwZWMSRAoKZXh0ZW5zaW9ucxgBIAMoCzIjLm51bWluYW5jZS5raW5kcy52MS5Mb2NrZWRFeHRlbnNpb25CC5K1GAcKBTEuMS4wEpMBCg9rbm93bGVkZ2VfdG9vbHMYAiADKAsyJy5udW1pbmFuY2Uua2luZHMudjEuTG9ja2VkS25vd2xlZGdlVG9vbEJAkrUYPAoFMS4xLjASBTEuMy4wGixudW1pbmFuY2Uua2luZHMudjEuTG9ja2ZpbGVTcGVjLnBpbm5lZF90b29sc1IPa25vd2xlZGdlX3Rvb2xzEk8KDHBpbm5lZF90b29scxgDIAMoCzIeLm51bWluYW5jZS5raW5kcy52MS5Mb2NrZWRUb29sQguStRgHCgUxLjMuMFIMcGlubmVkX3Rvb2xzEjoKBXBhY2tzGAQgAygLMh4ubnVtaW5hbmNlLmtpbmRzLnYxLkxvY2tlZFBhY2tCC5K1GAcKBTEuNC4wIn4KCkxvY2tlZFBhY2sSGQoEbmFtZRgBIAEoCUILkrUYBwoFMS40LjASHAoHdmVyc2lvbhgCIAEoCUILkrUYBwoFMS40LjASNwoGZGlnZXN0GAMgASgLMhoubnVtaW5hbmNlLnR5cGVzLnYxLkRpZ2VzdEILkrUYBwoFMS40LjAiqQIKD0xvY2tlZEV4dGVuc2lvbhIXCgJpZBgBIAEoCUILkrUYBwoFMS4xLjASHAoHdmVyc2lvbhgCIAEoCUILkrUYBwoFMS4xLjASNwoGZGlnZXN0GAMgASgLMhoubnVtaW5hbmNlLnR5cGVzLnYxLkRpZ2VzdEILkrUYBwoFMS4xLjASFwoCaDEYBCABKAlCC5K1GAcKBTEuMS4wEhcKAnpoGAUgASgJQguStRgHCgUxLjEuMBIbCgZzaWduZXIYBiABKAlCC5K1GAcKBTEuMS4wElcKEnBlcm1pc3Npb25zX2RpZ2VzdBgHIAEoCzIaLm51bWluYW5jZS50eXBlcy52MS5EaWdlc3RCC5K1GAcKBTEuMS4wUhJwZXJtaXNzaW9uc19kaWdlc3QiiAEKE0xvY2tlZEtub3dsZWRnZVRvb2wSHwoKY29ubmVjdGlvbhgBIAEoCUILkrUYBwoFMS4xLjASGQoEbmFtZRgCIAEoCUILkrUYBwoFMS4xLjASNQoEaGFzaBgDIAEoCzIaLm51bWluYW5jZS50eXBlcy52MS5EaWdlc3RCC5K1GAcKBTEuMS4wIpwBCgpMb2NrZWRUb29sEhsKBnBsdWdpbhgBIAEoCUILkrUYBwoFMS4zLjASHwoKY29ubmVjdGlvbhgCIAEoCUILkrUYBwoFMS4zLjASGQoEbmFtZRgDIAEoCUILkrUYBwoFMS4zLjASNQoEaGFzaBgEIAEoCzIaLm51bWluYW5jZS50eXBlcy52MS5EaWdlc3RCC5K1GAcKBTEuMy4wQtwBChZjb20ubnVtaW5hbmNlLmtpbmRzLnYxQg1Mb2NrZmlsZVByb3RvUAFaSWdpdGh1Yi5jb20vbnVtaW5hbmNlL251bWluYW5jZS1zcGVjL3Nkay9nby9nZW4vbnVtaW5hbmNlL2tpbmRzL3YxO2tpbmRzdjGiAgNOS1iqAhJOdW1pbmFuY2UuS2luZHMuVjHKAhJOdW1pbmFuY2VcS2luZHNcVjHiAh5OdW1pbmFuY2VcS2luZHNcVjFcR1BCTWV0YWRhdGHqAhROdW1pbmFuY2U6OktpbmRzOjpWMWIGcHJvdG8z", [file_google_protobuf_struct, file_numinance_annotations_v1_annotations, file_numinance_kinds_v1_meta, file_numinance_types_v1_types]);
 
 /**
- * Lockfile is the document .numinance.lock.yaml at the repository root: it pins every installed extension and every
+ * Lockfile is the document .numinance.lock.yaml at the repository root: it pins every installed extension, every stack
+ * pack a resolved profile extends and every
  * approved knowledge tool inventory (design section 8 row Lockfile, section 17 "Governed install"). The install flow
  * writes it; a person reviews it in a pull request and never types a hash. It holds no credential and no extension
  * content. Install and load fail closed on any mismatch between a pin and what is installed.
@@ -104,6 +105,14 @@ export type LockfileSpec = Message<"numinance.kinds.v1.LockfileSpec"> & {
    * @generated from field: repeated numinance.kinds.v1.LockedTool pinned_tools = 3 [json_name = "pinned_tools"];
    */
   pinnedTools: LockedTool[];
+
+  /**
+   * packs are the stack packs a resolved profile extends (design section 8, ADR 0095), unique by name and written sorted
+   * by it by numi pack lock. Absent or empty means no pack is pinned.
+   *
+   * @generated from field: repeated numinance.kinds.v1.LockedPack packs = 4;
+   */
+  packs: LockedPack[];
 };
 
 /**
@@ -112,6 +121,41 @@ export type LockfileSpec = Message<"numinance.kinds.v1.LockfileSpec"> & {
  */
 export const LockfileSpecSchema: GenMessage<LockfileSpec> = /*@__PURE__*/
   messageDesc(file_numinance_kinds_v1_lockfile, 1);
+
+/**
+ * LockedPack pins one stack pack by the digest of its manifest as resolved.
+ *
+ * @generated from message numinance.kinds.v1.LockedPack
+ */
+export type LockedPack = Message<"numinance.kinds.v1.LockedPack"> & {
+  /**
+   * name is the pack's metadata.name, ASCII segments.
+   *
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * version is the pack's strict x.y.z version.
+   *
+   * @generated from field: string version = 2;
+   */
+  version: string;
+
+  /**
+   * digest is the digest of the pack manifest.
+   *
+   * @generated from field: numinance.types.v1.Digest digest = 3;
+   */
+  digest?: Digest | undefined;
+};
+
+/**
+ * Describes the message numinance.kinds.v1.LockedPack.
+ * Use `create(LockedPackSchema)` to create a new message.
+ */
+export const LockedPackSchema: GenMessage<LockedPack> = /*@__PURE__*/
+  messageDesc(file_numinance_kinds_v1_lockfile, 2);
 
 /**
  * LockedExtension pins one extension version by what was verified at install, never by what its manifest declares.
@@ -177,7 +221,7 @@ export type LockedExtension = Message<"numinance.kinds.v1.LockedExtension"> & {
  * Use `create(LockedExtensionSchema)` to create a new message.
  */
 export const LockedExtensionSchema: GenMessage<LockedExtension> = /*@__PURE__*/
-  messageDesc(file_numinance_kinds_v1_lockfile, 2);
+  messageDesc(file_numinance_kinds_v1_lockfile, 3);
 
 /**
  * LockedKnowledgeTool pins one tool of a knowledge connection by the hash of its canonicalised description, schemas and
@@ -213,7 +257,7 @@ export type LockedKnowledgeTool = Message<"numinance.kinds.v1.LockedKnowledgeToo
  * Use `create(LockedKnowledgeToolSchema)` to create a new message.
  */
 export const LockedKnowledgeToolSchema: GenMessage<LockedKnowledgeTool> = /*@__PURE__*/
-  messageDesc(file_numinance_kinds_v1_lockfile, 3);
+  messageDesc(file_numinance_kinds_v1_lockfile, 4);
 
 /**
  * LockedTool pins one tool of one plugin connection by the hash of its canonicalised description, schemas and
@@ -258,5 +302,5 @@ export type LockedTool = Message<"numinance.kinds.v1.LockedTool"> & {
  * Use `create(LockedToolSchema)` to create a new message.
  */
 export const LockedToolSchema: GenMessage<LockedTool> = /*@__PURE__*/
-  messageDesc(file_numinance_kinds_v1_lockfile, 4);
+  messageDesc(file_numinance_kinds_v1_lockfile, 5);
 

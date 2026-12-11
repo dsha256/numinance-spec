@@ -1,0 +1,152 @@
+// Key spelling, json_name and the checks the loader adds to the schema: see meta.proto.
+syntax = "proto3";
+
+package numinance.kinds.v1;
+
+import "google/protobuf/struct.proto";
+import "numinance/annotations/v1/annotations.proto";
+import "numinance/kinds/v1/meta.proto";
+import "numinance/types/v1/types.proto";
+
+// StackPack is the signed manifest of one stack pack (design sections 2, 8 and 17, ADR 0095): a declarative,
+// parameterised bill of materials for one stack concept, such as a language toolchain with its verifiers and playbooks or
+// a set of change conventions. It pins its components by digest and carries no executable code and no shell string: code
+// lives only in typed providers. A pack adds no authority of its own; each component keeps the rules of its class. A
+// profile selects a pack through SDLCProfileSpec.extends, by digest, and only fills its parameters. The loader refuses a
+// metadata.scope other than SCOPE_ORG; the profile context gives a pack authority only when it was loaded from a protected
+// path or a signed policy bundle.
+message StackPack {
+  // api_version is required and is "numinance.dev/v1".
+  string api_version = 1 [(numinance.annotations.v1.field).since = "1.4.0"];
+  // kind is required and is "StackPack".
+  string kind = 2 [(numinance.annotations.v1.field).since = "1.4.0"];
+  // metadata is required; metadata.name is the pack name, ASCII segments, which a profile's extends names.
+  Metadata metadata = 3 [(numinance.annotations.v1.field).since = "1.4.0"];
+  // spec is required; the loader enforces it, the schema cannot.
+  StackPackSpec spec = 4 [(numinance.annotations.v1.field).since = "1.4.0"];
+  // extensions holds vendor or customer data under reverse-DNS keys; the Engine never reads it. No string in it may be
+  // shell-shaped, as for every other string of a pack.
+  map<string, google.protobuf.Value> extensions = 5 [(numinance.annotations.v1.field).since = "1.4.0"];
+}
+
+// StackPackSpec is the bill of materials and the parameter schema of one pack.
+message StackPackSpec {
+  // version is required: the pack's strict x.y.z version.
+  string version = 1 [(numinance.annotations.v1.field).since = "1.4.0"];
+  // owner is required: the named owner of the pack, one line without a shell metacharacter. A pack without a named owner
+  // cannot be published.
+  string owner = 2 [(numinance.annotations.v1.field).since = "1.4.0"];
+  // params_schema is the parameter schema: one entry per key a profile may or must fill. A key is a token (lower-case
+  // ASCII letters, digits and ". _ -", starting with a letter or digit). Every key has a key class.
+  map<string, PackParam> params_schema = 3 [json_name = "params_schema", (numinance.annotations.v1.field).since = "1.4.0"];
+  // requires_ports names the ports the pack needs a provider for, unique tokens such as "scm" or "verifier".
+  repeated string requires_ports = 4 [json_name = "requires_ports", (numinance.annotations.v1.field).since = "1.4.0"];
+  // compat is required: the Numinance versions the pack supports.
+  PackCompat compat = 5 [(numinance.annotations.v1.field).since = "1.4.0"];
+  // components is required and non-empty: the parts every profile that extends the pack gets, unique by kind and name
+  // together with optional_components.
+  repeated PackComponent components = 6 [(numinance.annotations.v1.field).since = "1.4.0"];
+  // optional_components are the parts a profile selects by name (SDLCProfile extends[].optional_components), so two packs
+  // for one language share everything except what differs. Absent or empty means none.
+  repeated PackComponent optional_components = 7 [json_name = "optional_components", (numinance.annotations.v1.field).since = "1.4.0"];
+}
+
+// KeyClass is the class of one parameter key of a pack. This enum may grow; a resolver that does not know a value refuses
+// the pack.
+enum KeyClass {
+  // KEY_CLASS_UNSPECIFIED is the zero value; the loader refuses it, so every key is classed.
+  KEY_CLASS_UNSPECIFIED = 0;
+  // KEY_CLASS_PARAMETER is a value the profile must fill at any scope; the pack gives no default.
+  KEY_CLASS_PARAMETER = 1;
+  // KEY_CLASS_DEFAULT is a value the pack defaults and any scope may set.
+  KEY_CLASS_DEFAULT = 2;
+  // KEY_CLASS_FLOOR is a value the pack fixes and only the organisation scope may set; set from repository or component
+  // scope it is a resolution error.
+  KEY_CLASS_FLOOR = 3;
+}
+
+// ParamType is the type of one parameter value. This enum may grow; a resolver that does not know a value refuses the pack.
+enum ParamType {
+  // PARAM_TYPE_UNSPECIFIED is the zero value; the loader refuses it.
+  PARAM_TYPE_UNSPECIFIED = 0;
+  // PARAM_TYPE_STRING is one line of text without a shell metacharacter, at most max_bytes bytes.
+  PARAM_TYPE_STRING = 1;
+  // PARAM_TYPE_INTEGER is a whole number from -2^53+1 to 2^53-1.
+  PARAM_TYPE_INTEGER = 2;
+  // PARAM_TYPE_BOOLEAN is true or false.
+  PARAM_TYPE_BOOLEAN = 3;
+  // PARAM_TYPE_STRING_LIST is a list of at most 64 strings, each with the rule of PARAM_TYPE_STRING.
+  PARAM_TYPE_STRING_LIST = 4;
+  // PARAM_TYPE_PATTERN is an RE2 regular expression, one line of at most max_bytes bytes that compiles. It is matched by a
+  // typed provider and never passed to a shell.
+  PARAM_TYPE_PATTERN = 5;
+}
+
+// PackParam is the schema of one parameter key.
+message PackParam {
+  // key_class is required and not KEY_CLASS_UNSPECIFIED.
+  KeyClass key_class = 1 [json_name = "key_class", (numinance.annotations.v1.field).since = "1.4.0"];
+  // type is required and not PARAM_TYPE_UNSPECIFIED.
+  ParamType type = 2 [(numinance.annotations.v1.field).since = "1.4.0"];
+  // default_value is the pack's value of a KEY_CLASS_DEFAULT or KEY_CLASS_FLOOR key, required for those and refused for a
+  // KEY_CLASS_PARAMETER key. It obeys type, allowed and max_bytes.
+  google.protobuf.Value default_value = 3 [json_name = "default_value", (numinance.annotations.v1.field).since = "1.4.0"];
+  // allowed, when non-empty, is the closed set of values a string or each element of a string list may take, unique.
+  repeated string allowed = 4 [(numinance.annotations.v1.field).since = "1.4.0"];
+  // max_bytes bounds a string, pattern or string-list element, 1 to 4096; absent means 256.
+  optional uint32 max_bytes = 5 [json_name = "max_bytes", (numinance.annotations.v1.field).since = "1.4.0"];
+}
+
+// PackCompat is the range of Numinance versions a pack supports.
+message PackCompat {
+  // min_version is required: the lowest supported Numinance version, strict x.y.z, inclusive.
+  string min_version = 1 [json_name = "min_version", (numinance.annotations.v1.field).since = "1.4.0"];
+  // below_version is the first unsupported Numinance version, strict x.y.z, exclusive and above min_version; absent means
+  // no upper bound.
+  optional string below_version = 2 [json_name = "below_version", (numinance.annotations.v1.field).since = "1.4.0"];
+}
+
+// PackComponentKind is the class of a pack component (design section 17, class table). Only declarative classes exist,
+// so a pack cannot list executable code. This enum may grow only by a declarative class.
+enum PackComponentKind {
+  // PACK_COMPONENT_KIND_UNSPECIFIED is the zero value; the loader refuses it.
+  PACK_COMPONENT_KIND_UNSPECIFIED = 0;
+  // PACK_COMPONENT_KIND_PLAYBOOK is a Playbook kind document.
+  PACK_COMPONENT_KIND_PLAYBOOK = 1;
+  // PACK_COMPONENT_KIND_LANGUAGE_TOOLCHAIN is a LanguageToolchain kind document.
+  PACK_COMPONENT_KIND_LANGUAGE_TOOLCHAIN = 2;
+  // PACK_COMPONENT_KIND_ARCHITECTURE_PACK is an ArchitecturePack kind document.
+  PACK_COMPONENT_KIND_ARCHITECTURE_PACK = 3;
+  // PACK_COMPONENT_KIND_CONTROL_PACK is a ControlPack kind document.
+  PACK_COMPONENT_KIND_CONTROL_PACK = 4;
+  // PACK_COMPONENT_KIND_SKILL is a skill in the Agent Skills format (SKILL.md and its folder).
+  PACK_COMPONENT_KIND_SKILL = 5;
+  // PACK_COMPONENT_KIND_OVERLAY is a signed governance overlay of a plugin.
+  PACK_COMPONENT_KIND_OVERLAY = 6;
+}
+
+// PackComponent pins one component of a pack by digest.
+message PackComponent {
+  // kind is required and not PACK_COMPONENT_KIND_UNSPECIFIED.
+  PackComponentKind kind = 1 [(numinance.annotations.v1.field).since = "1.4.0"];
+  // name is required, ASCII segments: the metadata.name of a kind document, or the name of a skill or overlay.
+  string name = 2 [(numinance.annotations.v1.field).since = "1.4.0"];
+  // digest is required: the content digest of the component; a tag or a name alone never pins a component.
+  numinance.types.v1.Digest digest = 3 [(numinance.annotations.v1.field).since = "1.4.0"];
+}
+
+// PackReference is one pack a profile extends (SDLCProfileSpec.extends): the pack by name and digest, and the values the
+// profile fills. A reference without a digest (a tag-only reference) is refused.
+message PackReference {
+  // pack is required: the pack's metadata.name, ASCII segments; a tag such as "name:1.2" or "name@latest" is refused.
+  string pack = 1 [(numinance.annotations.v1.field).since = "1.4.0"];
+  // digest is required: the digest of the pack manifest the profile extends.
+  numinance.types.v1.Digest digest = 2 [(numinance.annotations.v1.field).since = "1.4.0"];
+  // params fills the pack's parameter keys; a key the pack's schema does not declare is refused (a profile fills
+  // parameters and never patches pack content), and a floor-class key set below the organisation scope fails resolution.
+  // Keys are tokens; values obey the key's type.
+  map<string, google.protobuf.Value> params = 3 [(numinance.annotations.v1.field).since = "1.4.0"];
+  // optional_components selects optional components of the pack by name, unique. A narrower scope adds names, never
+  // removes one.
+  repeated string optional_components = 4 [json_name = "optional_components", (numinance.annotations.v1.field).since = "1.4.0"];
+}

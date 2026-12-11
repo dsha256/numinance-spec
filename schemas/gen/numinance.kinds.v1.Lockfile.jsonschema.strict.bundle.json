@@ -73,6 +73,31 @@
       "title": "Locked Knowledge Tool",
       "type": "object"
     },
+    "numinance.kinds.v1.LockedPack.jsonschema.strict.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "LockedPack pins one stack pack by the digest of its manifest as resolved.",
+      "properties": {
+        "digest": {
+          "$ref": "#/$defs/numinance.types.v1.Digest.jsonschema.strict.json",
+          "description": "digest is the digest of the pack manifest."
+        },
+        "name": {
+          "description": "name is the pack's metadata.name, ASCII segments.",
+          "type": "string"
+        },
+        "version": {
+          "description": "version is the pack's strict x.y.z version.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version"
+      ],
+      "title": "Locked Pack",
+      "type": "object"
+    },
     "numinance.kinds.v1.LockedTool.jsonschema.strict.json": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -106,7 +131,7 @@
     "numinance.kinds.v1.Lockfile.jsonschema.strict.json": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
-      "description": "Lockfile is the document .numinance.lock.yaml at the repository root: it pins every installed extension and every\n approved knowledge tool inventory (design section 8 row Lockfile, section 17 \"Governed install\"). The install flow\n writes it; a person reviews it in a pull request and never types a hash. It holds no credential and no extension\n content. Install and load fail closed on any mismatch between a pin and what is installed.",
+      "description": "Lockfile is the document .numinance.lock.yaml at the repository root: it pins every installed extension, every stack\n pack a resolved profile extends and every\n approved knowledge tool inventory (design section 8 row Lockfile, section 17 \"Governed install\"). The install flow\n writes it; a person reviews it in a pull request and never types a hash. It holds no credential and no extension\n content. Install and load fail closed on any mismatch between a pin and what is installed.",
       "properties": {
         "apiVersion": {
           "description": "api_version is required and is \"numinance.dev/v1\".",
@@ -158,6 +183,13 @@
           "description": "knowledge_tools are the admin-approved tool inventories of knowledge connections, unique by connection and name.\n Deprecated in 1.3.0: pinned_tools replaces it and covers every plugin, not only knowledge connections\n (design sections 8 and 17). A lockfile may still carry it; the loader reports it with a DEPRECATED diagnostic.",
           "items": {
             "$ref": "#/$defs/numinance.kinds.v1.LockedKnowledgeTool.jsonschema.strict.json"
+          },
+          "type": "array"
+        },
+        "packs": {
+          "description": "packs are the stack packs a resolved profile extends (design section 8, ADR 0095), unique by name and written sorted\n by it by numi pack lock. Absent or empty means no pack is pinned.",
+          "items": {
+            "$ref": "#/$defs/numinance.kinds.v1.LockedPack.jsonschema.strict.json"
           },
           "type": "array"
         },

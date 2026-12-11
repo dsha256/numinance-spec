@@ -1,0 +1,192 @@
+{
+  "$defs": {
+    "google.protobuf.Value.jsonschema.strict.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "title": "Value"
+    },
+    "numinance.kinds.v1.PackCompat.jsonschema.strict.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "PackCompat is the range of Numinance versions a pack supports.",
+      "properties": {
+        "below_version": {
+          "description": "below_version is the first unsupported Numinance version, strict x.y.z, exclusive and above min_version; absent means\n no upper bound.",
+          "type": "string"
+        },
+        "min_version": {
+          "description": "min_version is required: the lowest supported Numinance version, strict x.y.z, inclusive.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "min_version"
+      ],
+      "title": "Pack Compat",
+      "type": "object"
+    },
+    "numinance.kinds.v1.PackComponent.jsonschema.strict.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "PackComponent pins one component of a pack by digest.",
+      "properties": {
+        "digest": {
+          "$ref": "#/$defs/numinance.types.v1.Digest.jsonschema.strict.json",
+          "description": "digest is required: the content digest of the component; a tag or a name alone never pins a component."
+        },
+        "kind": {
+          "description": "kind is required and not PACK_COMPONENT_KIND_UNSPECIFIED.",
+          "enum": [
+            "PACK_COMPONENT_KIND_UNSPECIFIED",
+            "PACK_COMPONENT_KIND_PLAYBOOK",
+            "PACK_COMPONENT_KIND_LANGUAGE_TOOLCHAIN",
+            "PACK_COMPONENT_KIND_ARCHITECTURE_PACK",
+            "PACK_COMPONENT_KIND_CONTROL_PACK",
+            "PACK_COMPONENT_KIND_SKILL",
+            "PACK_COMPONENT_KIND_OVERLAY"
+          ],
+          "title": "Pack Component Kind",
+          "type": "string"
+        },
+        "name": {
+          "description": "name is required, ASCII segments: the metadata.name of a kind document, or the name of a skill or overlay.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "name"
+      ],
+      "title": "Pack Component",
+      "type": "object"
+    },
+    "numinance.kinds.v1.PackParam.jsonschema.strict.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "PackParam is the schema of one parameter key.",
+      "properties": {
+        "allowed": {
+          "description": "allowed, when non-empty, is the closed set of values a string or each element of a string list may take, unique.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "default_value": {
+          "$ref": "#/$defs/google.protobuf.Value.jsonschema.strict.json",
+          "description": "default_value is the pack's value of a KEY_CLASS_DEFAULT or KEY_CLASS_FLOOR key, required for those and refused for a\n KEY_CLASS_PARAMETER key. It obeys type, allowed and max_bytes."
+        },
+        "key_class": {
+          "description": "key_class is required and not KEY_CLASS_UNSPECIFIED.",
+          "enum": [
+            "KEY_CLASS_UNSPECIFIED",
+            "KEY_CLASS_PARAMETER",
+            "KEY_CLASS_DEFAULT",
+            "KEY_CLASS_FLOOR"
+          ],
+          "title": "Key Class",
+          "type": "string"
+        },
+        "max_bytes": {
+          "description": "max_bytes bounds a string, pattern or string-list element, 1 to 4096; absent means 256.",
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "type": {
+          "description": "type is required and not PARAM_TYPE_UNSPECIFIED.",
+          "enum": [
+            "PARAM_TYPE_UNSPECIFIED",
+            "PARAM_TYPE_STRING",
+            "PARAM_TYPE_INTEGER",
+            "PARAM_TYPE_BOOLEAN",
+            "PARAM_TYPE_STRING_LIST",
+            "PARAM_TYPE_PATTERN"
+          ],
+          "title": "Param Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key_class",
+        "type"
+      ],
+      "title": "Pack Param",
+      "type": "object"
+    },
+    "numinance.kinds.v1.StackPackSpec.jsonschema.strict.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "StackPackSpec is the bill of materials and the parameter schema of one pack.",
+      "properties": {
+        "compat": {
+          "$ref": "#/$defs/numinance.kinds.v1.PackCompat.jsonschema.strict.json",
+          "description": "compat is required: the Numinance versions the pack supports."
+        },
+        "components": {
+          "description": "components is required and non-empty: the parts every profile that extends the pack gets, unique by kind and name\n together with optional_components.",
+          "items": {
+            "$ref": "#/$defs/numinance.kinds.v1.PackComponent.jsonschema.strict.json"
+          },
+          "type": "array"
+        },
+        "optional_components": {
+          "description": "optional_components are the parts a profile selects by name (SDLCProfile extends[].optional_components), so two packs\n for one language share everything except what differs. Absent or empty means none.",
+          "items": {
+            "$ref": "#/$defs/numinance.kinds.v1.PackComponent.jsonschema.strict.json"
+          },
+          "type": "array"
+        },
+        "owner": {
+          "description": "owner is required: the named owner of the pack, one line without a shell metacharacter. A pack without a named owner\n cannot be published.",
+          "type": "string"
+        },
+        "params_schema": {
+          "additionalProperties": {
+            "$ref": "#/$defs/numinance.kinds.v1.PackParam.jsonschema.strict.json"
+          },
+          "description": "params_schema is the parameter schema: one entry per key a profile may or must fill. A key is a token (lower-case\n ASCII letters, digits and \". _ -\", starting with a letter or digit). Every key has a key class.",
+          "propertyNames": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "requires_ports": {
+          "description": "requires_ports names the ports the pack needs a provider for, unique tokens such as \"scm\" or \"verifier\".",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "version": {
+          "description": "version is required: the pack's strict x.y.z version.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "owner"
+      ],
+      "title": "Stack Pack Spec",
+      "type": "object"
+    },
+    "numinance.types.v1.Digest.jsonschema.strict.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "Digest is a sha256 content digest as \"sha256:\" plus 64 lowercase hex characters.",
+      "properties": {
+        "value": {
+          "description": "value is exactly \"sha256:\" plus 64 lowercase hex characters. Any other\n length, case or prefix, and an empty value in a present message, is\n rejected. Absence is the unset message.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "title": "Digest",
+      "type": "object"
+    }
+  },
+  "$id": "numinance.kinds.v1.StackPackSpec.jsonschema.strict.bundle.json",
+  "$ref": "#/$defs/numinance.kinds.v1.StackPackSpec.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

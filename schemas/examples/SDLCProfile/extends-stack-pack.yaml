@@ -1,0 +1,10 @@
+# A component that extends a stack pack by digest and fills its parameters (design section 8, "Stack packs and extends").
+apiVersion: numinance.dev/v1
+kind: SDLCProfile
+metadata: {name: lint-component, scope: SCOPE_COMPONENT}
+spec:
+  extends:
+    - pack: python-lint-example
+      digest: {value: "sha256:3f79bb7b435b05321651daefd374cdc681dc06faa65e374e38337b88ca046dea"}
+      params: {linter_version: "0.8.4", line_length: 120}
+      optional_components: [read-only-migrations]

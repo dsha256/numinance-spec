@@ -1,0 +1,9 @@
+# The stack packs a resolved profile extends, pinned by manifest digest (design section 8; numi pack lock writes them).
+apiVersion: numinance.dev/v1
+kind: Lockfile
+metadata: {name: numinance-lock, scope: SCOPE_REPO}
+spec:
+  packs:
+    - name: python-lint-example
+      version: 1.0.0
+      digest: {value: "sha256:3f79bb7b435b05321651daefd374cdc681dc06faa65e374e38337b88ca046dea"}

@@ -11,6 +11,7 @@ import "numinance/kinds/v1/autonomy_policy.proto";
 import "numinance/kinds/v1/budget_policy.proto";
 import "numinance/kinds/v1/meta.proto";
 import "numinance/kinds/v1/residency_policy.proto";
+import "numinance/kinds/v1/stack_pack.proto";
 
 // SDLCProfile binds a component to its stages, playbooks, control and architecture packs, toolchains, adapters,
 // autonomy, residency and budgets. Other kinds are named; adapters, autonomy, residency and
@@ -67,6 +68,11 @@ message SDLCProfileSpec {
   // executors names the ExecutorManifest objects the component may run, unique; a narrower scope's list replaces the
   // wider one. Playbooks still require capabilities by name, never vendors.
   repeated string executors = 13 [(numinance.annotations.v1.field).since = "1.3.0"];
+  // extends lists the stack packs the component extends, by name and digest, with parameter values (design sections 2
+  // and 8, ADR 0095), unique by pack. Resolution keeps every wider scope's entry: a narrower scope may extend more packs
+  // and fill the parameters of a pack a wider scope extends, at the same digest, never drop one. A tag-only reference
+  // is refused.
+  repeated PackReference extends = 14 [(numinance.annotations.v1.field).since = "1.4.0"];
 }
 
 // ExecutionSettings is how the work units of a component run.

@@ -185,19 +185,31 @@ func requiredFields() []protoreflect.FullName {
 		"numinance.kinds.v1.LockedTool.connection",
 		"numinance.kinds.v1.LockedTool.name",
 		"numinance.kinds.v1.LockedTool.hash",
+		"numinance.kinds.v1.LockedPack.name",
+		"numinance.kinds.v1.LockedPack.version",
+		"numinance.kinds.v1.LockedPack.digest",
+		"numinance.kinds.v1.StackPackSpec.version",
+		"numinance.kinds.v1.StackPackSpec.owner",
+		"numinance.kinds.v1.StackPackSpec.compat",
+		"numinance.kinds.v1.StackPackSpec.components",
+		"numinance.kinds.v1.PackCompat.min_version",
+		"numinance.kinds.v1.PackComponent.name",
+		"numinance.kinds.v1.PackComponent.digest",
+		"numinance.kinds.v1.PackReference.pack",
+		"numinance.kinds.v1.PackReference.digest", // a tag-only reference is refused (design section 8)
 	}
 }
 
 // orgOnly reports the kinds whose metadata.scope must be SCOPE_ORG. The profile context also refuses one loaded
 // below the org, since the scope comes from where a document was loaded.
 func orgOnly(kind protoreflect.Name) bool {
-	return kind == "KnowledgeConnection" || kind == "ControlPack" || kind == "ExecutorManifest"
+	return kind == "KnowledgeConnection" || kind == "ControlPack" || kind == "ExecutorManifest" || kind == "StackPack"
 }
 
 // asciiName reports the kinds whose metadata.name is a name profiles select
 // and so must be ASCII segments.
 func asciiName(kind protoreflect.Name) bool {
-	return kind == "ExecutorManifest"
+	return kind == "ExecutorManifest" || kind == "StackPack"
 }
 
 // alphaKind reports the kinds that are pre-GA: they carry AlphaAPIVersion and load only through WithAlphaKinds.
@@ -246,6 +258,10 @@ func uniqueKeys() map[protoreflect.FullName]func(protoreflect.Value) string {
 		"numinance.kinds.v1.LockfileSpec.extensions":              field("id"),
 		"numinance.kinds.v1.LockfileSpec.knowledge_tools":         pairKey("connection", "name"),
 		"numinance.kinds.v1.LockfileSpec.pinned_tools":            pairKey("plugin", "connection", "name"),
+		"numinance.kinds.v1.LockfileSpec.packs":                   field("name"),
+		"numinance.kinds.v1.SDLCProfileSpec.extends":              field("pack"),
+		"numinance.kinds.v1.StackPackSpec.requires_ports":         str,
+		"numinance.kinds.v1.PackParam.allowed":                    str,
 	}
 }
 
@@ -254,6 +270,8 @@ func uniqueKeys() map[protoreflect.FullName]func(protoreflect.Value) string {
 func mapKeyChecks() map[protoreflect.FullName]func(string) bool {
 	return map[protoreflect.FullName]func(string) bool{
 		"numinance.kinds.v1.AdapterSelectorSpec.overrides": isVerbName,
+		"numinance.kinds.v1.StackPackSpec.params_schema":   isToken,
+		"numinance.kinds.v1.PackReference.params":          isToken,
 	}
 }
 
@@ -322,6 +340,11 @@ func valueChecks() map[protoreflect.FullName]func(protoreflect.Value) bool {
 		"numinance.kinds.v1.LockedExtension.zh":             func(v protoreflect.Value) bool { return isZH(v.String()) },
 		"numinance.kinds.v1.LockedExtension.signer":         func(v protoreflect.Value) bool { return isSigner(v.String()) },
 		"numinance.kinds.v1.LockedTool.plugin":              func(v protoreflect.Value) bool { return isExtensionID(v.String()) },
+		"numinance.kinds.v1.LockedPack.version":             func(v protoreflect.Value) bool { return isSemver(v.String()) },
+		"numinance.kinds.v1.StackPackSpec.version":          func(v protoreflect.Value) bool { return isSemver(v.String()) },
+		"numinance.kinds.v1.StackPackSpec.requires_ports":   func(v protoreflect.Value) bool { return isToken(v.String()) },
+		"numinance.kinds.v1.PackCompat.min_version":         func(v protoreflect.Value) bool { return isSemver(v.String()) },
+		"numinance.kinds.v1.PackCompat.below_version":       func(v protoreflect.Value) bool { return isSemver(v.String()) },
 	}
 	// Open vocabularies of the adapter (design section 8): tokens, never a harness name fixed by the schema.
 	for _, f := range []protoreflect.FullName{
@@ -381,6 +404,10 @@ func valueChecks() map[protoreflect.FullName]func(protoreflect.Value) bool {
 		"numinance.kinds.v1.ExportView.name",
 		"numinance.kinds.v1.ExportView.controls",
 		"numinance.kinds.v1.ExecutorManifestSpec.provider",
+		"numinance.kinds.v1.LockedPack.name",
+		"numinance.kinds.v1.PackComponent.name",
+		"numinance.kinds.v1.PackReference.pack",
+		"numinance.kinds.v1.PackReference.optional_components",
 	} {
 		m[f] = func(v protoreflect.Value) bool { return isPath(v.String()) }
 	}
@@ -776,6 +803,20 @@ func (l *Loader) check(m protoreflect.Message) error {
 			return fmt.Errorf("%w: the Playbook does not round-trip", ErrInvalid)
 		}
 		return checkPlaybook(p.GetSpec())
+	}
+	if m.Descriptor().FullName() == "numinance.kinds.v1.StackPack" {
+		p := &kindsv1.StackPack{}
+		if b, err := proto.Marshal(m.Interface()); err != nil || proto.Unmarshal(b, p) != nil {
+			return fmt.Errorf("%w: the StackPack does not round-trip", ErrInvalid)
+		}
+		return checkStackPack(p)
+	}
+	if m.Descriptor().FullName() == "numinance.kinds.v1.SDLCProfile" {
+		p := &kindsv1.SDLCProfile{}
+		if b, err := proto.Marshal(m.Interface()); err != nil || proto.Unmarshal(b, p) != nil {
+			return fmt.Errorf("%w: the SDLCProfile does not round-trip", ErrInvalid)
+		}
+		return checkPackReferences(p.GetSpec().GetExtends())
 	}
 	if m.Descriptor().FullName() == "numinance.kinds.v1.StageRegistry" {
 		r := &kindsv1.StageRegistry{}

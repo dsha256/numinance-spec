@@ -1,0 +1,65 @@
+{
+  "$defs": {
+    "google.protobuf.Value.jsonschema.strict.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "title": "Value"
+    },
+    "numinance.kinds.v1.PackParam.jsonschema.strict.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "PackParam is the schema of one parameter key.",
+      "properties": {
+        "allowed": {
+          "description": "allowed, when non-empty, is the closed set of values a string or each element of a string list may take, unique.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "default_value": {
+          "$ref": "#/$defs/google.protobuf.Value.jsonschema.strict.json",
+          "description": "default_value is the pack's value of a KEY_CLASS_DEFAULT or KEY_CLASS_FLOOR key, required for those and refused for a\n KEY_CLASS_PARAMETER key. It obeys type, allowed and max_bytes."
+        },
+        "key_class": {
+          "description": "key_class is required and not KEY_CLASS_UNSPECIFIED.",
+          "enum": [
+            "KEY_CLASS_UNSPECIFIED",
+            "KEY_CLASS_PARAMETER",
+            "KEY_CLASS_DEFAULT",
+            "KEY_CLASS_FLOOR"
+          ],
+          "title": "Key Class",
+          "type": "string"
+        },
+        "max_bytes": {
+          "description": "max_bytes bounds a string, pattern or string-list element, 1 to 4096; absent means 256.",
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "type": {
+          "description": "type is required and not PARAM_TYPE_UNSPECIFIED.",
+          "enum": [
+            "PARAM_TYPE_UNSPECIFIED",
+            "PARAM_TYPE_STRING",
+            "PARAM_TYPE_INTEGER",
+            "PARAM_TYPE_BOOLEAN",
+            "PARAM_TYPE_STRING_LIST",
+            "PARAM_TYPE_PATTERN"
+          ],
+          "title": "Param Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key_class",
+        "type"
+      ],
+      "title": "Pack Param",
+      "type": "object"
+    }
+  },
+  "$id": "numinance.kinds.v1.PackParam.jsonschema.strict.bundle.json",
+  "$ref": "#/$defs/numinance.kinds.v1.PackParam.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

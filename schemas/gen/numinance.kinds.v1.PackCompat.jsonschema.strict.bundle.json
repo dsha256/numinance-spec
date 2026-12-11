@@ -1,0 +1,27 @@
+{
+  "$defs": {
+    "numinance.kinds.v1.PackCompat.jsonschema.strict.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "PackCompat is the range of Numinance versions a pack supports.",
+      "properties": {
+        "below_version": {
+          "description": "below_version is the first unsupported Numinance version, strict x.y.z, exclusive and above min_version; absent means\n no upper bound.",
+          "type": "string"
+        },
+        "min_version": {
+          "description": "min_version is required: the lowest supported Numinance version, strict x.y.z, inclusive.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "min_version"
+      ],
+      "title": "Pack Compat",
+      "type": "object"
+    }
+  },
+  "$id": "numinance.kinds.v1.PackCompat.jsonschema.strict.bundle.json",
+  "$ref": "#/$defs/numinance.kinds.v1.PackCompat.jsonschema.strict.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

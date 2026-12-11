@@ -26,7 +26,8 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// Lockfile is the document .numinance.lock.yaml at the repository root: it pins every installed extension and every
+// Lockfile is the document .numinance.lock.yaml at the repository root: it pins every installed extension, every stack
+// pack a resolved profile extends and every
 // approved knowledge tool inventory (design section 8 row Lockfile, section 17 "Governed install"). The install flow
 // writes it; a person reviews it in a pull request and never types a hash. It holds no credential and no extension
 // content. Install and load fail closed on any mismatch between a pin and what is installed.
@@ -124,7 +125,10 @@ type LockfileSpec struct {
 	// pinned_tools are the admin-approved tool inventories of installed plugins (design sections 8 and 17), unique by
 	// plugin, connection and name; the install flow writes them sorted by that key. Drift of a tool from its pin
 	// quarantines the connection. Absent or empty means no tool is pinned.
-	PinnedTools   []*LockedTool `protobuf:"bytes,3,rep,name=pinned_tools,proto3" json:"pinned_tools,omitempty"`
+	PinnedTools []*LockedTool `protobuf:"bytes,3,rep,name=pinned_tools,proto3" json:"pinned_tools,omitempty"`
+	// packs are the stack packs a resolved profile extends (design section 8, ADR 0095), unique by name and written sorted
+	// by it by numi pack lock. Absent or empty means no pack is pinned.
+	Packs         []*LockedPack `protobuf:"bytes,4,rep,name=packs,proto3" json:"packs,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -180,6 +184,77 @@ func (x *LockfileSpec) GetPinnedTools() []*LockedTool {
 	return nil
 }
 
+func (x *LockfileSpec) GetPacks() []*LockedPack {
+	if x != nil {
+		return x.Packs
+	}
+	return nil
+}
+
+// LockedPack pins one stack pack by the digest of its manifest as resolved.
+type LockedPack struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// name is the pack's metadata.name, ASCII segments.
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// version is the pack's strict x.y.z version.
+	Version string `protobuf:"bytes,2,opt,name=version,proto3" json:"version,omitempty"`
+	// digest is the digest of the pack manifest.
+	Digest        *v1.Digest `protobuf:"bytes,3,opt,name=digest,proto3" json:"digest,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LockedPack) Reset() {
+	*x = LockedPack{}
+	mi := &file_numinance_kinds_v1_lockfile_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LockedPack) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LockedPack) ProtoMessage() {}
+
+func (x *LockedPack) ProtoReflect() protoreflect.Message {
+	mi := &file_numinance_kinds_v1_lockfile_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LockedPack.ProtoReflect.Descriptor instead.
+func (*LockedPack) Descriptor() ([]byte, []int) {
+	return file_numinance_kinds_v1_lockfile_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *LockedPack) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *LockedPack) GetVersion() string {
+	if x != nil {
+		return x.Version
+	}
+	return ""
+}
+
+func (x *LockedPack) GetDigest() *v1.Digest {
+	if x != nil {
+		return x.Digest
+	}
+	return nil
+}
+
 // LockedExtension pins one extension version by what was verified at install, never by what its manifest declares.
 type LockedExtension struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -206,7 +281,7 @@ type LockedExtension struct {
 
 func (x *LockedExtension) Reset() {
 	*x = LockedExtension{}
-	mi := &file_numinance_kinds_v1_lockfile_proto_msgTypes[2]
+	mi := &file_numinance_kinds_v1_lockfile_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -218,7 +293,7 @@ func (x *LockedExtension) String() string {
 func (*LockedExtension) ProtoMessage() {}
 
 func (x *LockedExtension) ProtoReflect() protoreflect.Message {
-	mi := &file_numinance_kinds_v1_lockfile_proto_msgTypes[2]
+	mi := &file_numinance_kinds_v1_lockfile_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -231,7 +306,7 @@ func (x *LockedExtension) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LockedExtension.ProtoReflect.Descriptor instead.
 func (*LockedExtension) Descriptor() ([]byte, []int) {
-	return file_numinance_kinds_v1_lockfile_proto_rawDescGZIP(), []int{2}
+	return file_numinance_kinds_v1_lockfile_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *LockedExtension) GetId() string {
@@ -299,7 +374,7 @@ type LockedKnowledgeTool struct {
 
 func (x *LockedKnowledgeTool) Reset() {
 	*x = LockedKnowledgeTool{}
-	mi := &file_numinance_kinds_v1_lockfile_proto_msgTypes[3]
+	mi := &file_numinance_kinds_v1_lockfile_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -311,7 +386,7 @@ func (x *LockedKnowledgeTool) String() string {
 func (*LockedKnowledgeTool) ProtoMessage() {}
 
 func (x *LockedKnowledgeTool) ProtoReflect() protoreflect.Message {
-	mi := &file_numinance_kinds_v1_lockfile_proto_msgTypes[3]
+	mi := &file_numinance_kinds_v1_lockfile_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -324,7 +399,7 @@ func (x *LockedKnowledgeTool) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LockedKnowledgeTool.ProtoReflect.Descriptor instead.
 func (*LockedKnowledgeTool) Descriptor() ([]byte, []int) {
-	return file_numinance_kinds_v1_lockfile_proto_rawDescGZIP(), []int{3}
+	return file_numinance_kinds_v1_lockfile_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *LockedKnowledgeTool) GetConnection() string {
@@ -368,7 +443,7 @@ type LockedTool struct {
 
 func (x *LockedTool) Reset() {
 	*x = LockedTool{}
-	mi := &file_numinance_kinds_v1_lockfile_proto_msgTypes[4]
+	mi := &file_numinance_kinds_v1_lockfile_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -380,7 +455,7 @@ func (x *LockedTool) String() string {
 func (*LockedTool) ProtoMessage() {}
 
 func (x *LockedTool) ProtoReflect() protoreflect.Message {
-	mi := &file_numinance_kinds_v1_lockfile_proto_msgTypes[4]
+	mi := &file_numinance_kinds_v1_lockfile_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -393,7 +468,7 @@ func (x *LockedTool) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LockedTool.ProtoReflect.Descriptor instead.
 func (*LockedTool) Descriptor() ([]byte, []int) {
-	return file_numinance_kinds_v1_lockfile_proto_rawDescGZIP(), []int{4}
+	return file_numinance_kinds_v1_lockfile_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *LockedTool) GetPlugin() string {
@@ -445,7 +520,7 @@ const file_numinance_kinds_v1_lockfile_proto_rawDesc = "" +
 	"extensions\x1aU\n" +
 	"\x0fExtensionsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12,\n" +
-	"\x05value\x18\x02 \x01(\v2\x16.google.protobuf.ValueR\x05value:\x028\x01\"\xc7\x02\n" +
+	"\x05value\x18\x02 \x01(\v2\x16.google.protobuf.ValueR\x05value:\x028\x01\"\x8a\x03\n" +
 	"\fLockfileSpec\x12P\n" +
 	"\n" +
 	"extensions\x18\x01 \x03(\v2#.numinance.kinds.v1.LockedExtensionB\v\x92\xb5\x18\a\n" +
@@ -454,7 +529,17 @@ const file_numinance_kinds_v1_lockfile_proto_rawDesc = "" +
 	"\x0fknowledge_tools\x18\x02 \x03(\v2'.numinance.kinds.v1.LockedKnowledgeToolB@\x92\xb5\x18<\n" +
 	"\x051.1.0\x12\x051.3.0\x1a,numinance.kinds.v1.LockfileSpec.pinned_toolsR\x0fknowledge_tools\x12O\n" +
 	"\fpinned_tools\x18\x03 \x03(\v2\x1e.numinance.kinds.v1.LockedToolB\v\x92\xb5\x18\a\n" +
-	"\x051.3.0R\fpinned_tools\"\xce\x02\n" +
+	"\x051.3.0R\fpinned_tools\x12A\n" +
+	"\x05packs\x18\x04 \x03(\v2\x1e.numinance.kinds.v1.LockedPackB\v\x92\xb5\x18\a\n" +
+	"\x051.4.0R\x05packs\"\x95\x01\n" +
+	"\n" +
+	"LockedPack\x12\x1f\n" +
+	"\x04name\x18\x01 \x01(\tB\v\x92\xb5\x18\a\n" +
+	"\x051.4.0R\x04name\x12%\n" +
+	"\aversion\x18\x02 \x01(\tB\v\x92\xb5\x18\a\n" +
+	"\x051.4.0R\aversion\x12?\n" +
+	"\x06digest\x18\x03 \x01(\v2\x1a.numinance.types.v1.DigestB\v\x92\xb5\x18\a\n" +
+	"\x051.4.0R\x06digest\"\xce\x02\n" +
 	"\x0fLockedExtension\x12\x1b\n" +
 	"\x02id\x18\x01 \x01(\tB\v\x92\xb5\x18\a\n" +
 	"\x051.1.0R\x02id\x12%\n" +
@@ -505,35 +590,38 @@ func file_numinance_kinds_v1_lockfile_proto_rawDescGZIP() []byte {
 	return file_numinance_kinds_v1_lockfile_proto_rawDescData
 }
 
-var file_numinance_kinds_v1_lockfile_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_numinance_kinds_v1_lockfile_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_numinance_kinds_v1_lockfile_proto_goTypes = []any{
 	(*Lockfile)(nil),            // 0: numinance.kinds.v1.Lockfile
 	(*LockfileSpec)(nil),        // 1: numinance.kinds.v1.LockfileSpec
-	(*LockedExtension)(nil),     // 2: numinance.kinds.v1.LockedExtension
-	(*LockedKnowledgeTool)(nil), // 3: numinance.kinds.v1.LockedKnowledgeTool
-	(*LockedTool)(nil),          // 4: numinance.kinds.v1.LockedTool
-	nil,                         // 5: numinance.kinds.v1.Lockfile.ExtensionsEntry
-	(*Metadata)(nil),            // 6: numinance.kinds.v1.Metadata
-	(*v1.Digest)(nil),           // 7: numinance.types.v1.Digest
-	(*structpb.Value)(nil),      // 8: google.protobuf.Value
+	(*LockedPack)(nil),          // 2: numinance.kinds.v1.LockedPack
+	(*LockedExtension)(nil),     // 3: numinance.kinds.v1.LockedExtension
+	(*LockedKnowledgeTool)(nil), // 4: numinance.kinds.v1.LockedKnowledgeTool
+	(*LockedTool)(nil),          // 5: numinance.kinds.v1.LockedTool
+	nil,                         // 6: numinance.kinds.v1.Lockfile.ExtensionsEntry
+	(*Metadata)(nil),            // 7: numinance.kinds.v1.Metadata
+	(*v1.Digest)(nil),           // 8: numinance.types.v1.Digest
+	(*structpb.Value)(nil),      // 9: google.protobuf.Value
 }
 var file_numinance_kinds_v1_lockfile_proto_depIdxs = []int32{
-	6,  // 0: numinance.kinds.v1.Lockfile.metadata:type_name -> numinance.kinds.v1.Metadata
+	7,  // 0: numinance.kinds.v1.Lockfile.metadata:type_name -> numinance.kinds.v1.Metadata
 	1,  // 1: numinance.kinds.v1.Lockfile.spec:type_name -> numinance.kinds.v1.LockfileSpec
-	5,  // 2: numinance.kinds.v1.Lockfile.extensions:type_name -> numinance.kinds.v1.Lockfile.ExtensionsEntry
-	2,  // 3: numinance.kinds.v1.LockfileSpec.extensions:type_name -> numinance.kinds.v1.LockedExtension
-	3,  // 4: numinance.kinds.v1.LockfileSpec.knowledge_tools:type_name -> numinance.kinds.v1.LockedKnowledgeTool
-	4,  // 5: numinance.kinds.v1.LockfileSpec.pinned_tools:type_name -> numinance.kinds.v1.LockedTool
-	7,  // 6: numinance.kinds.v1.LockedExtension.digest:type_name -> numinance.types.v1.Digest
-	7,  // 7: numinance.kinds.v1.LockedExtension.permissions_digest:type_name -> numinance.types.v1.Digest
-	7,  // 8: numinance.kinds.v1.LockedKnowledgeTool.hash:type_name -> numinance.types.v1.Digest
-	7,  // 9: numinance.kinds.v1.LockedTool.hash:type_name -> numinance.types.v1.Digest
-	8,  // 10: numinance.kinds.v1.Lockfile.ExtensionsEntry.value:type_name -> google.protobuf.Value
-	11, // [11:11] is the sub-list for method output_type
-	11, // [11:11] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	6,  // 2: numinance.kinds.v1.Lockfile.extensions:type_name -> numinance.kinds.v1.Lockfile.ExtensionsEntry
+	3,  // 3: numinance.kinds.v1.LockfileSpec.extensions:type_name -> numinance.kinds.v1.LockedExtension
+	4,  // 4: numinance.kinds.v1.LockfileSpec.knowledge_tools:type_name -> numinance.kinds.v1.LockedKnowledgeTool
+	5,  // 5: numinance.kinds.v1.LockfileSpec.pinned_tools:type_name -> numinance.kinds.v1.LockedTool
+	2,  // 6: numinance.kinds.v1.LockfileSpec.packs:type_name -> numinance.kinds.v1.LockedPack
+	8,  // 7: numinance.kinds.v1.LockedPack.digest:type_name -> numinance.types.v1.Digest
+	8,  // 8: numinance.kinds.v1.LockedExtension.digest:type_name -> numinance.types.v1.Digest
+	8,  // 9: numinance.kinds.v1.LockedExtension.permissions_digest:type_name -> numinance.types.v1.Digest
+	8,  // 10: numinance.kinds.v1.LockedKnowledgeTool.hash:type_name -> numinance.types.v1.Digest
+	8,  // 11: numinance.kinds.v1.LockedTool.hash:type_name -> numinance.types.v1.Digest
+	9,  // 12: numinance.kinds.v1.Lockfile.ExtensionsEntry.value:type_name -> google.protobuf.Value
+	13, // [13:13] is the sub-list for method output_type
+	13, // [13:13] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_numinance_kinds_v1_lockfile_proto_init() }
@@ -548,7 +636,7 @@ func file_numinance_kinds_v1_lockfile_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_numinance_kinds_v1_lockfile_proto_rawDesc), len(file_numinance_kinds_v1_lockfile_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   6,
+			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

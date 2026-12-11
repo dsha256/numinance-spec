@@ -475,6 +475,43 @@
       "title": "Metadata",
       "type": "object"
     },
+    "numinance.kinds.v1.PackReference.jsonschema.strict.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "PackReference is one pack a profile extends (SDLCProfileSpec.extends): the pack by name and digest, and the values the\n profile fills. A reference without a digest (a tag-only reference) is refused.",
+      "properties": {
+        "digest": {
+          "$ref": "#/$defs/numinance.types.v1.Digest.jsonschema.strict.json",
+          "description": "digest is required: the digest of the pack manifest the profile extends."
+        },
+        "optional_components": {
+          "description": "optional_components selects optional components of the pack by name, unique. A narrower scope adds names, never\n removes one.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "pack": {
+          "description": "pack is required: the pack's metadata.name, ASCII segments; a tag such as \"name:1.2\" or \"name@latest\" is refused.",
+          "type": "string"
+        },
+        "params": {
+          "additionalProperties": {
+            "$ref": "#/$defs/google.protobuf.Value.jsonschema.strict.json"
+          },
+          "description": "params fills the pack's parameter keys; a key the pack's schema does not declare is refused (a profile fills\n parameters and never patches pack content), and a floor-class key set below the organisation scope fails resolution.\n Keys are tokens; values obey the key's type.",
+          "propertyNames": {
+            "type": "string"
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "pack"
+      ],
+      "title": "Pack Reference",
+      "type": "object"
+    },
     "numinance.kinds.v1.ReadinessFloor.jsonschema.strict.json": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -736,6 +773,13 @@
           },
           "type": "array"
         },
+        "extends": {
+          "description": "extends lists the stack packs the component extends, by name and digest, with parameter values (design sections 2\n and 8, ADR 0095), unique by pack. Resolution keeps every wider scope's entry: a narrower scope may extend more packs\n and fill the parameters of a pack a wider scope extends, at the same digest, never drop one. A tag-only reference\n is refused.",
+          "items": {
+            "$ref": "#/$defs/numinance.kinds.v1.PackReference.jsonschema.strict.json"
+          },
+          "type": "array"
+        },
         "knowledge": {
           "description": "knowledge names the knowledge sources the Context Resolver may read for the component (design sections 8 and 14):\n plugin installations named in AdapterSelectorSpec.tools, unique; a narrower scope's list replaces the wider one.",
           "items": {
@@ -771,6 +815,22 @@
         }
       },
       "title": "SDLC Profile Spec",
+      "type": "object"
+    },
+    "numinance.types.v1.Digest.jsonschema.strict.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "description": "Digest is a sha256 content digest as \"sha256:\" plus 64 lowercase hex characters.",
+      "properties": {
+        "value": {
+          "description": "value is exactly \"sha256:\" plus 64 lowercase hex characters. Any other\n length, case or prefix, and an empty value in a present message, is\n rejected. Absence is the unset message.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "title": "Digest",
       "type": "object"
     }
   },

@@ -149,7 +149,12 @@ type SDLCProfileSpec struct {
 	Review *ReviewSettings `protobuf:"bytes,12,opt,name=review,proto3" json:"review,omitempty"`
 	// executors names the ExecutorManifest objects the component may run, unique; a narrower scope's list replaces the
 	// wider one. Playbooks still require capabilities by name, never vendors.
-	Executors     []string `protobuf:"bytes,13,rep,name=executors,proto3" json:"executors,omitempty"`
+	Executors []string `protobuf:"bytes,13,rep,name=executors,proto3" json:"executors,omitempty"`
+	// extends lists the stack packs the component extends, by name and digest, with parameter values (design sections 2
+	// and 8, ADR 0095), unique by pack. Resolution keeps every wider scope's entry: a narrower scope may extend more packs
+	// and fill the parameters of a pack a wider scope extends, at the same digest, never drop one. A tag-only reference
+	// is refused.
+	Extends       []*PackReference `protobuf:"bytes,14,rep,name=extends,proto3" json:"extends,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -271,6 +276,13 @@ func (x *SDLCProfileSpec) GetReview() *ReviewSettings {
 func (x *SDLCProfileSpec) GetExecutors() []string {
 	if x != nil {
 		return x.Executors
+	}
+	return nil
+}
+
+func (x *SDLCProfileSpec) GetExtends() []*PackReference {
+	if x != nil {
+		return x.Extends
 	}
 	return nil
 }
@@ -438,7 +450,7 @@ var File_numinance_kinds_v1_sdlc_profile_proto protoreflect.FileDescriptor
 
 const file_numinance_kinds_v1_sdlc_profile_proto_rawDesc = "" +
 	"\n" +
-	"%numinance/kinds/v1/sdlc_profile.proto\x12\x12numinance.kinds.v1\x1a\x1cgoogle/protobuf/struct.proto\x1a*numinance/annotations/v1/annotations.proto\x1a\"numinance/evidence/v1/record.proto\x1a)numinance/kinds/v1/adapter_selector.proto\x1a(numinance/kinds/v1/autonomy_policy.proto\x1a&numinance/kinds/v1/budget_policy.proto\x1a\x1dnuminance/kinds/v1/meta.proto\x1a)numinance/kinds/v1/residency_policy.proto\"\x9e\x03\n" +
+	"%numinance/kinds/v1/sdlc_profile.proto\x12\x12numinance.kinds.v1\x1a\x1cgoogle/protobuf/struct.proto\x1a*numinance/annotations/v1/annotations.proto\x1a\"numinance/evidence/v1/record.proto\x1a)numinance/kinds/v1/adapter_selector.proto\x1a(numinance/kinds/v1/autonomy_policy.proto\x1a&numinance/kinds/v1/budget_policy.proto\x1a\x1dnuminance/kinds/v1/meta.proto\x1a)numinance/kinds/v1/residency_policy.proto\x1a#numinance/kinds/v1/stack_pack.proto\"\x9e\x03\n" +
 	"\vSDLCProfile\x12,\n" +
 	"\vapi_version\x18\x01 \x01(\tB\v\x92\xb5\x18\a\n" +
 	"\x051.0.0R\n" +
@@ -455,7 +467,7 @@ const file_numinance_kinds_v1_sdlc_profile_proto_rawDesc = "" +
 	"extensions\x1aU\n" +
 	"\x0fExtensionsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12,\n" +
-	"\x05value\x18\x02 \x01(\v2\x16.google.protobuf.ValueR\x05value:\x028\x01\"\xd4\x06\n" +
+	"\x05value\x18\x02 \x01(\v2\x16.google.protobuf.ValueR\x05value:\x028\x01\"\x9e\a\n" +
 	"\x0fSDLCProfileSpec\x12,\n" +
 	"\x06stages\x18\x01 \x01(\tB\x0f\x92\xb5\x18\a\n" +
 	"\x051.0.0\x98\xb5\x18\x03H\x00R\x06stages\x88\x01\x01\x12-\n" +
@@ -485,7 +497,9 @@ const file_numinance_kinds_v1_sdlc_profile_proto_rawDesc = "" +
 	"\x06review\x18\f \x01(\v2\".numinance.kinds.v1.ReviewSettingsB\v\x92\xb5\x18\a\n" +
 	"\x051.3.0R\x06review\x12)\n" +
 	"\texecutors\x18\r \x03(\tB\v\x92\xb5\x18\a\n" +
-	"\x051.3.0R\texecutorsB\t\n" +
+	"\x051.3.0R\texecutors\x12H\n" +
+	"\aextends\x18\x0e \x03(\v2!.numinance.kinds.v1.PackReferenceB\v\x92\xb5\x18\a\n" +
+	"\x051.4.0R\aextendsB\t\n" +
 	"\a_stages\"\x8a\x01\n" +
 	"\x11ExecutionSettings\x12a\n" +
 	"\x0fsandbox_profile\x18\x01 \x01(\x0e2%.numinance.evidence.v1.SandboxProfileB\v\x92\xb5\x18\a\n" +
@@ -531,8 +545,9 @@ var file_numinance_kinds_v1_sdlc_profile_proto_goTypes = []any{
 	(*AutonomyPolicySpec)(nil),  // 8: numinance.kinds.v1.AutonomyPolicySpec
 	(*ResidencyPolicySpec)(nil), // 9: numinance.kinds.v1.ResidencyPolicySpec
 	(*BudgetPolicySpec)(nil),    // 10: numinance.kinds.v1.BudgetPolicySpec
-	(v1.SandboxProfile)(0),      // 11: numinance.evidence.v1.SandboxProfile
-	(*structpb.Value)(nil),      // 12: google.protobuf.Value
+	(*PackReference)(nil),       // 11: numinance.kinds.v1.PackReference
+	(v1.SandboxProfile)(0),      // 12: numinance.evidence.v1.SandboxProfile
+	(*structpb.Value)(nil),      // 13: google.protobuf.Value
 }
 var file_numinance_kinds_v1_sdlc_profile_proto_depIdxs = []int32{
 	6,  // 0: numinance.kinds.v1.SDLCProfile.metadata:type_name -> numinance.kinds.v1.Metadata
@@ -544,14 +559,15 @@ var file_numinance_kinds_v1_sdlc_profile_proto_depIdxs = []int32{
 	10, // 6: numinance.kinds.v1.SDLCProfileSpec.budgets:type_name -> numinance.kinds.v1.BudgetPolicySpec
 	2,  // 7: numinance.kinds.v1.SDLCProfileSpec.execution:type_name -> numinance.kinds.v1.ExecutionSettings
 	3,  // 8: numinance.kinds.v1.SDLCProfileSpec.review:type_name -> numinance.kinds.v1.ReviewSettings
-	11, // 9: numinance.kinds.v1.ExecutionSettings.sandbox_profile:type_name -> numinance.evidence.v1.SandboxProfile
-	4,  // 10: numinance.kinds.v1.ReviewSettings.authorized_reviewers:type_name -> numinance.kinds.v1.AuthorizedReviewers
-	12, // 11: numinance.kinds.v1.SDLCProfile.ExtensionsEntry.value:type_name -> google.protobuf.Value
-	12, // [12:12] is the sub-list for method output_type
-	12, // [12:12] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	11, // 9: numinance.kinds.v1.SDLCProfileSpec.extends:type_name -> numinance.kinds.v1.PackReference
+	12, // 10: numinance.kinds.v1.ExecutionSettings.sandbox_profile:type_name -> numinance.evidence.v1.SandboxProfile
+	4,  // 11: numinance.kinds.v1.ReviewSettings.authorized_reviewers:type_name -> numinance.kinds.v1.AuthorizedReviewers
+	13, // 12: numinance.kinds.v1.SDLCProfile.ExtensionsEntry.value:type_name -> google.protobuf.Value
+	13, // [13:13] is the sub-list for method output_type
+	13, // [13:13] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_numinance_kinds_v1_sdlc_profile_proto_init() }
@@ -564,6 +580,7 @@ func file_numinance_kinds_v1_sdlc_profile_proto_init() {
 	file_numinance_kinds_v1_budget_policy_proto_init()
 	file_numinance_kinds_v1_meta_proto_init()
 	file_numinance_kinds_v1_residency_policy_proto_init()
+	file_numinance_kinds_v1_stack_pack_proto_init()
 	file_numinance_kinds_v1_sdlc_profile_proto_msgTypes[1].OneofWrappers = []any{}
 	file_numinance_kinds_v1_sdlc_profile_proto_msgTypes[2].OneofWrappers = []any{}
 	file_numinance_kinds_v1_sdlc_profile_proto_msgTypes[3].OneofWrappers = []any{}

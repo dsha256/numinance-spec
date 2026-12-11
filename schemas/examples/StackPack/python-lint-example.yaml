@@ -1,0 +1,21 @@
+# A stack pack is a signed, declarative bill of materials for one stack concept (design sections 2, 8 and 17). It pins
+# its components by digest and carries no code and no shell string; a profile extends it by digest and fills parameters.
+apiVersion: numinance.dev/v1
+kind: StackPack
+metadata: {name: python-lint-example, scope: SCOPE_ORG}
+spec:
+  version: 1.0.0
+  owner: platform-tooling
+  params_schema:
+    linter_version: {key_class: KEY_CLASS_PARAMETER, type: PARAM_TYPE_STRING, max_bytes: 32}
+    line_length: {key_class: KEY_CLASS_DEFAULT, type: PARAM_TYPE_INTEGER, default_value: 100}
+    lint_blocks_merge: {key_class: KEY_CLASS_FLOOR, type: PARAM_TYPE_BOOLEAN, default_value: true}
+    read_only_path: {key_class: KEY_CLASS_DEFAULT, type: PARAM_TYPE_STRING, default_value: "migrations/"}
+  requires_ports: [scm, verifier]
+  compat: {min_version: 1.4.0, below_version: 2.0.0}
+  components:
+    - {kind: PACK_COMPONENT_KIND_LANGUAGE_TOOLCHAIN, name: python-lint, digest: {value: "sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb"}}
+    - {kind: PACK_COMPONENT_KIND_PLAYBOOK, name: lint-fix, digest: {value: "sha256:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d"}}
+    - {kind: PACK_COMPONENT_KIND_SKILL, name: lint-fix-skill, digest: {value: "sha256:2e7d2c03a9507ae265ecf5b5356885a53393a2029d241394997265a1a25aefc6"}}
+  optional_components:
+    - {kind: PACK_COMPONENT_KIND_ARCHITECTURE_PACK, name: read-only-migrations, digest: {value: "sha256:18ac3e7343f016890c510e93f935261169d9e3f565436429830faf0934f4f8e4"}}
