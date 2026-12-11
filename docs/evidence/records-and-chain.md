@@ -68,7 +68,7 @@ A stored record MUST satisfy all of these, in addition to the strict decoding of
 9. `inputs` and `outputs` hold at most 1024 entries each and every artifact is valid.
 10. `signature` is empty or 64 bytes, and when set so are `signing_key_id` and `record_hash`.
 11. `lifecycle`, when present, is valid and only on the actions and the outcome above.
-12. A receipt action (`HandleIssued.v1`, `HandleRevoked.v1`, `NetworkRequests.v1`, `ReceiptsOverflow.v1`) and a component `actor_kind` (`broker`, `egress-proxy`) go together, and the outputs have the grammar of [receipts](receipts.md) (a request line has ten fields, or eleven with the `injected` marker added in 1.1.0).
+12. A receipt action (`HandleIssued.v1`, `HandleRevoked.v1`, `NetworkRequests.v1`, `ReceiptsOverflow.v1`) and a component `actor_kind` (`broker`, `egress-proxy`) go together, and the outputs have the grammar of [receipts](receipts.md) (a request line has ten fields, then the optional `injected` marker added in 1.1.0 and the optional `workspace` and `geo` pairs added in 1.4.0).
 13. A `TrajectoryCompared.v1` record is the runner's succeeded record in the grammar of [trajectory](trajectory.md), its result agrees with its counts, and its `ev_id` is the one its change derives.
 14. Since 1.3.0: `model_provider`, `inference_geo` and `retention_mode` follow their rule above. `network_enforcement` and the two settings digests appear only with a `sandbox_profile`. A `host` record carries both settings digests and `network_enforcement` `harness`, and `harness` appears only on a `host` record. `co_author_principals` holds at most 64 entries, each a principal name, unique and in bytewise order; `trigger_principal` is a principal name.
 

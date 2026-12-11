@@ -17,11 +17,15 @@ const (
 	maxScopeLines   = 256
 	// requestInjectedMarker is the optional eleventh field of a request line: the proxy selected a rule-bound injection.
 	requestInjectedMarker = "injected"
-	receiptRefPrefix      = "receipt/"
-	actionHandleIssue     = "HandleIssued.v1"
-	actionHandleRevok     = "HandleRevoked.v1"
-	actionRequests        = "NetworkRequests.v1"
-	actionOverflow        = "ReceiptsOverflow.v1"
+	// requestWorkspaceKey and requestGeoKey start the optional pairs after it (added in 1.4.0): the workspace id the proxy set
+	// beside the credential and the inference geography the response reported, in this order, each at most once.
+	requestWorkspaceKey = "workspace"
+	requestGeoKey       = "geo"
+	receiptRefPrefix    = "receipt/"
+	actionHandleIssue   = "HandleIssued.v1"
+	actionHandleRevok   = "HandleRevoked.v1"
+	actionRequests      = "NetworkRequests.v1"
+	actionOverflow      = "ReceiptsOverflow.v1"
 )
 
 var (
@@ -31,6 +35,8 @@ var (
 	receiptDestRe   = regexp.MustCompile(`^[A-Za-z0-9.-]{1,128}$`)
 	receiptStepRe   = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
 	receiptInvRe    = regexp.MustCompile(`^inv_[0-9a-f]{32}$`)
+	receiptWSRe     = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
+	receiptGeoRe    = regexp.MustCompile(`^[a-z0-9._-]{1,64}$`)
 )
 
 func isReceiptAction(a string) bool {
@@ -153,10 +159,21 @@ func checkRequestReceipt(r *record, kv map[string]string, scopes int, requests [
 	var prev uint64
 	for _, raw := range requests {
 		f := strings.Split(raw, "/")
-		// Ten fields, or eleven when the last is the literal "injected" (added in 1.1.0, ADR 0059). Any other eleventh token
-		// (an empty one included), a twelfth field, or the marker with the handle "none" is outside the grammar.
-		if len(f) == 11 {
-			if f[10] != requestInjectedMarker || f[9] == "none" {
+		// Ten fields, then optionally the literal "injected" (added in 1.1.0), then optionally the pair "workspace/<id>" and the
+		// pair "geo/<geo>" (added in 1.4.0), in that order. Any other trailing token (an empty one and "Injected" included), a
+		// pair out of order or repeated, a value outside its grammar, or any of them with the handle "none" is outside the grammar.
+		if len(f) > 10 {
+			tail := f[10:]
+			if tail[0] == requestInjectedMarker {
+				tail = tail[1:]
+			}
+			if len(tail) >= 2 && tail[0] == requestWorkspaceKey && receiptWSRe.MatchString(tail[1]) {
+				tail = tail[2:]
+			}
+			if len(tail) >= 2 && tail[0] == requestGeoKey && receiptGeoRe.MatchString(tail[1]) {
+				tail = tail[2:]
+			}
+			if len(tail) != 0 || f[9] == "none" {
 				return errors.New("a request line is outside the grammar")
 			}
 			f = f[:10]

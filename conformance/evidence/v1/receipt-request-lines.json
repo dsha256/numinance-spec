@@ -1,5 +1,5 @@
 {
-  "description": "Request lines of a NetworkRequests.v1 receipt (docs/evidence/receipts.md, section 1 and rule 12 of records-and-chain.md). Hand-written; the vector generator of the reference implementation does not own this file. A line is the text after receipt/request/. A ten-field line is valid in every spec version. The eleven-field form with the literal injected is added in 1.1.0 (ADR 0059): a verifier of 1.1.0 or newer accepts it, an older one fails the record (record_invalid). Each case is a one-line request batch; valid cases pass the receipt rules, the others are record_invalid.",
+  "description": "Request lines of a NetworkRequests.v1 receipt (docs/evidence/receipts.md, section 1 and rule 12 of records-and-chain.md). Hand-written; the vector generator of the reference implementation does not own this file. A line is the text after receipt/request/. A ten-field line is valid in every spec version. The eleven-field form with the literal injected is added in 1.1.0 (ADR 0059): a verifier of 1.1.0 or newer accepts it, an older one fails the record (record_invalid). The optional pairs workspace/<id> and geo/<geo> after it are added in 1.4.0 (ADR 0098), in that order, only with a handle ref: a verifier of 1.4.0 or newer accepts them, an older one fails the record. Each case is a one-line request batch; valid cases pass the receipt rules, the others are record_invalid.",
   "since": "1.1.0",
   "cases": [
     {"name": "ten fields, allow, handle ref (unchanged)", "line": "1/allow/allow_list/write/443/inv_07070707070707070707070707070707/api.github.com/201/12/nhref_0123456789ab", "valid": true},
@@ -16,6 +16,24 @@
     {"name": "a twelfth field", "line": "1/allow/allow_list/write/443/inv_07070707070707070707070707070707/api.github.com/201/12/nhref_0123456789ab/injected/injected", "valid": false},
     {"name": "a twelfth empty field", "line": "1/allow/allow_list/write/443/inv_07070707070707070707070707070707/api.github.com/201/12/nhref_0123456789ab/injected/", "valid": false},
     {"name": "nine fields", "line": "1/allow/allow_list/write/443/inv_07070707070707070707070707070707/api.github.com/201/12", "valid": false},
-    {"name": "injected on a line with a bad handle ref", "line": "1/allow/allow_list/write/443/inv_07070707070707070707070707070707/api.github.com/201/12/nh_0123456789ab/injected", "valid": false}
+    {"name": "injected on a line with a bad handle ref", "line": "1/allow/allow_list/write/443/inv_07070707070707070707070707070707/api.github.com/201/12/nh_0123456789ab/injected", "valid": false},
+    {"name": "workspace and geo on an allow line with a handle ref", "line": "1/allow/allow_list/write/443/inv_07070707070707070707070707070707/api.example.com/200/512/nhref_0123456789ab/workspace/wrkspc_01AbCdEfGhJkLmNpQrStUvWx/geo/us", "valid": true},
+    {"name": "workspace alone", "line": "1/allow/allow_list/write/443/inv_07070707070707070707070707070707/api.example.com/200/512/nhref_0123456789ab/workspace/wrkspc_01AbCdEfGhJkLmNpQrStUvWx", "valid": true},
+    {"name": "geo alone", "line": "1/allow/allow_list/write/443/inv_07070707070707070707070707070707/api.example.com/200/512/nhref_0123456789ab/geo/global", "valid": true},
+    {"name": "injected then workspace then geo", "line": "1/allow/allow_list/write/443/inv_07070707070707070707070707070707/api.example.com/200/512/nhref_0123456789ab/injected/workspace/ws-1/geo/eu", "valid": true},
+    {"name": "workspace on a deny line with a handle ref", "line": "1/deny/upstream_failed/write/443/inv_07070707070707070707070707070707/api.example.com/502/0/nhref_0123456789ab/workspace/ws_1", "valid": true},
+    {"name": "workspace with handle none", "line": "1/allow/allow_list/write/443/inv_07070707070707070707070707070707/api.example.com/200/512/none/workspace/ws_1", "valid": false},
+    {"name": "geo with handle none", "line": "1/allow/allow_list/write/443/inv_07070707070707070707070707070707/api.example.com/200/512/none/geo/us", "valid": false},
+    {"name": "geo before workspace", "line": "1/allow/allow_list/write/443/inv_07070707070707070707070707070707/api.example.com/200/512/nhref_0123456789ab/geo/us/workspace/ws_1", "valid": false},
+    {"name": "workspace before injected", "line": "1/allow/allow_list/write/443/inv_07070707070707070707070707070707/api.example.com/200/512/nhref_0123456789ab/workspace/ws_1/injected", "valid": false},
+    {"name": "workspace twice", "line": "1/allow/allow_list/write/443/inv_07070707070707070707070707070707/api.example.com/200/512/nhref_0123456789ab/workspace/ws_1/workspace/ws_2", "valid": false},
+    {"name": "workspace without a value", "line": "1/allow/allow_list/write/443/inv_07070707070707070707070707070707/api.example.com/200/512/nhref_0123456789ab/workspace", "valid": false},
+    {"name": "an empty workspace", "line": "1/allow/allow_list/write/443/inv_07070707070707070707070707070707/api.example.com/200/512/nhref_0123456789ab/workspace//geo/us", "valid": false},
+    {"name": "a workspace with a dot", "line": "1/allow/allow_list/write/443/inv_07070707070707070707070707070707/api.example.com/200/512/nhref_0123456789ab/workspace/ws.1", "valid": false},
+    {"name": "a workspace of 65 bytes", "line": "1/allow/allow_list/write/443/inv_07070707070707070707070707070707/api.example.com/200/512/nhref_0123456789ab/workspace/wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww", "valid": false},
+    {"name": "a geo in upper case", "line": "1/allow/allow_list/write/443/inv_07070707070707070707070707070707/api.example.com/200/512/nhref_0123456789ab/geo/US", "valid": false},
+    {"name": "a geo of 65 bytes", "line": "1/allow/allow_list/write/443/inv_07070707070707070707070707070707/api.example.com/200/512/nhref_0123456789ab/geo/ggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg", "valid": false},
+    {"name": "an unknown pair", "line": "1/allow/allow_list/write/443/inv_07070707070707070707070707070707/api.example.com/200/512/nhref_0123456789ab/region/us", "valid": false},
+    {"name": "a key in another case", "line": "1/allow/allow_list/write/443/inv_07070707070707070707070707070707/api.example.com/200/512/nhref_0123456789ab/Workspace/ws_1", "valid": false}
   ]
 }

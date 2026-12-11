@@ -41,7 +41,7 @@ A document that passes a schema is well shaped, not verified. Run an evidence ve
 
 ## Receipt lines
 
-The outputs of a receipt record are strings of the `artifact` shape, so a schema cannot check the grammar of a `receipt/request/...` line. The verifier does (`docs/evidence/receipts.md`). The line has ten fields, or eleven when the last is the literal `injected` (added in 1.1.0); the schemas are unchanged.
+The outputs of a receipt record are strings of the `artifact` shape, so a schema cannot check the grammar of a `receipt/request/...` line. The verifier does (`docs/evidence/receipts.md`). The line has ten fields, then optionally the literal `injected` (added in 1.1.0), then optionally the pairs `workspace/<id>` and `geo/<geo>` (added in 1.4.0); the schemas are unchanged.
 
 ## Tests
 
